@@ -140,3 +140,44 @@
   name: continue
   chapter: 2
   oneLine: その回の残りを飛ばして、次の回へ進む
+# 第3章
+- id: array
+  name: 配列
+  chapter: 3
+  oneLine: 同じ型の値を1列に並べる。番号は 0 から
+- id: for-each
+  name: 拡張 for
+  chapter: 3
+  oneLine: 配列の中身を、前から1つずつ取り出す
+- id: arrays-util
+  name: Arrays.toString・fill
+  chapter: 3
+  oneLine: 配列を [5, 0, 7] の形で出す・全部を同じ値にする
+- id: array-2d
+  name: char[][]
+  chapter: 3
+  oneLine: 2次元の配列。迷路の地図。map[y][x] で読む
+- id: to-char-array
+  name: toCharArray・charAt
+  chapter: 3
+  oneLine: 文字列を char の配列にする・1文字だけ取り出す
+- id: method
+  name: メソッド
+  chapter: 3
+  oneLine: 処理に名前を付けて、何度でも呼べるようにする
+- id: return
+  name: return
+  chapter: 3
+  oneLine: 値を呼んだところへ返して、メソッドを終わる
+- id: overload
+  name: オーバーロード
+  chapter: 3
+  oneLine: 引数の数や型が違えば、同じ名前のメソッドを並べられる
+- id: string-builder
+  name: StringBuilder
+  chapter: 3
+  oneLine: 文字を少しずつためて、最後に文字列にする
+- id: split
+  name: split
+  chapter: 3
+  oneLine: 区切りの文字で分けて、文字列の配列にする

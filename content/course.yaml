@@ -74,7 +74,12 @@ chapters:
     dungeon: { version: v0.3, adds: 2次元配列のマップを勇者が歩き、壁で止まる }
     plannedMinutes: 168
     askStage: 配列・メソッドの宣言・StringBuilder まで。class・record・static の宣言、コレクション、例外処理、ラムダはまだ
-    parts: []
+    parts:
+      - { n: 1, title: 持ち物を並べる }
+      - { n: 2, title: マップを読みこむ }
+      - { n: 3, title: メソッドに分ける }
+      - { n: 4, title: 勇者が歩く }
+      - { n: 5, title: ゴールをめざす }
     allow:
       keywords: [return, '[]', '[][]', for-each]
       apis:

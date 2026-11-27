@@ -1,0 +1,3 @@
+RRRDD → RRDD（4 歩）
+DDDRR → DD（2 歩）
+LURRDDRR → RRDDRR（6 歩）
