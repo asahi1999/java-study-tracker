@@ -14,7 +14,7 @@ judge:
   mode: output
   cases:
     - name: 4つのマス
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

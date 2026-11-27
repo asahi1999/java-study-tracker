@@ -14,7 +14,7 @@ choices:
   - "3\n8\n"
   - "8\n13\n"
   - "3\n3\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

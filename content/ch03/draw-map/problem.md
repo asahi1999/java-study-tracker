@@ -5,7 +5,7 @@ type: draw
 title: マップを描く
 chapter: 3
 part: 2
-order: 70
+order: 60
 concepts: [array-2d, nested-loop]
 minutes: 3
 goal: 迷路のマップが出る
@@ -16,7 +16,7 @@ judge:
   mode: output
   cases:
     - name: 迷路のマップ
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

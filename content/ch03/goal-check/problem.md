@@ -14,7 +14,7 @@ judge:
   mode: output
   cases:
     - name: 3通りの歩き方
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

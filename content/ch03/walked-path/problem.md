@@ -14,12 +14,12 @@ judge:
   mode: output
   cases:
     - name: 3通りの歩き方
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
 
-メソッド `walkedPath` を完成させる。勇者は `(x, y)` から `moves` のとおりに歩く。壁に当たる移動はとばす。**歩けた移動の文字だけ**を `path` にためて返す。
+メソッド `walkedPath` を完成させる。勇者は `(x, y)` から `moves` のとおりに歩く。壁に当たる移動は飛ばす。**歩けた移動の文字だけ**を `path` にためて返す。
 
 `canMove`・`dx`・`dy` は作ってある。`dx(m)`・`dy(m)` は、移動の文字 `m` で `x`・`y` がいくつ変わるかを返す（`R` なら `dx` が 1）。`main` は、3通りの `moves` で呼んで、記録と歩数を出す。
 

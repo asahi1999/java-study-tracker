@@ -17,7 +17,7 @@ judge:
 expectError:
   kind: compile
   dex: missing-return
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

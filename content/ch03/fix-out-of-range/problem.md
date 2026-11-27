@@ -20,12 +20,12 @@ expectError:
   kind: exception
   dex: array-index
   type: java.lang.ArrayIndexOutOfBoundsException
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
 
-配列 `row` の中身を、前から順に描きたい。絵は出るのに、最後に例外で止まる。直す。できあがりはこうなる。
+配列 `row` の中身を、前から順に描きたい。絵は出るのに、最後に例外（動いている途中のエラー）で止まる。直す。できあがりはこうなる。
 
 ```text
 #.*.*.#
@@ -33,7 +33,7 @@ reviewed: false
 
 ## ヒント1
 
-例外の名前 `ArrayIndexOutOfBoundsException` は「配列の番号がはみ出した」という意味。どの行で止まったかを見る。
+例外の名前 `ArrayIndexOutOfBoundsException` は「配列の番号がはみ出した」という意味。配列を `[ ]` で読んでいるのは、`row[i]` の1か所だけ。
 
 ## ヒント2
 

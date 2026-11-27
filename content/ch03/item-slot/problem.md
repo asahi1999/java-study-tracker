@@ -15,7 +15,7 @@ choices:
   - "金貨\n3\n地図\n"
   - "薬\n3\n地図\n"
   - "金貨\n2\n地図\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

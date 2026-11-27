@@ -20,7 +20,7 @@ expectError:
   kind: exception
   dex: array-index
   type: java.lang.ArrayIndexOutOfBoundsException
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

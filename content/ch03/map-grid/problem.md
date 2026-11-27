@@ -10,7 +10,7 @@ concepts: [array-2d, to-char-array]
 minutes: 3
 source: compact
 render: tiles
-reviewed: false
+reviewed: true
 ---
 
 ## 説明
@@ -20,10 +20,10 @@ reviewed: false
 まず、マップを文字列の配列 `rows` で書く。それを1行ずつ `char` の配列にする。
 
 - `"#..>#".toCharArray()` … 文字列を `char` の配列にする
-- `rows[y].charAt(x)` … 文字列の `x` 文字目を1つ取り出す（番号は 0 から）
+- `rows[y].charAt(x)` … 文字列の `x` 番の文字を1つ取り出す（番号は 0 から）
 - `new char[rows.length][]` … 行の数だけの入れものを作る。中の行は、あとで1つずつ入れる
 
-読むときと書くときは `map[y][x]`。**先に `y`（何行目）、次に `x`（何文字目）**。第2章と同じで、左上が `x` 0、`y` 0。
+読むときと書くときは `map[y][x]`。**先に `y`（行の番号）、次に `x`（行の中の文字の番号）**。第2章と同じで、左上が `x` 0、`y` 0。
 
 - `map.length` … 行の数
 - `map[y].length` … その行の文字の数

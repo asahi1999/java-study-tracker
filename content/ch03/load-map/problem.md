@@ -5,7 +5,7 @@ type: fill
 title: 1マスずつ写す
 chapter: 3
 part: 2
-order: 60
+order: 70
 concepts: [to-char-array, array-2d]
 minutes: 2
 goal: マップが読みこめる
@@ -15,7 +15,7 @@ judge:
   mode: output
   cases:
     - name: 読みこんだマップ
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
@@ -32,7 +32,7 @@ reviewed: false
 
 ## ヒント1
 
-写す先は `map[y][x]`。写す元は、`rows` の `y` 番の文字列の、`x` 文字目。
+写す先は `map[y][x]`。写す元は、`rows` の `y` 番の文字列の、`x` 番の文字。
 
 ## ヒント2
 
@@ -44,5 +44,5 @@ reviewed: false
 
 ## 解説
 
-`rows[y].charAt(x)` で、`y` 行目の `x` 文字目が取り出せる。ループが全部のマスを回るので、1文字ずつ入る。
+`rows[y].charAt(x)` で、`y` 番の行の、`x` 番の文字が取り出せる。ループが全部のマスを回るので、1文字ずつ入る。
 1行まとめて写すなら、`map[y] = rows[y].toCharArray();` でもよい。

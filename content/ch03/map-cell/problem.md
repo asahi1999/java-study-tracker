@@ -14,7 +14,7 @@ choices:
   - "$\n>\n4\n5\n"
   - ".\n#\n5\n4\n"
   - "#\n$\n4\n5\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
