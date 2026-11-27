@@ -25,6 +25,7 @@ describe('content-verify（JDK・teavm-javac）', () => {
       'ch00.sample-draw',
       'ch00.sample-fill',
       'ch00.sample-fix',
+      'ch00.sample-local',
       'ch00.sample-predict',
       'ch00.sample-quiz',
       'errors.yaml semicolon-expected',

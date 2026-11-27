@@ -1,4 +1,4 @@
-import { maskCommentsAndStrings } from './strip.ts';
+import { maskCommentsAndStrings, unescapeUnicode } from './strip.ts';
 
 // 事前の検査（設計書 4-5、F-RUN-8）。source: compact の問題で、学習者のコードの一番外に class の宣言、
 // または static void main(String[] があれば、包む前に止める（チャットからもらった
@@ -11,7 +11,7 @@ export type PrecheckResult =
   { ok: true } | { ok: false; reason: 'top-level-class' | 'static-main'; line: number };
 
 export function precheckCompact(src: string): PrecheckResult {
-  const masked = maskCommentsAndStrings(src);
+  const masked = maskCommentsAndStrings(unescapeUnicode(src));
   const staticMain =
     /\bstatic\s+(?:final\s+)?void\s+main\s*\(\s*(?:final\s+)?String\s*(?:\[\s*\]|\.\.\.)/.exec(
       masked,

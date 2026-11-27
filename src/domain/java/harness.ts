@@ -1,4 +1,5 @@
 import { toJavaStringLiteral, toJavaStringOrNull } from './javaString.ts';
+import { maskCommentsAndStrings } from './strip.ts';
 import type { JqStage, SourceFile, SourceKind } from './types.ts';
 import { wrapCompact, type WrappedSource } from './wrap.ts';
 
@@ -58,8 +59,31 @@ export function generateJqCases(spec: CasesSpec): string {
   ].join('\n');
 }
 
-export function generateJqEntry(source: SourceKind): string {
-  const call = source === 'compact' ? 'new Main().main();' : 'Main.main(new String[0]);';
+/**
+ * コンパクトソースの一番外に void main(String[] args) があるか（JDK 25 では正しい形。コードレビュー 1a M-1）。
+ * あれば JqEntry から引数つきで呼ぶ（JDK も引数ありの main を先に選ぶ）
+ */
+export function hasMainWithArgs(src: string): boolean {
+  const masked = maskCommentsAndStrings(src);
+  const re = /\bvoid\s+main\s*\(\s*(?:final\s+)?String\s*(?:\[\s*\]|\.\.\.)/g;
+  for (let m = re.exec(masked); m !== null; m = re.exec(masked)) {
+    let depth = 0;
+    for (let i = 0; i < m.index; i++) {
+      if (masked[i] === '{') depth++;
+      else if (masked[i] === '}') depth = Math.max(0, depth - 1);
+    }
+    if (depth === 0) return true;
+  }
+  return false;
+}
+
+export function generateJqEntry(source: SourceKind, mainWithArgs = false): string {
+  const call =
+    source === 'class'
+      ? 'Main.main(new String[0]);'
+      : mainWithArgs
+        ? 'new Main().main(new String[0]);'
+        : 'new Main().main();';
   return [
     '// content-build・JavaRunner が作る。手で直さない',
     'final class JqEntry {',
@@ -88,6 +112,9 @@ export type Assembled = {
 /** 判定のクラスと JqCases・JqEntry を足して、コンパイルするファイル一式を作る */
 export function assembleSources(input: AssembleInput): Assembled {
   const wrapped: Record<string, WrappedSource> = {};
+  const main = input.learnerFiles.find((f) => f.path === 'Main.java');
+  const mainWithArgs =
+    input.source === 'compact' && main !== undefined && hasMainWithArgs(main.content);
   const learner = input.learnerFiles.map((f) => {
     if (input.source !== 'compact' || f.path !== 'Main.java') return f;
     const w = wrapCompact(f.content);
@@ -100,7 +127,7 @@ export function assembleSources(input: AssembleInput): Assembled {
       ...input.givenFiles,
       ...input.harness.files,
       { path: 'JqCases.java', content: generateJqCases(input.cases) },
-      { path: 'JqEntry.java', content: generateJqEntry(input.source) },
+      { path: 'JqEntry.java', content: generateJqEntry(input.source, mainWithArgs) },
     ],
     wrapped,
   };

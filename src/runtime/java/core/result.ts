@@ -77,7 +77,8 @@ const CRASH_TYPE: Record<CrashKind, string> = {
 };
 
 export function buildRunResult(raw: RawRun, timeoutMs: number): RunResult {
-  const parsed = parseProtocol(raw.stderr);
+  // ブラウザ・JDK の実行では U+001E のある行だけを判定の行にする（貼り付けは別。コードレビュー 1a L-2）
+  const parsed = parseProtocol(raw.stderr, { requireRs: true });
   const summary = summarize(parsed.events);
   const stages: StageResult[] = summary.stages.map((s) => ({
     stage: s.stage,
@@ -102,13 +103,10 @@ export function buildRunResult(raw: RawRun, timeoutMs: number): RunResult {
     };
   }
   if (raw.end.kind === 'timeout') {
-    const finished = new Set(
-      parsed.events.filter((e) => e.t === 'stage').map((e) => (e as { stage: number }).stage),
-    );
     return {
       kind: 'timeout',
       partialOutput,
-      doneStages: stages.filter((s) => finished.has(s.stage)),
+      doneStages: stages.filter((s) => summary.finishedStages.includes(s.stage)),
       timeoutMs,
     };
   }
@@ -122,32 +120,62 @@ export function buildRunResult(raw: RawRun, timeoutMs: number): RunResult {
     };
     return { kind: 'crash', error, partialOutput };
   }
-  if (raw.end.code !== 0) {
-    return {
-      kind: 'crash',
-      error: { type: 'exit-code', line: null, file: null, message: `終了コード ${raw.end.code}` },
-      partialOutput,
-    };
-  }
+  // done が来ないまま終わった（学習者の System.exit など）。終了コードは code に入れる
+  // （例外の型の欄には入れない。コードレビュー 1a L-10）
   return { kind: 'exited-early', code: raw.end.code, partialOutput };
 }
 
 export type FileOrigins = Record<string, Diagnostic['origin']>;
 
-/** コンパイルエラーの位置を、学習者のファイルでは外枠の分を戻す */
+export type MapOptions = {
+  /** teavm-javac の列はタブを8桁として数える（JDK は文字の位置）。true なら文字の位置に戻す */
+  tabsExpanded?: boolean;
+};
+
+/** タブを8桁として数えた列（1始まり）を、その行の文字の位置（1始まり）に戻す */
+export function expandedToCharColumn(line: string, column: number): number {
+  let col = 1;
+  for (let i = 0; i < line.length; i++) {
+    if (col >= column) return i + 1;
+    col = line[i] === '\t' ? Math.floor((col - 1) / 8) * 8 + 9 : col + 1;
+  }
+  return line.length + 1;
+}
+
+/**
+ * コンパイルエラーの位置を直す。学習者のファイルでは外枠の分を戻し、
+ * 外枠の最後の } の行（学習者のファイルの最後の行より後ろ）は最後の行の末尾にする
+ */
 export function mapDiagnostics(
   raw: RawDiagnostic[],
-  assembled: Pick<Assembled, 'wrapped'>,
+  assembled: Pick<Assembled, 'wrapped' | 'files'>,
   origins: FileOrigins,
+  options: MapOptions = {},
 ): Diagnostic[] {
   return raw.map((d) => {
+    let column = d.column;
+    if (options.tabsExpanded && d.line > 0 && column > 0) {
+      const file = assembled.files.find((f) => f.path === d.file);
+      const text = file?.content.split('\n')[d.line - 1];
+      if (text !== undefined) column = expandedToCharColumn(text, column);
+    }
     const wrapped = assembled.wrapped[d.file];
-    const pos =
-      wrapped && d.line > 0 ? toLearnerPosition(wrapped, d.line, Math.max(1, d.column)) : null;
+    let line = d.line;
+    if (wrapped && d.line > 0) {
+      const lines = wrapped.original.split('\n');
+      if (d.line > lines.length) {
+        line = lines.length;
+        column = column > 0 ? lines[lines.length - 1].length + 1 : 0;
+      } else {
+        const pos = toLearnerPosition(wrapped, d.line, Math.max(1, column));
+        line = pos.line;
+        column = column > 0 ? pos.column : 0;
+      }
+    }
     return {
       file: d.file,
-      line: pos?.line ?? d.line,
-      column: pos ? (d.column > 0 ? pos.column : 0) : d.column,
+      line,
+      column,
       severity: d.severity,
       message: d.message,
       origin: origins[d.file] ?? 'harness',

@@ -67,3 +67,19 @@ export function maskCommentsAndStrings(src: string): string {
   }
   return out.join('');
 }
+
+/**
+ * Java がソースを読む前に行う Unicode エスケープ（\uXXXX）の変換をする（コードレビュー 1a L-14）。
+ * 事前の検査・予約名の検査・使ってよい文法の検査の前に通す（class のような書き方で検査を外せないように）。
+ * 長さが変わるので、位置を使う外枠（wrap.ts）には使わない。
+ */
+export function unescapeUnicode(src: string): string {
+  return src.replace(
+    /(\\+)(u+)([0-9a-fA-F]{4})/g,
+    (all, slashes: string, _u: string, hex: string) => {
+      // 前の \ の数が偶数（= この \ がエスケープされていない）ときだけ変換する
+      if (slashes.length % 2 === 0) return all;
+      return slashes.slice(1) + String.fromCharCode(parseInt(hex, 16));
+    },
+  );
+}

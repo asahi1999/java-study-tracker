@@ -21,6 +21,8 @@ function typeInEditor(code: string, index = 0) {
 
 function editorText(index = 0): string {
   const el = document.querySelectorAll<HTMLElement>('.cm-editor')[index];
+  // 負荷が高いと、見出しより後にエディタが出ることがある（そのときは空として、待つ側で待つ）
+  if (!el) return '';
   return EditorView.findFromDOM(el)?.state.doc.toString() ?? '';
 }
 
@@ -37,7 +39,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' }),
     ).toBeInTheDocument();
-    expect(editorText()).toContain('System.out.println("____");');
+    await waitFor(() => expect(editorText()).toContain('System.out.println("____");'));
     expect(screen.getByText('▼ 書くのはここ（3行目）')).toBeInTheDocument();
     const tests = screen.getByRole('region', { name: 'テスト' });
     expect(within(tests).getByText('まだ')).toBeInTheDocument();
@@ -145,7 +147,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
 
     await renderApp('/step/ch00.sample-fill');
     await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' });
-    expect(editorText()).toContain('つづき');
+    await waitFor(() => expect(editorText()).toContain('つづき'));
   });
 
   it('教材の rev が書きかけと違えば知らせる。「最初のコードに戻す」は確かめてから戻す（F-STEP-13）', async () => {
@@ -160,7 +162,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     expect(
       await screen.findByText('問題が新しくなりました。書きかけは残しています'),
     ).toBeInTheDocument();
-    expect(editorText()).toBe('古いコード');
+    await waitFor(() => expect(editorText()).toBe('古いコード'));
     await user.click(screen.getByRole('button', { name: '最初のコードに戻す' }));
     await user.click(screen.getByRole('button', { name: '戻す' }));
     expect(editorText()).toContain('"____"');

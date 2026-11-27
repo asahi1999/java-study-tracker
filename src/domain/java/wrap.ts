@@ -20,12 +20,15 @@ export type Insertion = {
 export type WrappedSource = {
   source: string;
   insertions: Insertion[]; // 同じ行では列の小さい順
+  /** 包む前の学習者のソース（エラーの行を、学習者のファイルの最後の行で頭打ちにするのに使う） */
+  original: string;
 };
 
 /** 最後の import 文の ; の位置（0始まりの文字位置）。無ければ -1 */
 export function findLastImportEnd(src: string): number {
   const masked = maskCommentsAndStrings(src);
-  const re = /(^|[^\w$.])import\s[^;]*;/g;
+  // { } をまたがない（; を忘れた import のあとの本体に外枠が入らないように。コードレビュー 1a L-13）
+  const re = /(^|[^\w$.])import\s[^;{}]*;/g;
   let last = -1;
   for (let m = re.exec(masked); m !== null; m = re.exec(masked)) {
     last = m.index + m[0].length - 1;
@@ -52,13 +55,14 @@ export function wrapCompact(src: string): WrappedSource {
     return {
       source: `${prefix}${src}\n}`,
       insertions: [{ line: 1, column: 1, length: prefix.length }],
+      original: src,
     };
   }
   const pos = lineAndColumn(src, end + 1);
   const insertions: Insertion[] = [{ line: 1, column: 1, length: WRAP_IMPORT.length }];
   insertions.push({ line: pos.line, column: pos.column, length: WRAP_CLASS_AFTER_IMPORT.length });
   const source = `${WRAP_IMPORT}${src.slice(0, end + 1)}${WRAP_CLASS_AFTER_IMPORT}${src.slice(end + 1)}\n}`;
-  return { source, insertions };
+  return { source, insertions, original: src };
 }
 
 /**

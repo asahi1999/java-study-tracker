@@ -161,6 +161,28 @@ describe('loadContent', () => {
     expect(m).toContainEqual(expect.stringMatching(/図鑑 ID「no-such-error」/));
   });
 
+  it('図鑑 ID の種類が落ち方と合わない（コードレビュー 1a M-4）', () => {
+    const root = copy();
+    write(
+      'ch00/sample-fill/wrong/NoSemicolon.java',
+      '// expect: compile arithmetic\nvoid main() {}\n',
+    );
+    const md = path.join(root, 'ch00/sample-fix/problem.md');
+    const text = readFileSync(md, 'utf8');
+    write(
+      'ch00/sample-fix/problem.md',
+      text.replace(
+        /expectError:[\s\S]*?\n(?=[a-z])/,
+        'expectError:\n  kind: exception\n  dex: arithmetic\n  type: java.lang.NumberFormatException\n',
+      ),
+    );
+    const m = messages(root);
+    expect(m).toContainEqual(expect.stringMatching(/図鑑 ID「arithmetic」は kind: runtime/));
+    expect(m).toContainEqual(
+      expect.stringMatching(/java\.lang\.NumberFormatException」が、図鑑「arithmetic」の例外/),
+    );
+  });
+
   it('expected が無いものは missing-expected の印を付ける', () => {
     const root = copy();
     rmSync(path.join(root, 'ch00/sample-fill/expected'), { recursive: true });

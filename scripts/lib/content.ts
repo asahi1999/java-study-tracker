@@ -27,7 +27,7 @@ import {
   SLUG_RE,
   type StarterContent,
 } from '../../src/content/schema.ts';
-import { maskCommentsAndStrings } from '../../src/domain/java/strip.ts';
+import { maskCommentsAndStrings, unescapeUnicode } from '../../src/domain/java/strip.ts';
 import type { SourceFile } from '../../src/domain/java/types.ts';
 import { samePredict } from '../../src/domain/judge/predict.ts';
 
@@ -217,7 +217,7 @@ export function parseExpectLine(
 
 /** 教材のクラス名のうち Jq で始まるもの（判定用に予約。設計書 5-2） */
 export function findReservedClassNames(java: string): string[] {
-  const masked = maskCommentsAndStrings(java);
+  const masked = maskCommentsAndStrings(unescapeUnicode(java));
   const names: string[] = [];
   const re = /\b(?:class|record|interface|enum)\s+(Jq[\w$]*)/g;
   for (let m = re.exec(masked); m !== null; m = re.exec(masked)) names.push(m[1]);
@@ -273,7 +273,7 @@ export function loadContent(root: string): LoadedContent {
       issues.push({ file: name, message: `YAML として読めない: ${(e as Error).message}` });
       return fallback;
     }
-    const r = schema.safeParse(data ?? []);
+    const r = schema.safeParse(data ?? (fallback === null ? {} : []));
     if (!r.success) {
       for (const m of formatZodIssues(r.error)) issues.push({ file: name, message: m });
       return fallback;
@@ -281,20 +281,7 @@ export function loadContent(root: string): LoadedContent {
     return r.data;
   }
 
-  const courseFile = path.join(root, 'course.yaml');
-  let course: Course | null = null;
-  if (readText(courseFile) === null) {
-    issues.push({ file: 'course.yaml', message: 'ファイルが無い' });
-  } else {
-    try {
-      const r = courseSchema.safeParse(parseYaml(readText(courseFile) ?? ''));
-      if (r.success) course = r.data;
-      else
-        for (const m of formatZodIssues(r.error)) issues.push({ file: 'course.yaml', message: m });
-    } catch (e) {
-      issues.push({ file: 'course.yaml', message: `YAML として読めない: ${(e as Error).message}` });
-    }
-  }
+  const course = readYaml<Course | null>('course.yaml', courseSchema, null);
   const concepts = readYaml('concepts.yaml', conceptsSchema, []);
   const errors = readYaml('errors.yaml', errorsSchema, []);
   const gifts = readYaml('gifts.yaml', giftsSchema, []);
@@ -604,7 +591,8 @@ function loadProblem(
       });
     }
   }
-  if (front.render === 'tiles') {
+  // 6-9: draw の期待する出力が 80桁×40行に収まる（render: tiles の card・predict も同じく見る）
+  if (t === 'draw' || front.render === 'tiles') {
     for (const [n, text] of expected) {
       const rows = text.replace(/\n$/, '').split('\n');
       const width = Math.max(0, ...rows.map((row) => displayWidth(row)));
@@ -756,7 +744,6 @@ function loadProject(
 /** 参照の検査（設計書 6-8 の手順 3） */
 function checkReferences(c: LoadedContent): void {
   const conceptIds = new Set(c.concepts.map((x) => x.id));
-  const errorIds = new Set(c.errors.map((x) => x.id));
   const seenIds = new Map<string, string>();
   const orders = new Map<string, string>();
   for (const p of c.problems) {
@@ -784,15 +771,43 @@ function checkReferences(c: LoadedContent): void {
       if (!conceptIds.has(id))
         c.issues.push({ file, message: `concepts の「${id}」が concepts.yaml に無い` });
     }
-    if (f.expectError?.dex && !errorIds.has(f.expectError.dex)) {
-      c.issues.push({
-        file,
-        message: `expectError.dex の「${f.expectError.dex}」が errors.yaml に無い`,
-      });
+    const ee = f.expectError;
+    if (ee?.dex) {
+      const entry = c.errors.find((e) => e.id === ee.dex);
+      if (!entry) {
+        c.issues.push({ file, message: `expectError.dex の「${ee.dex}」が errors.yaml に無い` });
+      } else if (ee.kind === 'compile' && entry.kind !== 'compile') {
+        // 図鑑の種類と落ち方が合うか（コードレビュー 1a M-4）
+        c.issues.push({
+          file,
+          message: `expectError.dex の「${ee.dex}」は kind: ${entry.kind}（compile の図鑑 ID を書く）`,
+        });
+      } else if (ee.kind === 'exception') {
+        if (entry.kind !== 'runtime') {
+          c.issues.push({
+            file,
+            message: `expectError.dex の「${ee.dex}」は kind: ${entry.kind}（runtime の図鑑 ID を書く）`,
+          });
+        } else if (ee.type && !(entry.match.exception ?? []).includes(ee.type)) {
+          c.issues.push({
+            file,
+            message: `expectError.type の「${ee.type}」が、図鑑「${ee.dex}」の例外（${(entry.match.exception ?? []).join('・')}）に無い`,
+          });
+        }
+      }
     }
     for (const w of p.wrong) {
-      if (w.expect?.kind === 'compile' && w.expect.dex && !errorIds.has(w.expect.dex)) {
-        c.issues.push({ file: w.file, message: `図鑑 ID「${w.expect.dex}」が errors.yaml に無い` });
+      const decl = w.expect;
+      if (decl?.kind !== 'compile' || !decl.dex) continue;
+      const dex = decl.dex;
+      const entry = c.errors.find((e) => e.id === dex);
+      if (!entry) {
+        c.issues.push({ file: w.file, message: `図鑑 ID「${dex}」が errors.yaml に無い` });
+      } else if (entry.kind !== 'compile') {
+        c.issues.push({
+          file: w.file,
+          message: `図鑑 ID「${dex}」は kind: ${entry.kind}（compile の図鑑 ID を書く）`,
+        });
       }
     }
   }

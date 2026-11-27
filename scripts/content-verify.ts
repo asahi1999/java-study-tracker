@@ -189,10 +189,12 @@ async function updatePlainExpected(
   }
 }
 
-async function verifyProblem(ctx: Ctx, p: LoadedProblem): Promise<ItemReport> {
-  const log = ctx.opts.log ?? (() => {});
+async function verifyProblem(baseCtx: Ctx, p: LoadedProblem): Promise<ItemReport> {
+  const log = baseCtx.opts.log ?? (() => {});
   const out: string[] = [];
   const f = p.front;
+  // runtime: local はブラウザで動かさないので、JDK だけで確かめる（コードレビュー 1a M-2）
+  const ctx: Ctx = f.runtime === 'local' ? { ...baseCtx, engines: ['jdk'] } : baseCtx;
   try {
     if (f.type === 'fill' || f.type === 'fix' || f.type === 'implement' || f.type === 'draw') {
       if (ctx.opts.update) await updateExpected(ctx, p, toStepContent(p), out, log);
@@ -326,7 +328,9 @@ export async function verifyContent(opts: VerifyOptions): Promise<VerifyReport> 
         !(
           i.code === 'missing-expected' &&
           !content.problems.some(
-            (p) => i.file.startsWith(p.rel) && matchesOnly(p.front.id, opts.only),
+            (p) =>
+              (i.file === p.rel || i.file.startsWith(`${p.rel}/`)) &&
+              matchesOnly(p.front.id, opts.only),
           )
         ),
     )

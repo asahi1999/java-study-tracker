@@ -37,11 +37,14 @@ export type TeavmRunnerOptions = {
   /** Service Worker がページを管理するのを待つ（4-10。既定は navigator.serviceWorker を見る） */
   waitForServiceWorker?: () => Promise<void>;
   compileTimeoutMs?: number;
+  /** run.worker が started を送るまでの上限（読み込み用 JS・Wasm の読み込みで止まったとき） */
+  startTimeoutMs?: number;
   recycleAfter?: number;
   now?: () => number;
 };
 
 const COMPILE_TIMEOUT_MS = 15_000;
+const START_TIMEOUT_MS = 30_000;
 const RECYCLE_AFTER = 50;
 const SW_WAIT_MS = 10_000;
 
@@ -75,6 +78,7 @@ type CompileReply =
   | { kind: 'compiled'; wasm: ArrayBuffer }
   | { kind: 'compile-error'; diagnostics: RawDiagnostic[] }
   | { kind: 'internal-error'; message: string }
+  | { kind: 'not-ready'; message: string } // 準備（ファイルの取得・読み込み）に失敗。やり直さない
   | { kind: 'timeout' }
   | { kind: 'cancelled' };
 
@@ -105,6 +109,7 @@ export function createTeavmRunner(options: TeavmRunnerOptions): JavaRunner {
     });
   const waitForServiceWorker = options.waitForServiceWorker ?? defaultWaitForServiceWorker;
   const compileTimeoutMs = options.compileTimeoutMs ?? COMPILE_TIMEOUT_MS;
+  const startTimeoutMs = options.startTimeoutMs ?? START_TIMEOUT_MS;
   const recycleAfter = options.recycleAfter ?? RECYCLE_AFTER;
   const now = options.now ?? (() => performance.now());
 
@@ -200,11 +205,9 @@ export function createTeavmRunner(options: TeavmRunnerOptions): JavaRunner {
   }
 
   type CompileRequest = Extract<CompileIn, { type: 'compile' }>;
+  type Signal = { cancelled: boolean; stop?: () => void };
 
-  function compileOnce(
-    files: CompileRequest,
-    signal: { cancelled: boolean },
-  ): Promise<CompileReply> {
+  function compileOnce(files: CompileRequest, signal: Signal): Promise<CompileReply> {
     return new Promise<CompileReply>((resolve) => {
       const worker = compileWorker;
       if (!worker) {
@@ -219,38 +222,56 @@ export function createTeavmRunner(options: TeavmRunnerOptions): JavaRunner {
         clearTimeout(timer);
         resolve(signal.cancelled ? { kind: 'cancelled' } : reply);
       });
+      // 止めたらすぐに終える（あとで届く Worker の返事は ID で捨てる）
+      signal.stop = () => {
+        clearTimeout(timer);
+        pendingCompiles.delete(files.id);
+        resolve({ kind: 'cancelled' });
+      };
       worker.postMessage(files);
     });
   }
 
-  async function compile(
-    files: CompileRequest,
-    signal: { cancelled: boolean },
-  ): Promise<CompileReply> {
-    for (let attempt = 0; attempt < 2; attempt++) {
+  /** 準備（作り直しを含む）してから1回コンパイルする。準備に失敗したら internal-error を返す */
+  async function compileAfterReady(files: CompileRequest, signal: Signal): Promise<CompileReply> {
+    try {
       await ensureReady();
       if (compileCount >= recycleAfter) {
         dropCompileWorker();
         await ensureReady();
       }
-      compileCount++;
-      const reply = await compileOnce({ ...files, id: `${files.id}-${attempt}` }, signal);
-      if (signal.cancelled) return { kind: 'cancelled' };
-      if (reply.kind === 'timeout') {
-        dropCompileWorker();
-        return reply;
-      }
-      if (reply.kind !== 'internal-error' || attempt === 1) return reply;
-      dropCompileWorker(); // 内部のエラーは作り直して1回だけやり直す（学習者のコードのエラーではやり直さない）
+    } catch (e) {
+      return {
+        kind: 'not-ready',
+        message: `Java の実行環境を準備できない: ${String((e as Error)?.message ?? e)}`,
+      };
     }
-    return { kind: 'internal-error', message: 'unreachable' };
+    if (signal.cancelled) return { kind: 'cancelled' };
+    compileCount++;
+    return compileOnce(files, signal);
+  }
+
+  async function compile(files: CompileRequest, signal: Signal): Promise<CompileReply> {
+    const first = await compileAfterReady({ ...files, id: `${files.id}-0` }, signal);
+    if (signal.cancelled) return { kind: 'cancelled' };
+    if (first.kind === 'timeout') {
+      dropCompileWorker();
+      return first;
+    }
+    if (first.kind !== 'internal-error') return first;
+    // 内部のエラーは作り直して1回だけやり直す（学習者のコードのエラーではやり直さない）
+    dropCompileWorker();
+    const second = await compileAfterReady({ ...files, id: `${files.id}-1` }, signal);
+    if (signal.cancelled) return { kind: 'cancelled' };
+    if (second.kind === 'timeout') dropCompileWorker();
+    return second;
   }
 
   function execute(
     wasm: ArrayBuffer,
     job: RunJob,
     onLive: ((c: LiveChunk) => void) | undefined,
-    signal: { cancelled: boolean; stop?: () => void },
+    signal: Signal,
   ): Promise<RunResult> {
     return new Promise<RunResult>((resolve) => {
       const worker = createRunWorker();
@@ -260,13 +281,23 @@ export function createTeavmRunner(options: TeavmRunnerOptions): JavaRunner {
       let startedAt = 0;
       let timer: ReturnType<typeof setTimeout> | null = null;
       let done = false;
-      const finish = (end: RawRun['end'] | 'cancelled') => {
+      // started が来ないまま止まったとき（読み込みの失敗など）の上限
+      const startTimer = setTimeout(() => finish('not-started'), startTimeoutMs);
+      const finish = (end: RawRun['end'] | 'cancelled' | 'not-started') => {
         if (done) return;
         done = true;
         if (timer) clearTimeout(timer);
+        clearTimeout(startTimer);
         worker.terminate();
         if (end === 'cancelled') {
           resolve({ kind: 'cancelled' });
+          return;
+        }
+        if (end === 'not-started') {
+          resolve({
+            kind: 'internal-error',
+            message: `Java の実行を始められなかった（${Math.round(startTimeoutMs / 1000)}秒）`,
+          });
           return;
         }
         const ms = startedAt ? now() - startedAt : 0;
@@ -278,6 +309,7 @@ export function createTeavmRunner(options: TeavmRunnerOptions): JavaRunner {
         if (m.id !== id) return;
         switch (m.type) {
           case 'started':
+            clearTimeout(startTimer);
             startedAt = now();
             timer = setTimeout(() => finish({ kind: 'timeout' }), job.timeoutMs);
             break;
@@ -336,7 +368,7 @@ export function createTeavmRunner(options: TeavmRunnerOptions): JavaRunner {
     async run(job, onLive) {
       // 前の実行を止める（コンパイル中のものは結果を捨てる）
       current?.cancel();
-      const signal: { cancelled: boolean; stop?: () => void } = { cancelled: false };
+      const signal: Signal = { cancelled: false };
       const mine = {
         cancel: () => {
           signal.cancelled = true;
@@ -353,14 +385,6 @@ export function createTeavmRunner(options: TeavmRunnerOptions): JavaRunner {
             if (!check.ok) return { kind: 'precheck', message: PRECHECK_MESSAGE, line: check.line };
           }
         }
-        try {
-          await ensureReady();
-        } catch (e) {
-          return {
-            kind: 'internal-error',
-            message: `Java の実行環境を準備できない: ${String((e as Error)?.message ?? e)}`,
-          };
-        }
         const assembled = assembleJob(job, options.harness);
         const reply = await compile(
           { type: 'compile', id: `c-${++seq}`, files: assembled.files, mainClass: 'JqRun' },
@@ -369,16 +393,28 @@ export function createTeavmRunner(options: TeavmRunnerOptions): JavaRunner {
         if (signal.cancelled || reply.kind === 'cancelled') return { kind: 'cancelled' };
         switch (reply.kind) {
           case 'timeout':
-            return { kind: 'internal-error', message: 'コンパイルが終わらなかった（15秒）' };
+            return {
+              kind: 'internal-error',
+              message: `コンパイルが終わらなかった（${Math.round(compileTimeoutMs / 1000)}秒）`,
+            };
           case 'internal-error':
+          case 'not-ready':
             return { kind: 'internal-error', message: reply.message };
           case 'compile-error':
             return {
               kind: 'compile-error',
-              diagnostics: mapDiagnostics(reply.diagnostics, assembled, assembled.origins),
+              diagnostics: mapDiagnostics(reply.diagnostics, assembled, assembled.origins, {
+                tabsExpanded: true,
+              }),
             };
         }
         return await execute(reply.wasm, job, onLive, signal);
+      } catch (e) {
+        // JavaRunner.run は必ず RunResult を返す（画面は reject を想定しない）
+        return {
+          kind: 'internal-error',
+          message: `Java の実行でエラー: ${String((e as Error)?.message ?? e)}`,
+        };
       } finally {
         if (current === mine) current = null;
       }

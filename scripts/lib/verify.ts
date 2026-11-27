@@ -46,7 +46,9 @@ export async function runOnEngine(
   if (r.kind === 'compile-error') {
     return {
       kind: 'compile-error',
-      diagnostics: mapDiagnostics(r.diagnostics, assembled, assembled.origins),
+      diagnostics: mapDiagnostics(r.diagnostics, assembled, assembled.origins, {
+        tabsExpanded: true,
+      }),
     };
   }
   if (r.kind === 'internal-error') return { kind: 'internal-error', message: r.message };

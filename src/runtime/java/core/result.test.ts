@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { wrapCompact } from '../../../domain/java/wrap.ts';
-import { buildRunResult, mapDiagnostics, tailLines } from './result.ts';
+import { buildRunResult, expandedToCharColumn, mapDiagnostics, tailLines } from './result.ts';
 
 const RS = '\u001e';
 const line = (obj: object) => `\n${RS}@@jq ${JSON.stringify(obj)}\n`;
@@ -82,7 +82,7 @@ describe('buildRunResult', () => {
     ).toBe('output-limit');
   });
 
-  it('done が無く終了コード 0 なら exited-early、0 以外なら crash', () => {
+  it('done が無く終われば exited-early（終了コードは code に入れる）', () => {
     expect(
       buildRunResult({ stdout: 'bye', stderr: hello, end: { kind: 'exit', code: 0 }, ms: 1 }, 3000),
     ).toEqual({
@@ -92,10 +92,16 @@ describe('buildRunResult', () => {
     });
     expect(
       buildRunResult({ stdout: '', stderr: hello, end: { kind: 'exit', code: 2 }, ms: 1 }, 3000),
-    ).toMatchObject({
-      kind: 'crash',
-      error: { type: 'exit-code' },
-    });
+    ).toEqual({ kind: 'exited-early', code: 2, partialOutput: '' });
+  });
+
+  it('U+001E の無い @@jq の行は判定の行として読まない（学習者の偽の done）', () => {
+    const fake = '@@jq {"t":"done","step":"ch00.a","rev":1,"passed":1,"total":1}\n';
+    const r = buildRunResult(
+      { stdout: '', stderr: hello + fake, end: { kind: 'exit', code: 0 }, ms: 1 },
+      3000,
+    );
+    expect(r.kind).toBe('exited-early');
   });
 
   it('JS の RangeError は StackOverflowError', () => {
@@ -136,7 +142,7 @@ describe('mapDiagnostics', () => {
         { file: 'Main.java', line: 2, column: 28, severity: 'error', message: "';' expected" },
         { file: 'JqRun.java', line: 3, column: 5, severity: 'error', message: 'y' },
       ],
-      { wrapped: { 'Main.java': wrapped } },
+      { wrapped: { 'Main.java': wrapped }, files: [] },
       { 'Main.java': 'learner' },
     );
     expect(d.map((x) => [x.line, x.column, x.origin])).toEqual([
@@ -144,5 +150,39 @@ describe('mapDiagnostics', () => {
       [2, 28, 'learner'],
       [3, 5, 'harness'],
     ]);
+  });
+
+  it('外枠の } の行は、学習者のファイルの最後の行の末尾にする', () => {
+    const wrapped = wrapCompact('void main() {\n    System.out.println("hi");\n');
+    const d = mapDiagnostics(
+      [{ file: 'Main.java', line: 4, column: 2, severity: 'error', message: 'reached end' }],
+      { wrapped: { 'Main.java': wrapped }, files: [] },
+      { 'Main.java': 'learner' },
+    );
+    // 元のソースは「…;\n」で終わるので、最後の行は3行目（空の行）
+    expect([d[0].line, d[0].column]).toEqual([3, 1]);
+  });
+
+  it('teavm のタブ8桁の列を、文字の位置に戻す', () => {
+    const src = 'void main() {\n\tint x = "a";\n}\n';
+    const wrapped = wrapCompact(src);
+    const d = mapDiagnostics(
+      [{ file: 'Main.java', line: 2, column: 17, severity: 'error', message: 'incompatible' }],
+      {
+        wrapped: { 'Main.java': wrapped },
+        files: [{ path: 'Main.java', content: wrapped.source }],
+      },
+      { 'Main.java': 'learner' },
+      { tabsExpanded: true },
+    );
+    expect([d[0].line, d[0].column]).toEqual([2, 10]);
+  });
+});
+
+describe('expandedToCharColumn', () => {
+  it('タブは次の8の倍数＋1まで進む', () => {
+    expect(expandedToCharColumn('\tab', 9)).toBe(2);
+    expect(expandedToCharColumn('ab\tc', 9)).toBe(4);
+    expect(expandedToCharColumn('abc', 2)).toBe(2);
   });
 });

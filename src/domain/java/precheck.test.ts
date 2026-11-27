@@ -37,4 +37,8 @@ describe('precheckCompact', () => {
   it('classic のような名前の識別子は止めない', () => {
     expect(precheckCompact('int classic = 1;\nvoid main() {}')).toEqual({ ok: true });
   });
+
+  it('Unicode エスケープで書いた class も見つける', () => {
+    expect(precheckCompact('\\u0063lass Main {\n}').ok).toBe(false);
+  });
 });

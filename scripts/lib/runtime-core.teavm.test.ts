@@ -9,6 +9,7 @@ import type { RunJob, RunResult } from '../../src/runtime/java/JavaRunner.ts';
 import { loadHarness } from './harness-files.ts';
 import { compileWithJdk, runWithJdk } from './jdk.ts';
 import { compileWithTeavm, runWasmInWorker } from './teavm-node.ts';
+import { runOnEngine } from './verify.ts';
 
 const harness = loadHarness('browser');
 
@@ -34,7 +35,9 @@ async function runTeavm(j: RunJob): Promise<RunResult & { stderrRaw?: string }> 
   if (!compiled.ok) {
     return {
       kind: 'compile-error',
-      diagnostics: mapDiagnostics(compiled.diagnostics, assembled, assembled.origins),
+      diagnostics: mapDiagnostics(compiled.diagnostics, assembled, assembled.origins, {
+        tabsExpanded: true,
+      }),
     };
   }
   const raw = await runWasmInWorker(compiled.wasm, j.timeoutMs);
@@ -111,7 +114,7 @@ describe('teavm-javac（Node）', () => {
     }
   });
 
-  it('System.exit は exited-early（0）か crash（0 以外）', async () => {
+  it('System.exit は exited-early（終了コードは code）', async () => {
     expect(
       await runTeavm(job('void main() {\n    System.out.print("bye");\n    System.exit(0);\n}\n')),
     ).toMatchObject({
@@ -119,8 +122,8 @@ describe('teavm-javac（Node）', () => {
       partialOutput: 'bye',
     });
     expect(await runTeavm(job('void main() {\n    System.exit(3);\n}\n'))).toMatchObject({
-      kind: 'crash',
-      error: { type: 'exit-code' },
+      kind: 'exited-early',
+      code: 3,
     });
   });
 
@@ -199,6 +202,19 @@ describe('JDK', () => {
         expect(r.kind, c.name).toBe('judged');
         await compiled.cleanup();
       }
+    }
+  });
+});
+
+describe('JDK と teavm の両方（content-verify と同じ経路）', () => {
+  it('コンパクトソースの void main(String[] args) も動く（コードレビュー 1a M-1）', async () => {
+    const j = job('void main(String[] args) {\n    System.out.println("###");\n}\n');
+    for (const engine of ['jdk', 'teavm'] as const) {
+      expect(await runOnEngine(engine, j), engine).toMatchObject({
+        kind: 'judged',
+        passed: 1,
+        total: 1,
+      });
     }
   });
 });

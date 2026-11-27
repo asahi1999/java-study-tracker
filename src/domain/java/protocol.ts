@@ -41,15 +41,36 @@ export type ParsedOutput = {
   text: string;
 };
 
+const isNum = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+
+/** 知っている t で、数の項目がそろっているものだけ受け付ける（形の違う行は無視する。コードレビュー 1a L-2） */
 function isKnown(value: unknown): value is JqEvent {
   if (typeof value !== 'object' || value === null) return false;
-  const t = (value as { t?: unknown }).t;
-  return (
-    t === 'hello' || t === 'case' || t === 'check' || t === 'stage' || t === 'done' || t === 'limit'
-  );
+  const v = value as Record<string, unknown>;
+  switch (v.t) {
+    case 'hello':
+      return typeof v.step === 'string' && isNum(v.rev);
+    case 'case':
+      return isNum(v.stage) && isNum(v.i) && typeof v.name === 'string';
+    case 'check':
+      return isNum(v.stage) && typeof v.name === 'string' && typeof v.ok === 'boolean';
+    case 'stage':
+      return isNum(v.stage) && isNum(v.passed) && isNum(v.total);
+    case 'done':
+      return typeof v.step === 'string' && isNum(v.rev) && isNum(v.passed) && isNum(v.total);
+    case 'limit':
+      return true;
+    default:
+      return false;
+  }
 }
 
-export function parseProtocol(text: string): ParsedOutput {
+export type ParseOptions = {
+  /** true なら行の頭に U+001E がある行だけを判定の行にする（ブラウザ・CI の実行）。貼り付けは false */
+  requireRs?: boolean;
+};
+
+export function parseProtocol(text: string, options: ParseOptions = {}): ParsedOutput {
   const events: JqEvent[] = [];
   let out = '';
   let pos = 0;
@@ -58,8 +79,9 @@ export function parseProtocol(text: string): ParsedOutput {
     const lineEnd = nl < 0 ? text.length : nl;
     let line = text.slice(pos, lineEnd);
     if (line.endsWith('\r')) line = line.slice(0, -1);
-    const body = line.startsWith(RS) ? line.slice(1) : line;
-    if (body.startsWith(MARK)) {
+    const hasRs = line.startsWith(RS);
+    const body = hasRs ? line.slice(1) : line;
+    if (body.startsWith(MARK) && (hasRs || !options.requireRs)) {
       let parsed: unknown;
       try {
         parsed = JSON.parse(body.slice(MARK.length));
@@ -95,6 +117,8 @@ export type ProtocolSummary = {
   asIs: CaseEvent | null;
   /** 段階1以降。stage の行が来ていない段階も、来たケースから作る */
   stages: StageSummary[];
+  /** stage の行が来た（最後まで動いた）段階 */
+  finishedStages: number[];
 };
 
 export function summarize(events: JqEvent[]): ProtocolSummary {
@@ -104,6 +128,7 @@ export function summarize(events: JqEvent[]): ProtocolSummary {
     limit: false,
     asIs: null,
     stages: [],
+    finishedStages: [],
   };
   const stageOf = (n: number): StageSummary => {
     let s = summary.stages.find((x) => x.stage === n);
@@ -149,6 +174,7 @@ export function summarize(events: JqEvent[]): ProtocolSummary {
     s.passed = items.filter((c) => c.ok === true).length;
   }
   summary.stages.sort((a, b) => a.stage - b.stage);
+  summary.finishedStages = [...finished].sort((a, b) => a - b);
   return summary;
 }
 

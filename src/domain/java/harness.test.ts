@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { assembleSources, generateJqCases, generateJqEntry } from './harness.ts';
+import { assembleSources, generateJqCases, generateJqEntry, hasMainWithArgs } from './harness.ts';
 
 const spec = {
   step: 'ch00.sign',
@@ -40,6 +40,15 @@ describe('generateJqEntry', () => {
   it('compact は new Main().main()、class は Main.main(new String[0])', () => {
     expect(generateJqEntry('compact')).toContain('new Main().main();');
     expect(generateJqEntry('class')).toContain('Main.main(new String[0]);');
+    expect(generateJqEntry('compact', true)).toContain('new Main().main(new String[0]);');
+  });
+
+  it('一番外の void main(String[] args) だけを見つける', () => {
+    expect(hasMainWithArgs('void main(String[] args) {\n}')).toBe(true);
+    expect(hasMainWithArgs('void main(String... a) {}')).toBe(true);
+    expect(hasMainWithArgs('void main() {}')).toBe(false);
+    expect(hasMainWithArgs('// void main(String[] a)\nvoid main() {}')).toBe(false);
+    expect(hasMainWithArgs('void main() {\n  class A { void main(String[] a) {} }\n}')).toBe(false);
   });
 });
 

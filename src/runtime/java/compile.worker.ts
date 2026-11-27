@@ -46,7 +46,14 @@ function fileName(url: string): string {
 
 async function init(assets: AssetUrls, sizes: Record<string, number>) {
   const t0 = performance.now();
-  const targets = [assets.compilerWasm, assets.compileClasslib, assets.runtimeClasslib];
+  // 逆難読化の Wasm も先に取得しておく（run.worker が実行のたびに読む。オフラインで最初の実行でも
+  // 例外の行が取れるように、準備のときにキャッシュに入れる。コードレビュー 1a L-7）
+  const targets = [
+    assets.compilerWasm,
+    assets.compileClasslib,
+    assets.runtimeClasslib,
+    assets.deobfuscator,
+  ];
   const total = targets.reduce((sum, url) => sum + (sizes[fileName(url)] ?? 0), 0);
   let loaded = 0;
   let lastSent = 0;
@@ -63,6 +70,7 @@ async function init(assets: AssetUrls, sizes: Record<string, number>) {
     fetchBytes(assets.compilerWasm, onBytes),
     fetchBytes(assets.compileClasslib, onBytes),
     fetchBytes(assets.runtimeClasslib, onBytes),
+    fetchBytes(assets.deobfuscator, onBytes),
   ]);
   post({ type: 'progress', loaded: total || loaded, total: total || loaded });
   // ArrayBuffer を渡す（MIME に頼らない。research の推奨）
