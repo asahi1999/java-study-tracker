@@ -14,11 +14,24 @@ export const TEAVM_FILES = {
 
 export type TeavmFileKey = keyof typeof TEAVM_FILES;
 
+/**
+ * 代わりの Scanner を足した javac 用の標準ライブラリと、代わりのクラス（設計書 4-6。scripts/classlib-patch.ts が作る）。
+ * java/shim を変えたら版を上げて新しいフォルダにする
+ */
+export const JQ_SHIM_VERSION = '1';
+export const JQ_SHIM_DIR = `java/jq-shim/${JQ_SHIM_VERSION}/`;
+
+export const JQ_SHIM_FILES = {
+  compileClasslib: 'compile-classlib-teavm.jq.bin',
+  shimClasses: 'shim-classes.bin',
+} as const;
+
 /** content-build が作る public/java/manifest.json の形（4-10。進み具合の表示に使う大きさ） */
 export type JavaManifest = {
   teavm: {
     version: string;
     dir: string;
-    sizes: Record<string, number>; // ファイル名 → バイト数
+    /** ファイル名 → バイト数（teavm-javac と jq-shim の両方。名前は重ならない） */
+    sizes: Record<string, number>;
   };
 };

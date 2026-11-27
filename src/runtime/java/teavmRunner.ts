@@ -5,7 +5,7 @@
 // - 50回コンパイルするごとに compile.worker を作り直す（長く使ったときのメモリの増え方に備える）
 import type { HarnessSources } from '../../domain/java/harness.ts';
 import { PRECHECK_MESSAGE, precheckCompact } from '../../domain/java/precheck.ts';
-import { type JavaManifest, TEAVM_DIR, TEAVM_FILES } from './assets.ts';
+import { type JavaManifest, JQ_SHIM_DIR, JQ_SHIM_FILES, TEAVM_DIR, TEAVM_FILES } from './assets.ts';
 import { assembleJob } from './core/assemble.ts';
 import type {
   AssetUrls,
@@ -85,14 +85,15 @@ type CompileReply =
 export function createTeavmRunner(options: TeavmRunnerOptions): JavaRunner {
   const base = options.baseUrl.endsWith('/') ? options.baseUrl : `${options.baseUrl}/`;
   const dir = `${base}${TEAVM_DIR}`;
+  const shimDir = `${base}${JQ_SHIM_DIR}`;
   const absolute = (url: string) =>
     typeof location !== 'undefined' ? new URL(url, location.href).href : url;
   const assets: AssetUrls = {
     compilerWasm: absolute(dir + TEAVM_FILES.compilerWasm),
     runtimeJs: absolute(dir + TEAVM_FILES.runtimeJs),
     runtimeClasslib: absolute(dir + TEAVM_FILES.runtimeClasslib),
-    compileClasslib: absolute(dir + TEAVM_FILES.compileClasslib),
-    shimClasses: null,
+    compileClasslib: absolute(shimDir + JQ_SHIM_FILES.compileClasslib),
+    shimClasses: absolute(shimDir + JQ_SHIM_FILES.shimClasses),
     deobfuscator: absolute(dir + TEAVM_FILES.deobfuscator),
   };
   const createCompileWorker = options.createCompileWorker ?? defaultCompileWorker;

@@ -218,3 +218,49 @@ describe('JDK と teavm の両方（content-verify と同じ経路）', () => {
     }
   });
 });
+
+describe('代わりの Scanner と、JavaScript を呼ぶ口（設計書 4-6、コードレビュー 1a H-1）', () => {
+  const scan =
+    'void main() {\n    Scanner sc = new Scanner(System.in);\n    int a = sc.nextInt();\n    sc.nextLine();\n    String name = sc.nextLine();\n    System.out.println(name + ":" + (a * 2));\n}\n';
+
+  it('ケースごとの入力を Scanner で読める（JDK と teavm で同じ結果）', async () => {
+    const j = job(scan, {
+      stdin: '1\n勇者\n',
+      stages: [
+        {
+          n: 1,
+          cases: [
+            { name: 'a', stdin: '3\nスライム\n', expected: 'スライム:6\n' },
+            { name: 'b', stdin: '5\nX\n', expected: 'X:10\n' },
+          ],
+        },
+      ],
+    });
+    for (const engine of ['jdk', 'teavm'] as const) {
+      expect(await runOnEngine(engine, j), engine).toMatchObject({
+        kind: 'judged',
+        passed: 2,
+        total: 2,
+        displayOutput: '勇者:2\n',
+      });
+    }
+  });
+
+  it('入力が足りなければ NoSuchElementException（両方）', async () => {
+    const j = job(scan, { stdin: '', stages: [] });
+    for (const engine of ['jdk', 'teavm'] as const) {
+      const r = await runOnEngine(engine, j);
+      expect(r.kind === 'judged' && r.asIs?.error?.type, engine).toBe(
+        'java.util.NoSuchElementException',
+      );
+    }
+  });
+
+  it('@JSBody は javac が見つけられない（学習者の Java から JavaScript を呼べない）', async () => {
+    const code =
+      'import org.teavm.jso.JSBody;\n@JSBody(script = "return String(typeof fetch);")\nstatic native String probe();\nvoid main() {\n    System.out.println(probe());\n}\n';
+    const r = await runOnEngine('teavm', job(code));
+    expect(r.kind).toBe('compile-error');
+    if (r.kind === 'compile-error') expect(r.diagnostics[0].message).toMatch(/org\.teavm\.jso/);
+  });
+});

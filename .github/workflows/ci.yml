@@ -73,6 +73,10 @@ jobs:
       - name: 依存パッケージのインストール
         run: npm ci
 
+      # java/shim から作り直した classlib が、同梱のもの（public/java/jq-shim）と一致するか（設計書 4-6）
+      - name: 代わりの Scanner の classlib の照合
+        run: npm run classlib:verify
+
       - name: 教材の検証
         run: npm run content:verify -- --jobs 4
 

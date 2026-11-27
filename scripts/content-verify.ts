@@ -20,6 +20,7 @@ import {
   type LoadedContent,
   type LoadedProblem,
 } from './lib/content.ts';
+import { verifyScannerVectors } from './lib/harness-vectors.ts';
 import { CONTENT_DIR } from './lib/paths.ts';
 import {
   checkAllPass,
@@ -41,6 +42,8 @@ export type VerifyOptions = {
   update: boolean;
   jobs: number;
   teavm: boolean;
+  /** ハーネスの共通テストデータ（java/test-vectors）も確かめる。既定 true。--only のときは確かめない */
+  vectors?: boolean;
   log?: (line: string) => void;
 };
 
@@ -350,7 +353,10 @@ export async function verifyContent(opts: VerifyOptions): Promise<VerifyReport> 
     return { schemaIssues: [`--only ${opts.only} に当たる問題が無い`], items: [], ok: false };
   }
 
+  const vectorTasks: (() => Promise<ItemReport>)[] =
+    opts.only || opts.vectors === false ? [] : [() => verifyScannerVectors(ctx.engines)];
   const tasks: (() => Promise<ItemReport>)[] = [
+    ...vectorTasks,
     ...targets.map((p) => () => verifyProblem(ctx, p)),
     ...fixtureTargets.map((e) => () => {
       const code = readFileSync(

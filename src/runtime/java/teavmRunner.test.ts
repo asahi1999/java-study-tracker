@@ -158,6 +158,11 @@ describe('createTeavmRunner', () => {
     expect(init.assets.compilerWasm).toMatch(
       /\/java-study-tracker\/java\/teavm-javac\/0\.17\.0-pg4\/compiler\.wasm$/,
     );
+    // javac は代わりの Scanner を足した classlib を見る（設計書 4-6）
+    expect(init.assets.compileClasslib).toMatch(
+      /\/java\/jq-shim\/1\/compile-classlib-teavm\.jq\.bin$/,
+    );
+    expect(init.assets.shimClasses).toMatch(/\/java\/jq-shim\/1\/shim-classes\.bin$/);
   });
 
   it('コンパイル → 実行 → 判定の結果を返し、出力を流す', async () => {

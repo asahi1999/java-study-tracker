@@ -29,6 +29,7 @@ describe('content-verify（JDK・teavm-javac）', () => {
       'ch00.sample-predict',
       'ch00.sample-quiz',
       'errors.yaml semicolon-expected',
+      'test-vectors scanner.json',
     ]);
     expect(report.ok).toBe(true);
   });
@@ -40,6 +41,7 @@ describe('content-verify（JDK・teavm-javac）', () => {
       update: false,
       jobs: 3,
       teavm: true,
+      vectors: false,
     });
     expect(report.ok).toBe(false);
     const reasons = Object.fromEntries(report.items.map((i) => [i.id, i.problems.join('\n')]));

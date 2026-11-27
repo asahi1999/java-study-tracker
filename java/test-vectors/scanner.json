@@ -1,0 +1,135 @@
+{
+  "description": "代わりの Scanner の適合テスト（03-design.md 4-6）。input を System.in に渡し、calls の順に new Scanner(System.in) のメソッドを呼ぶ。JDK の本物の Scanner と、ブラウザの代わりの Scanner（teavm-javac）で、戻り値と例外の型が同じになることを content-verify が確かめる。new = 2つ目の new Scanner(System.in) に切り替える",
+  "cases": [
+    {
+      "name": "nextInt のあとの nextLine は空文字",
+      "input": "5\nabc\n",
+      "calls": ["nextInt", "nextLine", "nextLine", "hasNextLine"]
+    },
+    {
+      "name": "1行に2つの数",
+      "input": "7 3\n",
+      "calls": ["nextInt", "nextInt", "hasNext", "hasNextLine", "nextLine", "hasNextLine"]
+    },
+    {
+      "name": "日本語の行",
+      "input": "勇者\nスライム\n",
+      "calls": ["nextLine", "nextLine", "hasNextLine"]
+    },
+    {
+      "name": "空白の多い単語",
+      "input": "  hello   world \n",
+      "calls": ["next", "next", "hasNext", "nextLine"]
+    },
+    {
+      "name": "数でない字句は読み進めない",
+      "input": "abc 5\n",
+      "calls": ["nextInt", "next", "nextInt"]
+    },
+    { "name": "型が合わないあとの nextLine", "input": "  abc\n", "calls": ["nextInt", "nextLine"] },
+    { "name": "空の入力で nextInt", "input": "", "calls": ["nextInt", "hasNext", "hasNextLine"] },
+    { "name": "空の入力で nextLine", "input": "", "calls": ["nextLine"] },
+    {
+      "name": "改行で終わらない入力",
+      "input": "5",
+      "calls": ["nextInt", "hasNextLine", "nextLine"]
+    },
+    {
+      "name": "改行で終わる入力の最後",
+      "input": "5\n",
+      "calls": ["nextInt", "hasNextLine", "nextLine", "hasNextLine", "nextLine"]
+    },
+    {
+      "name": "CRLF の改行",
+      "input": "1\r\n2\r\n",
+      "calls": ["nextInt", "nextLine", "nextInt", "nextLine", "hasNextLine"]
+    },
+    { "name": "CR だけの改行", "input": "a\rb\n", "calls": ["nextLine", "nextLine"] },
+    { "name": "符号つきの数", "input": "-12 +7 -0\n", "calls": ["nextInt", "nextInt", "nextInt"] },
+    { "name": "int に収まらない数", "input": "2147483648\n", "calls": ["nextInt", "nextLong"] },
+    {
+      "name": "long の最大と最小",
+      "input": "9223372036854775807 -9223372036854775808 9223372036854775808\n",
+      "calls": ["nextLong", "nextLong", "nextLong", "next"]
+    },
+    {
+      "name": "桁区切りの , ",
+      "input": "1,000 12,34 1,234,567\n",
+      "calls": ["nextInt", "nextInt", "next", "nextInt"]
+    },
+    { "name": "先頭の 0", "input": "007 0x10\n", "calls": ["nextInt", "nextInt", "next"] },
+    { "name": "符号だけ", "input": "- +\n", "calls": ["nextInt", "next", "nextInt", "next"] },
+    {
+      "name": "nextDouble のいろいろな形",
+      "input": "3.5 2 .5 1e3 -0.25 5. 2.5E-1\n",
+      "calls": [
+        "nextDouble",
+        "nextDouble",
+        "nextDouble",
+        "nextDouble",
+        "nextDouble",
+        "nextDouble",
+        "nextDouble"
+      ]
+    },
+    {
+      "name": "nextDouble にならない字句",
+      "input": "3.5f abc 1.2.3\n",
+      "calls": ["nextDouble", "next", "nextDouble", "next", "nextDouble", "next"]
+    },
+    {
+      "name": "nextBoolean",
+      "input": "true FALSE yes\n",
+      "calls": ["nextBoolean", "nextBoolean", "nextBoolean", "next"]
+    },
+    {
+      "name": "hasNextInt は読み進めない",
+      "input": "12 ab\n",
+      "calls": ["hasNextInt", "nextInt", "hasNextInt", "hasNext", "next", "hasNextInt", "hasNext"]
+    },
+    {
+      "name": "空白だけの入力",
+      "input": "   \n  ",
+      "calls": ["hasNext", "hasNextLine", "nextLine", "nextLine", "hasNextLine"]
+    },
+    { "name": "空白だけで next", "input": "  \nx\n", "calls": ["nextLine", "next", "nextLine"] },
+    {
+      "name": "空白だけのあとで next すると例外",
+      "input": "  \n",
+      "calls": ["next", "hasNextLine", "nextLine"]
+    },
+    {
+      "name": "空の行が続く",
+      "input": "\n\n3\n",
+      "calls": ["nextLine", "nextLine", "nextInt", "nextLine"]
+    },
+    { "name": "タブ区切り", "input": "1\t2\n", "calls": ["nextInt", "nextInt"] },
+    {
+      "name": "next のあとの nextLine は行の残り",
+      "input": "a b c\n",
+      "calls": ["next", "nextLine", "hasNextLine"]
+    },
+    {
+      "name": "数のあとに名前と数",
+      "input": "3\n勇者 10\n",
+      "calls": ["nextInt", "nextLine", "next", "nextInt", "nextLine"]
+    },
+    {
+      "name": "閉じたあとは使えない",
+      "input": "1 2\n",
+      "calls": ["nextInt", "close", "nextInt", "hasNext"]
+    },
+    {
+      "name": "2つ目の new Scanner(System.in) には何も残らない",
+      "input": "1\n2\n",
+      "calls": ["nextInt", "new", "hasNext", "nextInt"]
+    },
+    {
+      "name": "読む前に2つ目を作ると、先に読んだほうが全部持っていく",
+      "input": "1\n2\n",
+      "calls": ["new", "nextInt", "nextInt"]
+    },
+    { "name": "全角の数字", "input": "１２ ３\n", "calls": ["nextInt", "nextInt"] },
+    { "name": "空白の種類（全角の空白）", "input": "1　2\n", "calls": ["next", "hasNext"] }
+  ]
+}

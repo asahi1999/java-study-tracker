@@ -1,4 +1,5 @@
 // compile.worker（常駐。設計書 4-2）: teavm-javac のファイルを取得して読み込み、javac と TeaVM で app.wasm を作る
+import { shimClassMap } from './core/classlib.ts';
 import { type CompileLibs, compileSources, toArrayBuffer } from './core/compile.ts';
 import type { AssetUrls, CompileIn, CompileOut } from './core/messages.ts';
 import type { TeavmCompilerModule, TeavmRuntimeModule } from './core/teavmApi.ts';
@@ -52,6 +53,7 @@ async function init(assets: AssetUrls, sizes: Record<string, number>) {
     assets.compilerWasm,
     assets.compileClasslib,
     assets.runtimeClasslib,
+    assets.shimClasses,
     assets.deobfuscator,
   ];
   const total = targets.reduce((sum, url) => sum + (sizes[fileName(url)] ?? 0), 0);
@@ -65,11 +67,12 @@ async function init(assets: AssetUrls, sizes: Record<string, number>) {
       post({ type: 'progress', loaded: Math.min(loaded, total || loaded), total: total || loaded });
     }
   };
-  const [runtime, compilerWasm, sdk, classlib] = await Promise.all([
+  const [runtime, compilerWasm, sdk, classlib, shim] = await Promise.all([
     import(/* @vite-ignore */ assets.runtimeJs) as Promise<TeavmRuntimeModule>,
     fetchBytes(assets.compilerWasm, onBytes),
     fetchBytes(assets.compileClasslib, onBytes),
     fetchBytes(assets.runtimeClasslib, onBytes),
+    fetchBytes(assets.shimClasses, onBytes),
     fetchBytes(assets.deobfuscator, onBytes),
   ]);
   post({ type: 'progress', loaded: total || loaded, total: total || loaded });
@@ -78,7 +81,8 @@ async function init(assets: AssetUrls, sizes: Record<string, number>) {
   const libs: CompileLibs = {
     sdk: new Int8Array(sdk),
     classlib: new Int8Array(classlib),
-    shimClasses: null,
+    // 代わりの Scanner（設計書 4-6）。javac は sdk（jq-shim の classlib）で、TeaVM はこのクラスで見る
+    shimClasses: shimClassMap(new Uint8Array(shim)),
   };
   post({ type: 'ready', initMs: performance.now() - t0 });
   return { module, libs };
