@@ -73,6 +73,14 @@ jobs:
       - name: 依存パッケージのインストール
         run: npm ci
 
+      # content-verify の通った結果を持ち越す（問題ごとのキーが同じものは動かさない。設計書 6-9）。
+      # restore-keys で直前の結果を戻し、変わった問題だけを動かす
+      - uses: actions/cache@v6
+        with:
+          path: .cache/content-verify
+          key: content-verify-${{ hashFiles('content/**', 'java/**', 'scripts/**', 'src/domain/java/**', 'src/runtime/java/**', 'src/content/**', 'public/java/**') }}
+          restore-keys: content-verify-
+
       # java/shim から作り直した classlib が、同梱のもの（public/java/jq-shim）と一致するか（設計書 4-6）
       - name: 代わりの Scanner の classlib の照合
         run: npm run classlib:verify

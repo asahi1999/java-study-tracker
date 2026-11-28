@@ -284,3 +284,51 @@ export async function verifyTextVectors(engines: Engine[]): Promise<VectorReport
     return { id, ok: false, problems: [(e as Error).message] };
   }
 }
+
+// ---------------------------------------------------------------------------
+// double の表示（double.json。設計書 6-9、02-requirements.md 8-3）
+
+/** known があるものは、違うと分かっている（比べない） */
+export type DoubleVector = { expr: string; known?: string };
+
+export function doubleProgram(values: DoubleVector[]): string {
+  return [
+    '// content-verify が java/test-vectors/double.json から作る',
+    'final class JqDoubleVectors {',
+    '    public static void main(String[] args) {',
+    ...values.map((v) => `        System.out.println(${v.expr});`),
+    '        System.exit(0);',
+    '    }',
+    '}',
+    '',
+  ].join('\n');
+}
+
+export async function verifyDoubleVectors(engines: Engine[]): Promise<VectorReport> {
+  const id = 'test-vectors double.json';
+  try {
+    const { values } = loadVectors<{ values: DoubleVector[] }>('double.json');
+    const files = [{ path: 'JqDoubleVectors.java', content: doubleProgram(values) }];
+    const outputs = new Map<Engine, string>();
+    for (const engine of engines)
+      outputs.set(engine, await runProgram(engine, files, 'JqDoubleVectors'));
+    const teavm = outputs.get('teavm');
+    // known のある行（違うと分かっているもの）は除いて比べる
+    const keep = (text: string) =>
+      text
+        .split('\n')
+        .filter((_, i) => !values[i]?.known)
+        .join('\n');
+    const problems =
+      teavm === undefined
+        ? []
+        : compareLines(
+            values.filter((v) => !v.known).map((v) => v.expr),
+            keep(outputs.get('jdk') ?? ''),
+            keep(teavm),
+          );
+    return { id, ok: problems.length === 0, problems };
+  } catch (e) {
+    return { id, ok: false, problems: [(e as Error).message] };
+  }
+}

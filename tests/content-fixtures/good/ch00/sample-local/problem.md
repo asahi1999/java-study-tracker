@@ -15,8 +15,12 @@ judge:
   cases:
     - name: 乱数
 allowExtra:
-  - api: java.util.Random
+  - api: new
     reason: 見本（runtime local は teavm で動かさないことを確かめる）
+  - api: new Random
+    reason: 同上
+  - api: Random#nextInt
+    reason: 同上
 reviewed: false
 ---
 

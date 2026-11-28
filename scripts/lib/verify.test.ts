@@ -5,6 +5,7 @@ import type { RunResult } from '../../src/runtime/java/JavaRunner.ts';
 import {
   checkAllPass,
   checkExpectation,
+  checkSpeed,
   compareOutputs,
   findDefaultToString,
   mapPool,
@@ -172,6 +173,16 @@ describe('compareOutputs・findDefaultToString', () => {
     if (r.kind === 'judged' && r.asIs) r.asIs.actual = 'Hero@1b6d3586\n';
     expect(findDefaultToString(r)).toMatch(/Hero@1b6d3586/);
     expect(findDefaultToString(judged(1, 1))).toBeNull();
+  });
+});
+
+describe('checkSpeed', () => {
+  it('teavm の実行時間が timeoutMs の 1/3 を超えたら落とす', () => {
+    expect(checkSpeed(judged(1, 1, { ms: 1000 }), 3000)).toBeNull();
+    expect(checkSpeed(judged(1, 1, { ms: 1001 }), 3000)).toMatch(
+      /1001ms かかった（timeoutMs 3000 の 1\/3/,
+    );
+    expect(checkSpeed({ kind: 'output-limit', partialOutput: '' }, 3000)).toBeNull();
   });
 });
 

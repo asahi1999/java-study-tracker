@@ -30,6 +30,7 @@ describe('content-verify（JDK・teavm-javac）', () => {
       'ch00.sample-quiz',
       'ch01.sample-tests',
       'errors.yaml semicolon-expected',
+      'test-vectors double.json',
       'test-vectors normalize.json・json-escape.json',
       'test-vectors scanner.json',
     ]);
@@ -59,6 +60,8 @@ describe('content-verify（JDK・teavm-javac）', () => {
       'ch00.exception-other':
         /java\.lang\.ArithmeticException が起きない（java\.lang\.NumberFormatException）/,
       'ch00.predict-wrong-expected': /Program\.java（teavm）: 出力が expected\/0\.txt と違う/,
+      'ch00.not-allowed': /Solution\.java: 第0章までで使ってよい文法の外（「int」2行目）/,
+      'ch00.prohibited-hash': /Solution\.java 3行目: ブラウザで使わない書き方（hashCode\(\) の値/,
     };
     expect(Object.keys(reasons).sort()).toEqual(Object.keys(expected).sort());
     for (const [id, re] of Object.entries(expected)) expect(reasons[id], id).toMatch(re);
