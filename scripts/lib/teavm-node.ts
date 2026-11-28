@@ -7,7 +7,8 @@ import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 
 import type { SourceFile } from '../../src/domain/java/types.ts';
-import { TEAVM_FILES } from '../../src/runtime/java/assets.ts';
+import { JQ_SHIM_FILES, TEAVM_FILES } from '../../src/runtime/java/assets.ts';
+import { shimClassMap } from '../../src/runtime/java/core/classlib.ts';
 import { type CompileOutcome, compileSources } from '../../src/runtime/java/core/compile.ts';
 import type { RunOut } from '../../src/runtime/java/core/messages.ts';
 import type { RawRun } from '../../src/runtime/java/core/result.ts';
@@ -15,7 +16,7 @@ import type {
   TeavmCompilerModule,
   TeavmRuntimeModule,
 } from '../../src/runtime/java/core/teavmApi.ts';
-import { TEAVM_ASSET_DIR } from './paths.ts';
+import { JQ_SHIM_ASSET_DIR, TEAVM_ASSET_DIR } from './paths.ts';
 
 export function teavmAssetPath(key: keyof typeof TEAVM_FILES, dir = TEAVM_ASSET_DIR): string {
   return path.join(dir, TEAVM_FILES[key]);
@@ -30,6 +31,7 @@ export async function compileWithTeavm(
   files: SourceFile[],
   mainClass = 'JqRun',
   dir = TEAVM_ASSET_DIR,
+  shimDir = JQ_SHIM_ASSET_DIR,
 ): Promise<CompileOutcome> {
   const runtime = await loadRuntime(dir);
   const module = await runtime.load<TeavmCompilerModule>(
@@ -38,9 +40,10 @@ export async function compileWithTeavm(
   return compileSources(
     module,
     {
-      sdk: new Int8Array(readFileSync(teavmAssetPath('compileClasslib', dir))),
+      // javac は代わりの Scanner を足した classlib（jq-shim）で見る。ブラウザと同じ（設計書 4-6）
+      sdk: new Int8Array(readFileSync(path.join(shimDir, JQ_SHIM_FILES.compileClasslib))),
       classlib: new Int8Array(readFileSync(teavmAssetPath('runtimeClasslib', dir))),
-      shimClasses: null,
+      shimClasses: shimClassMap(readFileSync(path.join(shimDir, JQ_SHIM_FILES.shimClasses))),
     },
     files,
     mainClass,

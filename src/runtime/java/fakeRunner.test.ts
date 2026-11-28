@@ -46,6 +46,19 @@ describe('createFakeRunner', () => {
   });
 });
 
+describe('passedResult', () => {
+  it('ケースの番号は段階をまたいだ通し番号', () => {
+    const r = passedResult({
+      ...job,
+      stages: [
+        { n: 1, cases: [{ name: 'a', stdin: '', expected: 'x' }] },
+        { n: 2, cases: [{ name: 'b', stdin: '', expected: 'y' }] },
+      ],
+    });
+    expect(r.kind === 'judged' && r.stages.map((s) => s.cases[0].index)).toEqual([1, 2]);
+  });
+});
+
 describe('isCleared', () => {
   it('total = 0 は合格にしない', () => {
     expect(isCleared(passedResult({ ...job, stages: [] }))).toBe(false);

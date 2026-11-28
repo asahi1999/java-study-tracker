@@ -6,9 +6,9 @@ import type { RawDiagnostic } from './messages.ts';
 import type { TeavmCompilerModule, TeavmDiagnostic } from './teavmApi.ts';
 
 export type CompileLibs = {
-  sdk: Int8Array; // compile-classlib-teavm.bin（javac が見る型の情報）
+  sdk: Int8Array; // compile-classlib-teavm.jq.bin（javac が見る型の情報。代わりの Scanner 入り、org/teavm なし）
   classlib: Int8Array; // runtime-classlib-teavm.bin（TeaVM の標準ライブラリ）
-  shimClasses: Record<string, Int8Array> | null; // 'java/util/Scanner.class' → バイト列（フェーズ2）
+  shimClasses: Record<string, Int8Array> | null; // 'java/util/Scanner.class' → バイト列（代わりのクラス）
 };
 
 export type CompileOutcome =

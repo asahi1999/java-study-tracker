@@ -12,7 +12,7 @@ describe('browserHarness', () => {
     expect(browserHarness.files.map((f) => f.path).sort()).toEqual(
       [...harnessFiles, 'StdinBridge.java'].sort(),
     );
-    for (const f of browserHarness.files) expect(f.content).toContain('final class');
+    for (const f of browserHarness.files) expect(f.content).toMatch(/^(?:final |abstract )class /m);
     const bridge = browserHarness.files.find((f) => f.path === 'StdinBridge.java');
     expect(bridge?.content).not.toContain('System.setIn('); // teavm-javac には無い
   });

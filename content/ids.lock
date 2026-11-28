@@ -1,0 +1,149 @@
+# 公開済みの ID（設計書 6-8）。npm run content:lock で書き直す。消すときは手で消し、理由をコミットに書く
+# step・stage: <種類> <ID> <rev> <判定に関わる中身のハッシュ>
+step ch00.count-lines 1 282f2441dcef
+step ch00.entrance 1 7861fa5e181b
+step ch00.first-room 1 bed90f16e905
+step ch00.fix-semicolon 1 570477d128f7
+step ch00.fix-string 1 d8c989c1f229
+step ch00.print-and-order 1 146180b407c7
+step ch00.print-row 1 d0718f644002
+step ch00.read-errors 1 ec662ba5fe13
+step ch00.sign 1 76521b40de33
+step ch00.torches 1 26f9bb466b29
+step ch00.wall-line 1 6f61b749de2c
+step ch01.arithmetic 1 4962ef989c0b
+step ch01.bar-scale 1 99d28f29cd84
+step ch01.concat-order 1 8104808d6523
+step ch01.damage 1 7bc2c9ff31d8
+step ch01.fix-type 1 8ac2472e86ba
+step ch01.fix-uninit 1 0ba72434d2b8
+step ch01.hp-bar 1 d2102bb2dae0
+step ch01.int-division 1 b97f94386b0c
+step ch01.level-up 1 84097bd2eac0
+step ch01.modulo 1 a0af267f29b0
+step ch01.printf 1 cb46faf99ff1
+step ch01.status-frame 1 c4f1ef44a74a
+step ch01.status-line 1 8883755a19dd
+step ch01.string-methods 1 06e0c39aff89
+step ch01.variables 1 5b80b5695795
+step ch02.battle-result 1 8e2099989530
+step ch02.checker-floor 1 025c84be0158
+step ch02.diagonal 1 99f2511f7af8
+step ch02.dig-tunnel 1 80f1b3b82b98
+step ch02.element-match 1 df881c09756c
+step ch02.fix-endless-while 1 869d6afad010
+step ch02.fix-lonely-else 1 6b007045bd93
+step ch02.if-else 1 6f105938738e
+step ch02.loops 1 14982e68e7d6
+step ch02.nested 1 2321003641a2
+step ch02.pick-tile 1 46747a817d68
+step ch02.room-door 1 92305b8e1545
+step ch02.switch-ternary 1 5fdd51c72311
+step ch02.torch-row 1 e26da6cafe56
+step ch02.walled-room 1 dedb8efef826
+step ch02.which-branch 1 c8660536d487
+step ch03.after-walk 1 ea97d4a8fd4e
+step ch03.arrays 1 ecacca68da09
+step ch03.can-move 1 f170944f4fe4
+step ch03.draw-map 1 7dafe5199f5a
+step ch03.fix-missing-return 1 c6bf2247b6ce
+step ch03.fix-out-of-range 1 26c15ada5fdf
+step ch03.goal-check 1 4ab81332c58c
+step ch03.item-slot 1 9c4918ca3133
+step ch03.load-map 1 9bc5b9298711
+step ch03.map-cell 1 06c22013e025
+step ch03.map-edge 1 b13e0228c101
+step ch03.map-grid 1 7f78bd1dfba6
+step ch03.methods 1 54861d97089c
+step ch03.return-value 1 270ef08cf5db
+step ch03.string-builder 1 76d92bf4ef41
+step ch03.walked-path 1 a2e4f3e06740
+step ch04.attack-method 1 57becbfe1fa2
+step ch04.battle-log 1 fcae768a1eb1
+step ch04.classes 1 de4b71097ebb
+step ch04.constructor 1 68ac8c394344
+step ch04.constructor-body 1 a2f1bf63c6d3
+step ch04.fix-constructor-args 1 8addca56d711
+step ch04.fix-null 1 0a14134803b0
+step ch04.heal-cap 1 e3c9529354a9
+step ch04.monster-class 1 8684a05052d2
+step ch04.positions 1 7497ee3b51b2
+step ch04.private-tostring 1 975ffb897f60
+step ch04.record-equals 1 a6fe47f62e1a
+step ch04.same-hero 1 366f7db775fe
+step ch04.same-pos 1 8f92e8ece2de
+step ch04.static-count 1 c3afbd90dd8d
+step ch04.to-string 1 69402edee829
+concept arithmetic
+concept array
+concept array-2d
+concept arrays-util
+concept break
+concept cast
+concept class
+concept comment
+concept compare
+concept compile-error
+concept compound-assign
+concept concat
+concept constructor
+concept continue
+concept else-if
+concept field
+concept for
+concept for-each
+concept formatted
+concept if
+concept instance-method
+concept int-division
+concept length
+concept logic
+concept main
+concept main-method
+concept math-max-min
+concept method
+concept modulo
+concept nested-loop
+concept new-object
+concept null-value
+concept object-equals
+concept overload
+concept print
+concept printf
+concept println
+concept private
+concept record
+concept repeat
+concept return
+concept semicolon
+concept split
+concept static
+concept string
+concept string-builder
+concept string-equals
+concept switch
+concept ternary
+concept this
+concept to-char-array
+concept to-string
+concept to-upper-case
+concept types
+concept variable
+concept while
+error already-defined
+error arithmetic
+error array-index
+error cannot-find-symbol
+error else-without-if
+error incompatible-types
+error infinite-loop
+error missing-return
+error null-pointer
+error number-format
+error paren-expected
+error reached-eof
+error semicolon-expected
+error unclosed-string
+error uninitialized
+gift floor-moss
+gift wall-brick

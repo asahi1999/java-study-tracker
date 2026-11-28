@@ -7,8 +7,10 @@ import { assembleJob } from '../../src/runtime/java/core/assemble.ts';
 import { buildRunResult, mapDiagnostics } from '../../src/runtime/java/core/result.ts';
 import type { RunJob, RunResult } from '../../src/runtime/java/JavaRunner.ts';
 import { loadHarness } from './harness-files.ts';
+import { runProgram } from './harness-vectors.ts';
 import { compileWithJdk, runWithJdk } from './jdk.ts';
 import { compileWithTeavm, runWasmInWorker } from './teavm-node.ts';
+import { runOnEngine } from './verify.ts';
 
 const harness = loadHarness('browser');
 
@@ -34,7 +36,9 @@ async function runTeavm(j: RunJob): Promise<RunResult & { stderrRaw?: string }> 
   if (!compiled.ok) {
     return {
       kind: 'compile-error',
-      diagnostics: mapDiagnostics(compiled.diagnostics, assembled, assembled.origins),
+      diagnostics: mapDiagnostics(compiled.diagnostics, assembled, assembled.origins, {
+        tabsExpanded: true,
+      }),
     };
   }
   const raw = await runWasmInWorker(compiled.wasm, j.timeoutMs);
@@ -111,7 +115,7 @@ describe('teavm-javac（Node）', () => {
     }
   });
 
-  it('System.exit は exited-early（0）か crash（0 以外）', async () => {
+  it('System.exit は exited-early（終了コードは code）', async () => {
     expect(
       await runTeavm(job('void main() {\n    System.out.print("bye");\n    System.exit(0);\n}\n')),
     ).toMatchObject({
@@ -119,8 +123,8 @@ describe('teavm-javac（Node）', () => {
       partialOutput: 'bye',
     });
     expect(await runTeavm(job('void main() {\n    System.exit(3);\n}\n'))).toMatchObject({
-      kind: 'crash',
-      error: { type: 'exit-code' },
+      kind: 'exited-early',
+      code: 3,
     });
   });
 
@@ -153,7 +157,7 @@ describe('teavm-javac（Node）', () => {
 });
 
 describe('JDK', () => {
-  it('cases.json の文字列は、Java の文字列リテラルとして読むと元に戻る', async () => {
+  it('cases.json の文字列は、Java の文字列リテラルとして読むと元に戻る（JDK と teavm）', async () => {
     const strings = casesVectors.strings;
     const lines = strings.map((s, i) => `        out.add(${s.javaLiteral}); // ${i}`);
     const java = [
@@ -169,20 +173,20 @@ describe('JDK', () => {
       '            sb.append("\\n");',
       '        }',
       '        System.out.print(sb);',
+      '        System.exit(0);',
       '    }',
       '}',
     ].join('\n');
-    const compiled = await compileWithJdk([{ path: 'Literals.java', content: java }]);
-    if (!compiled.ok) throw new Error(compiled.output);
-    try {
-      const raw = await runWithJdk(compiled.dir, 10_000, 'Literals');
-      const got = raw.stdout.split('\n').slice(0, strings.length);
-      const want = strings.map((s) =>
-        Array.from({ length: s.value.length }, (_, k) => s.value.charCodeAt(k)).join(','),
+    const want = strings.map((s) =>
+      Array.from({ length: s.value.length }, (_, k) => s.value.charCodeAt(k)).join(','),
+    );
+    for (const engine of ['jdk', 'teavm'] as const) {
+      const stdout = await runProgram(
+        engine,
+        [{ path: 'Literals.java', content: java }],
+        'Literals',
       );
-      expect(got).toEqual(want);
-    } finally {
-      await compiled.cleanup();
+      expect(stdout.split('\n').slice(0, strings.length), engine).toEqual(want);
     }
   });
 
@@ -200,5 +204,64 @@ describe('JDK', () => {
         await compiled.cleanup();
       }
     }
+  });
+});
+
+describe('JDK と teavm の両方（content-verify と同じ経路）', () => {
+  it('コンパクトソースの void main(String[] args) も動く（コードレビュー 1a M-1）', async () => {
+    const j = job('void main(String[] args) {\n    System.out.println("###");\n}\n');
+    for (const engine of ['jdk', 'teavm'] as const) {
+      expect(await runOnEngine(engine, j), engine).toMatchObject({
+        kind: 'judged',
+        passed: 1,
+        total: 1,
+      });
+    }
+  });
+});
+
+describe('代わりの Scanner と、JavaScript を呼ぶ口（設計書 4-6、コードレビュー 1a H-1）', () => {
+  const scan =
+    'void main() {\n    Scanner sc = new Scanner(System.in);\n    int a = sc.nextInt();\n    sc.nextLine();\n    String name = sc.nextLine();\n    System.out.println(name + ":" + (a * 2));\n}\n';
+
+  it('ケースごとの入力を Scanner で読める（JDK と teavm で同じ結果）', async () => {
+    const j = job(scan, {
+      stdin: '1\n勇者\n',
+      stages: [
+        {
+          n: 1,
+          cases: [
+            { name: 'a', stdin: '3\nスライム\n', expected: 'スライム:6\n' },
+            { name: 'b', stdin: '5\nX\n', expected: 'X:10\n' },
+          ],
+        },
+      ],
+    });
+    for (const engine of ['jdk', 'teavm'] as const) {
+      expect(await runOnEngine(engine, j), engine).toMatchObject({
+        kind: 'judged',
+        passed: 2,
+        total: 2,
+        displayOutput: '勇者:2\n',
+      });
+    }
+  });
+
+  it('入力が足りなければ NoSuchElementException（両方）', async () => {
+    const j = job(scan, { stdin: '', stages: [] });
+    for (const engine of ['jdk', 'teavm'] as const) {
+      const r = await runOnEngine(engine, j);
+      expect(r.kind === 'judged' && r.asIs?.error?.type, engine).toBe(
+        'java.util.NoSuchElementException',
+      );
+    }
+  });
+
+  it('@JSBody は javac が見つけられない（学習者の Java から JavaScript を呼べない）', async () => {
+    const code =
+      'import org.teavm.jso.JSBody;\n@JSBody(script = "return String(typeof fetch);")\nstatic native String probe();\nvoid main() {\n    System.out.println(probe());\n}\n';
+    const r = await runOnEngine('teavm', job(code));
+    expect(r.kind).toBe('compile-error');
+    if (r.kind === 'compile-error') expect(r.diagnostics[0].message).toMatch(/org\.teavm\.jso/);
   });
 });

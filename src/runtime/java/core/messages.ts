@@ -6,8 +6,8 @@ export type AssetUrls = {
   compilerWasm: string;
   runtimeJs: string;
   runtimeClasslib: string;
-  compileClasslib: string;
-  shimClasses: string | null; // フェーズ2（代わりの Scanner）。それまでは null
+  compileClasslib: string; // jq-shim の compile-classlib-teavm.jq.bin（代わりの Scanner を足し、org/teavm を除いたもの）
+  shimClasses: string; // jq-shim の shim-classes.bin（TeaVM に渡す代わりのクラス）
   deobfuscator: string;
 };
 

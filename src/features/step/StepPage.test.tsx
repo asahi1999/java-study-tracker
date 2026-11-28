@@ -21,6 +21,8 @@ function typeInEditor(code: string, index = 0) {
 
 function editorText(index = 0): string {
   const el = document.querySelectorAll<HTMLElement>('.cm-editor')[index];
+  // 負荷が高いと、見出しより後にエディタが出ることがある（そのときは空として、待つ側で待つ）
+  if (!el) return '';
   return EditorView.findFromDOM(el)?.state.doc.toString() ?? '';
 }
 
@@ -37,7 +39,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' }),
     ).toBeInTheDocument();
-    expect(editorText()).toContain('System.out.println("____");');
+    await waitFor(() => expect(editorText()).toContain('System.out.println("____");'));
     expect(screen.getByText('▼ 書くのはここ（3行目）')).toBeInTheDocument();
     const tests = screen.getByRole('region', { name: 'テスト' });
     expect(within(tests).getByText('まだ')).toBeInTheDocument();
@@ -84,7 +86,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     );
   });
 
-  it('コンパイルエラーは、行と原文を出し、その行へ移動できる', async () => {
+  it('コンパイルエラーは、図鑑の説明（何が起きた・よくある原因）と原文を出し、その行へ移動できる。図鑑に発見を記録する', async () => {
     const runner = createFakeRunner({
       respond: () => ({
         kind: 'compile-error',
@@ -104,12 +106,23 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     await screen.findByRole('heading', { level: 1, name: '見本の修理' });
     await user.click(screen.getByRole('button', { name: /実行/ }));
     expect(await screen.findByRole('heading', { name: 'エラーの説明' })).toBeInTheDocument();
-    expect(screen.getByText('3行目 5文字目')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '何が起きた' })).toBeInTheDocument();
+    expect(screen.getByText('文字列が閉じていない')).toBeInTheDocument(); // errors.yaml の summary
+    expect(screen.getByText('最後の引用符を書き忘れた')).toBeInTheDocument();
+    expect(screen.getByText('3行目 5文字目: unclosed string literal')).toBeInTheDocument();
     expect(screen.getAllByText('コンパイルエラー 1件（3行目）').length).toBeGreaterThan(0);
     expect(screen.getByText('コンパイルが通ると松明に火が入ります')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '3行目へ移動' }));
     expect(document.activeElement?.closest('.cm-editor')).not.toBeNull();
-    expect((await v2db.attempts.toArray())[0]?.result).toBe('compile-error');
+    const attempt = (await v2db.attempts.toArray())[0];
+    expect(attempt?.result).toBe('compile-error');
+    expect(attempt?.errorIds).toEqual(['unclosed-string']);
+    await waitFor(async () =>
+      expect(await v2db.dex.get('unclosed-string')).toMatchObject({
+        discoveredStepId: 'ch00.sample-fix',
+        capturedAt: null,
+      }),
+    );
   });
 
   it('時間切れは、何秒で止めたかと途中までの出力を出す', async () => {
@@ -145,7 +158,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
 
     await renderApp('/step/ch00.sample-fill');
     await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' });
-    expect(editorText()).toContain('つづき');
+    await waitFor(() => expect(editorText()).toContain('つづき'));
   });
 
   it('教材の rev が書きかけと違えば知らせる。「最初のコードに戻す」は確かめてから戻す（F-STEP-13）', async () => {
@@ -160,7 +173,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     expect(
       await screen.findByText('問題が新しくなりました。書きかけは残しています'),
     ).toBeInTheDocument();
-    expect(editorText()).toBe('古いコード');
+    await waitFor(() => expect(editorText()).toBe('古いコード'));
     await user.click(screen.getByRole('button', { name: '最初のコードに戻す' }));
     await user.click(screen.getByRole('button', { name: '戻す' }));
     expect(editorText()).toContain('"____"');
@@ -187,6 +200,76 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'URL をコピー' })).toBeInTheDocument();
+  });
+
+  it('入力を使う問題: そのまま実行の入力と、失敗したケースの入力を見せる。入力はケースごとに渡す', async () => {
+    const runner = createFakeRunner({ respond: (job) => failedResult(job, 'x\n') });
+    const { user } = await renderApp('/step/ch01.sample-scanner', runner);
+    await screen.findByRole('heading', { level: 1, name: '見本の入力' });
+    expect(screen.getByText('入力（そのまま実行）')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /実行/ }));
+    expect(await screen.findByRole('heading', { name: '期待と実際の違い' })).toBeInTheDocument();
+    expect(screen.getAllByText('入力').length).toBe(2);
+    expect(runner.calls[0]).toMatchObject({
+      stdin: '勇者\n3\n',
+      stages: [{ n: 1, cases: [{ stdin: '勇者\n3\n' }, { stdin: 'スライム\n10\n' }] }],
+    });
+  });
+
+  it('テスト関数（mode: both）の失敗は、テストの名前と期待・実際の値を出す', async () => {
+    const runner = createFakeRunner({
+      respond: (job) => {
+        const base = passedResult(job, '4\n');
+        if (base.kind !== 'judged') throw new Error();
+        const check = {
+          stage: 1,
+          name: 'twice(3) は 6',
+          ok: false,
+          expected: '6',
+          actual: '3',
+          error: null,
+        };
+        return {
+          ...base,
+          passed: 1,
+          total: 2,
+          stages: [{ ...base.stages[0], passed: 1, total: 2, checks: [check] }],
+        };
+      },
+    });
+    const { user } = await renderApp('/step/ch01.sample-tests', runner);
+    await screen.findByRole('heading', { level: 1, name: '見本のテスト関数' });
+    await user.click(screen.getByRole('button', { name: /実行/ }));
+    expect(await screen.findByText('1 / 2 本ともった')).toBeInTheDocument();
+    const fails = screen.getByRole('region', { name: '期待と実際の違い' });
+    expect(within(fails).getByText('twice(3) は 6')).toBeInTheDocument();
+    expect(within(fails).getByText('6')).toBeInTheDocument();
+    expect(within(fails).getByText('3')).toBeInTheDocument();
+    expect(runner.calls[0].testsJava).toContain('JqProblemTests');
+  });
+
+  it('ブラウザと本物で結果が変わりうる書き方なら、出力の下の1行を注意に替える（F-RUN-7）', async () => {
+    const { user } = await renderApp('/step/ch00.sample-fill');
+    await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' });
+    await user.click(screen.getByRole('button', { name: /実行/ }));
+    expect(
+      await screen.findByText('手元の VS Code で動かしても、左と同じ文字が出ます。'),
+    ).toBeInTheDocument();
+
+    await act(async () => {
+      const view = EditorView.findFromDOM(document.querySelector<HTMLElement>('.cm-editor')!);
+      view?.dispatch({
+        changes: {
+          from: 0,
+          to: view.state.doc.length,
+          insert: 'void main() {\n    var m = new java.util.HashMap<String, Integer>();\n}\n',
+        },
+      });
+    });
+    await user.click(screen.getByRole('button', { name: /実行/ }));
+    expect(
+      await screen.findByText(/この書き方はブラウザと本物で結果が変わることがあります（HashMap/),
+    ).toBeInTheDocument();
   });
 
   it('見つからないステップ', async () => {

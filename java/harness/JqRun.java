@@ -72,7 +72,8 @@ final class JqRun {
         return false;
     }
 
-    private static String errorJson(Throwable t) {
+    /** 例外の型と、学習者のファイルの行（判定の行の error。JqTests も使う） */
+    static String errorJson(Throwable t) {
         StackTraceElement frame = learnerFrame(t);
         JqProtocol.Obj obj = new JqProtocol.Obj().str("type", t.getClass().getName());
         if (frame == null) {
@@ -88,7 +89,7 @@ final class JqRun {
      * メッセージは出さない（teavm-javac では null になり、JDK と食い違うため。02-requirements.md 8-3）。
      * 行は学習者と配ったファイルのものだけ。
      */
-    private static void printUncaught(Throwable t) {
+    static void printUncaught(Throwable t) {
         StringBuilder sb = new StringBuilder("Exception in thread \"main\" ").append(t.getClass().getName());
         for (StackTraceElement e : t.getStackTrace()) {
             if (!isLearnerFile(e.getFileName()) || e.getLineNumber() <= 0) continue;

@@ -75,4 +75,12 @@ describe('createOutputBuffer', () => {
     c.put('stdout', 'xy');
     expect(c.limits()).toBe(1);
   });
+
+  it('U+001E で始まっても「@@jq 」が続かなければ数える（保留した分も数える）', () => {
+    const c = collect({ maxChars: 5, maxLines: 100 });
+    c.put('stderr', '\u001e@@x');
+    expect(c.limits()).toBe(0);
+    c.put('stderr', 'yz');
+    expect(c.limits()).toBe(1); // \u001e @ @ x y z = 6文字
+  });
 });

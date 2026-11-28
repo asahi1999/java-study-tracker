@@ -25,6 +25,8 @@ export function torchesOf(result: RunResult | null, cases: GeneratedCase[]): Tor
 
 export function torchSummary(items: TorchItem[], compileError: boolean): string {
   if (compileError) return 'コンパイルが通ると松明に火が入ります';
+  // テスト関数（mode: tests）の問題は、実行するまでテストの数が分からない
+  if (items.length === 0) return '実行すると、テストの数だけ松明が並びます';
   const lit = items.filter((t) => t.lit).length;
   if (items.length > 0 && lit === items.length) return `${items.length} 本の松明が全部ともった`;
   return `${lit} / ${items.length} 本ともった`;

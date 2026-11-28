@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import vectors from '../../../java/test-vectors/normalize.json';
 import { normalizeOutput, sameOutput } from './text.ts';
 
 describe('normalizeOutput', () => {
@@ -15,5 +16,11 @@ describe('normalizeOutput', () => {
 
   it('途中の空行は残す', () => {
     expect(normalizeOutput('a\n\nb\n')).toBe('a\n\nb');
+  });
+});
+
+describe('normalize.json（Java の JqText.normalize と同じ決まり。Java 側は content-verify で確かめる）', () => {
+  it.each(vectors.cases)('$name', ({ input, output }) => {
+    expect(normalizeOutput(input)).toBe(output);
   });
 });

@@ -27,7 +27,10 @@
     "e2e": "npm run e2e:build && playwright test",
     "content:build": "node scripts/content-build.ts",
     "content:verify": "node scripts/content-verify.ts",
-    "teavm:verify": "node scripts/teavm-verify.ts"
+    "content:lock": "node scripts/content-lock.ts",
+    "teavm:verify": "node scripts/teavm-verify.ts",
+    "classlib:patch": "node scripts/classlib-patch.ts",
+    "classlib:verify": "node scripts/classlib-patch.ts --check"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.2",

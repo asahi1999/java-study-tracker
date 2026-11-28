@@ -10,8 +10,9 @@ describe('toJavaStringLiteral（java/test-vectors/cases.json）', () => {
     });
   }
 
-  it('\\u の形のエスケープを出さない', () => {
-    expect(toJavaStringLiteral('\n\u0000\u001f')).not.toMatch(/\\u/);
+  it('改行は \\n で書き（\\u000a にしない）、8進のエスケープを出さない', () => {
+    expect(toJavaStringLiteral('\n\u0000\u001f')).toBe('"\\n\\u0000\\u001f"');
+    expect(toJavaStringLiteral('\u0001x')).not.toMatch(/\\[0-7]/);
   });
 });
 

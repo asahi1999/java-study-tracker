@@ -1,0 +1,75 @@
+{
+  "description": "出力の正規化（03-design.md 5-3）。input を JqText.normalize（Java）と normalizeOutput（TypeScript）で正規化すると output になる。Vitest と content-verify（JDK・teavm）で確かめる",
+  "cases": [
+    {
+      "name": "CRLF を LF に",
+      "input": "a\r\nb\r\n",
+      "output": "a\nb"
+    },
+    {
+      "name": "行末の空白とタブを消す",
+      "input": "a  \nb\t\n",
+      "output": "a\nb"
+    },
+    {
+      "name": "末尾の空行を消す",
+      "input": "a\n\n\n",
+      "output": "a"
+    },
+    {
+      "name": "行頭の空白は残す",
+      "input": "  a\n",
+      "output": "  a"
+    },
+    {
+      "name": "途中の空行は残す",
+      "input": "a\n\nb\n",
+      "output": "a\n\nb"
+    },
+    {
+      "name": "全角の空白は残す",
+      "input": "a　\n",
+      "output": "a　"
+    },
+    {
+      "name": "ノーブレークスペースは残す",
+      "input": "a ",
+      "output": "a "
+    },
+    {
+      "name": "空",
+      "input": "",
+      "output": ""
+    },
+    {
+      "name": "空行だけ",
+      "input": "\n\n",
+      "output": ""
+    },
+    {
+      "name": "改行で終わらない",
+      "input": "###",
+      "output": "###"
+    },
+    {
+      "name": "行の途中の CR は残す",
+      "input": "a\rb",
+      "output": "a\rb"
+    },
+    {
+      "name": "行末の CR・改ページ・垂直タブを消す",
+      "input": "a\r\nb\f\u000b\nc\r",
+      "output": "a\nb\nc"
+    },
+    {
+      "name": "日本語の行",
+      "input": "勇者 HP 10 \nスライム\t\n",
+      "output": "勇者 HP 10\nスライム"
+    },
+    {
+      "name": "空白だけの行は空行になり、末尾なら消える",
+      "input": "a\n   \n\t\n",
+      "output": "a"
+    }
+  ]
+}

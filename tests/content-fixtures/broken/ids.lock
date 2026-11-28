@@ -1,0 +1,20 @@
+# 公開済みの ID（設計書 6-8）。npm run content:lock で書き直す。消すときは手で消し、理由をコミットに書く
+# step・stage: <種類> <ID> <rev> <判定に関わる中身のハッシュ>
+step ch00.dex-mismatch 1 30aef9067993
+step ch00.engine-mismatch 1 f251077127a1
+step ch00.exception-other 1 30aef9067993
+step ch00.not-allowed 1 30aef9067993
+step ch00.predict-wrong-expected 1 16d038c3b186
+step ch00.prohibited-hash 1 30aef9067993
+step ch00.solution-wrong 1 30aef9067993
+step ch00.starter-compile-error 1 1584033bf9f0
+step ch00.timeout-finishes 1 30aef9067993
+step ch00.wrong-compile-error 1 30aef9067993
+step ch00.wrong-passes 1 30aef9067993
+concept print
+concept println
+error arithmetic
+error infinite-loop
+error semicolon-expected
+error unclosed-string
+gift floor-moss

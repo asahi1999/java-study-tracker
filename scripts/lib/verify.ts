@@ -46,7 +46,9 @@ export async function runOnEngine(
   if (r.kind === 'compile-error') {
     return {
       kind: 'compile-error',
-      diagnostics: mapDiagnostics(r.diagnostics, assembled, assembled.origins),
+      diagnostics: mapDiagnostics(r.diagnostics, assembled, assembled.origins, {
+        tabsExpanded: true,
+      }),
     };
   }
   if (r.kind === 'internal-error') return { kind: 'internal-error', message: r.message };
@@ -193,6 +195,15 @@ export function compareOutputs(jdk: RunResult, teavm: RunResult): string | null 
     }
   }
   return null;
+}
+
+/**
+ * teavm（Node）での実行時間（コンパイルを除く）が timeoutMs の 1/3 以下か（設計書 6-9。
+ * 遅い PC でも画面で時間切れにならないように）。合っていれば null
+ */
+export function checkSpeed(result: RunResult, timeoutMs: number): string | null {
+  if (result.kind !== 'judged' || result.ms <= timeoutMs / 3) return null;
+  return `実行に ${Math.round(result.ms)}ms かかった（timeoutMs ${timeoutMs} の 1/3 以下にする）`;
 }
 
 /** 既定の toString に見える文字列（Hero@1b6d3586）。設計書 6-9 */

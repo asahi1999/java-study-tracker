@@ -41,7 +41,7 @@ describe('content-build', () => {
       'ch00.sample-quiz',
     ]);
     expect(course.errors.map((e) => e.id)).toContain('semicolon-expected');
-    expect(course.concepts).toHaveLength(2);
+    expect(course.concepts).toHaveLength(3);
   });
 
   it('--all なら reviewed: false も含める', () => {
@@ -77,7 +77,10 @@ describe('content-build', () => {
     });
     const fix = ch00.steps.find((s) => s.id === 'ch00.sample-fix');
     expect(fix?.expectError).toEqual({ kind: 'compile', dex: 'unclosed-string', type: null });
-    expect(read<GeneratedChapterContent>('ch01.json').steps).toEqual([]);
+    // ch01 はテスト関数（mode: both）の見本。Tests.java は入れる（画面には出さない）
+    const ch01 = read<GeneratedChapterContent>('ch01.json').steps;
+    expect(ch01.map((s) => s.id)).toEqual(['ch01.sample-tests', 'ch01.sample-scanner']);
+    expect(ch01[0].tests).toContain('final class JqProblemTests extends JqTests');
   });
 
   it('public/java/manifest.json に teavm-javac のファイルの大きさを書く', () => {

@@ -62,7 +62,13 @@ type Behavior = {
 
 function setup(
   behavior: Behavior = {},
-  extra: { compileTimeoutMs?: number; recycleAfter?: number } = {},
+  extra: {
+    compileTimeoutMs?: number;
+    recycleAfter?: number;
+    startTimeoutMs?: number;
+    /** n 番目（1始まり）の compile.worker の init を失敗させる */
+    failInit?: (n: number) => boolean;
+  } = {},
 ) {
   const compileWorkers: FakeWorker[] = [];
   const runWorkers: FakeWorker[] = [];
@@ -76,10 +82,16 @@ function setup(
     waitForServiceWorker: async () => {},
     compileTimeoutMs: extra.compileTimeoutMs,
     recycleAfter: extra.recycleAfter,
+    startTimeoutMs: extra.startTimeoutMs,
     createCompileWorker: () => {
+      const n = compileWorkers.length + 1;
       const w = new FakeWorker((self, raw) => {
         const msg = raw as CompileIn;
         if (msg.type === 'init') {
+          if (extra.failInit?.(n)) {
+            self.emit({ type: 'init-failed', message: 'offline' });
+            return;
+          }
           self.emit({ type: 'progress', loaded: 50, total: 100 });
           self.emit({ type: 'ready', initMs: 1 });
           return;
@@ -146,6 +158,11 @@ describe('createTeavmRunner', () => {
     expect(init.assets.compilerWasm).toMatch(
       /\/java-study-tracker\/java\/teavm-javac\/0\.17\.0-pg4\/compiler\.wasm$/,
     );
+    // javac は代わりの Scanner を足した classlib を見る（設計書 4-6）
+    expect(init.assets.compileClasslib).toMatch(
+      /\/java\/jq-shim\/1\/compile-classlib-teavm\.jq\.bin$/,
+    );
+    expect(init.assets.shimClasses).toMatch(/\/java\/jq-shim\/1\/shim-classes\.bin$/);
   });
 
   it('コンパイル → 実行 → 判定の結果を返し、出力を流す', async () => {
@@ -313,5 +330,48 @@ describe('createTeavmRunner', () => {
     await runner.prepare();
     expect(runner.status).toBe('failed');
     expect(await runner.run(job)).toMatchObject({ kind: 'internal-error' });
+  });
+
+  it('作り直した compile.worker の準備に失敗しても reject せず internal-error（コードレビュー 1a H-2）', async () => {
+    const { runner } = setup({}, { recycleAfter: 1, failInit: (n) => n === 2 });
+    expect((await runner.run(job)).kind).toBe('judged');
+    const second = await runner.run(job);
+    expect(second).toMatchObject({ kind: 'internal-error' });
+    expect(runner.status).toBe('failed');
+  });
+
+  it('内部のエラーのあと、作り直しの準備に失敗しても internal-error（H-2）', async () => {
+    const { runner } = setup(
+      {
+        compile: (msg, w) =>
+          w.emit({ type: 'internal-error', id: msg.id, message: 'RuntimeError' }),
+      },
+      { failInit: (n) => n === 2 },
+    );
+    expect(await runner.run(job)).toMatchObject({
+      kind: 'internal-error',
+      message: expect.stringContaining('準備できない'),
+    });
+  });
+
+  it('コンパイル中に止めたら、返事を待たずに cancelled（L-5）', async () => {
+    const { runner, runWorkers } = setup({ compile: () => {} });
+    const promise = runner.run(job);
+    await vi.waitFor(() => expect(runner.status).toBe('ready'));
+    runner.cancel();
+    expect(await promise).toEqual({ kind: 'cancelled' });
+    expect(runWorkers).toHaveLength(0);
+  });
+
+  it('started が来ないまま上限を過ぎたら internal-error（L-6）', async () => {
+    vi.useFakeTimers();
+    const { runner, runWorkers } = setup({ run: () => {} }, { startTimeoutMs: 30_000 });
+    const promise = runner.run(job);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(await promise).toMatchObject({
+      kind: 'internal-error',
+      message: expect.stringContaining('始められなかった'),
+    });
+    expect(runWorkers[0].terminated).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 {
-  "description": "JqCases の生成（03-design.md 5-5）。value を Java の文字列リテラルにすると javaLiteral になり、Java で読むと value に戻る",
+  "description": "JqCases の生成（03-design.md 5-5）。value を Java の文字列リテラルにすると javaLiteral になり、Java で読むと value に戻る。制御文字は \\uXXXX で書く（teavm-javac は8進のエスケープの直後の1文字を落とすため）",
   "strings": [
     {
       "name": "空",
@@ -49,7 +49,7 @@
     {
       "name": "制御文字",
       "value": "\u0000\u0001\u001e",
-      "javaLiteral": "\"\\000\\001\\036\\177\""
+      "javaLiteral": "\"\\u0000\\u0001\\u001e\\u007f\""
     },
     {
       "name": "絵文字",

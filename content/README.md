@@ -30,7 +30,7 @@ content/
 - `wrong/*.java`: よくある間違い。1行目に期待する落ち方を書く（4章）
 - `alt/*.java`: 別解。全部の松明がともることを確かめる（テストが模範解答に寄りすぎていないか）
 - `expected/<i>.txt`: ケース i（1始まり）の期待する出力。**手で書かない**（5章の `--update` で JDK の出力から作る）
-- `Tests.java`（`judge.mode: tests`・`both`）はフェーズ2から使える。今は `mode: output` だけ
+- `Tests.java`（`judge.mode: tests`・`both`）: テスト関数で値を確かめる（書き方は 4章の「テスト関数」）
 
 ## 3. problem.md
 
@@ -51,7 +51,7 @@ goal: 看板が立つ # 任意。ホームの「できあがるとこうなる�
 source: compact # Java を含む種類で必須。第0〜3章は compact（void main() の形）
 render: tiles # 任意。tiles = 出力をタイルで描く（絵の問題）
 timeoutMs: 3000 # 任意。1000〜10000
-stdin: '' # 任意。「そのまま実行」の入力（入力はフェーズ2の Scanner から）
+stdin: '' # 任意。「そのまま実行」の入力（Scanner で読む。書き方は 4章の「入力（Scanner）」）
 judge: # fill | fix | implement | draw で必須
   mode: output
   cases:
@@ -69,6 +69,7 @@ reviewed: false # 必須。true のものだけ公開される
 
 - 全部の項目と組み合わせの決まりは `src/content/schema.ts`（Zod）。種類に合わない項目（例: `predict` に `judge`）はエラー
 - 絵（`draw`）は、最初のケースの `stdin` を前書きの `stdin` と同じにする。期待する出力は 80桁×40行まで
+- `judge.mode`: `output`（出力の比較。`cases` が1件以上）、`tests`（テスト関数だけ。`cases` は書かない）、`both`（両方）
 
 ### 本文の見出し（これ以外の見出しはエラー）
 
@@ -112,6 +113,68 @@ void main() {
 - 1行目は検証の前に取り除かれる（行番号が1つずれる）
 - Starter の落ち方は前書きの `expectError`（無ければ `test`）
 
+### 入力（Scanner）
+
+ブラウザでは本物の `Scanner` の代わりのクラスが入力を読む（JDK と同じ結果になることを `java/test-vectors/scanner.json` の34組で確かめている）。
+
+```yaml
+stdin: "勇者\n3\n" # そのまま実行（出力欄）に渡す入力。画面にも「入力」として出る
+judge:
+  mode: output
+  cases:
+    - name: 勇者と3
+      stdin: "勇者\n3\n" # ケースごとの入力（画面の失敗の表示にも出る）
+    - name: スライムと10
+      stdin: "スライム\n10\n"
+```
+
+```java
+void main() {
+    Scanner sc = new Scanner(System.in); // コンパクトソースでは import が要らない
+    String name = sc.nextLine();
+    int n = sc.nextInt();
+    System.out.println(name + ": " + n * 2);
+}
+```
+
+- 使えるメソッド: `next` `nextInt` `nextLong` `nextDouble` `nextBoolean` `nextLine` `hasNext` `hasNextInt` `hasNextLine` `close`（これ以外はブラウザでコンパイルエラー）
+- 入力は問題が渡す。学習者は入力しない。入力の最後は改行で終える（`"3\n"`）
+- **入力を読む問題はケースを2つ以上**にし、ケースごとに違う入力を渡す（入力によらず同じ文字を出す答えを落とすため）
+- `Scanner` は `main` の中で作る（`static` にしない。02-requirements.md 8-3）。`new Scanner(System.in)` を2回作ると、2つ目には何も残らない（JDK と同じ）
+- `wrong` でよく使う落ち方: 入力の順番を間違える → `// expect: exception java.util.InputMismatchException`、読む回数が多い → `// expect: exception java.util.NoSuchElementException`
+- 図鑑: `InputMismatchException` は `number-format`（errors.yaml）に当たる
+
+### テスト関数（`judge.mode: tests`・`both`）
+
+学習者が書いたメソッドを、判定用のコードから呼んで確かめる。`Tests.java` を問題のフォルダに置く（画面には出ない。ビルドには入る）。クラス名は必ず `JqProblemTests`。
+
+```java
+final class JqProblemTests extends JqTests {
+    @Override
+    void run(int stage) {
+        Main m = new Main(); // コンパクトソースの学習者のコードは Main というクラスになる
+        check("twice(3) は 6", () -> m.twice(3), 6);
+        checkNear("half(3) は 1.5", () -> m.half(3), 1.5, 1e-9);
+        checkOutput("show(2) は ##", "", () -> m.show(2), "##\n");
+        checkThrows("divide(1, 0) は例外", ArithmeticException.class, () -> m.divide(1, 0));
+    }
+}
+```
+
+| メソッド                                    | 確かめること                                                                                              |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `check(名前, () -> 値, 期待)`               | `Objects.deepEquals`（配列は中身で比べる）。**型も合わせる**（`long` を返すなら `6L`、`char` なら `'a'`） |
+| `checkNear(名前, () -> 値, 期待, 誤差)`     | 小数が誤差以内で等しい（`double` は `check` で比べない）                                                  |
+| `checkOutput(名前, 入力, () -> 呼ぶ, 期待)` | 入力（`""` で無し）を渡して呼び、標準出力を出力の比較と同じ決まりで比べる                                 |
+| `checkThrows(名前, 例外.class, () -> 呼ぶ)` | その型（か子の型）の例外が起きる                                                                          |
+
+- `check` 1件が松明1本。名前は画面にそのまま出るので「何を確かめるか」が分かる名前にする（例「canMove: 壁には入れない」）
+- 値を作る途中で例外が起きたら、そのテストは失敗（例外の型と学習者のファイルの行が出る）
+- `JqData.map("###", "#@#", "###")` で `char[][]` のマップを作れる
+- `both` は出力のケースとテスト関数の両方を数える。`tests` は実行するまで松明の数が画面に出ない
+- `Tests.java` は使ってよい文法の検査の対象外（ラムダを使ってよい）。ブラウザで使わない書き方（6章）は守る
+- 第0〜2章ではメソッドの宣言を使わない（02-requirements.md 8-2）ので、テスト関数の問題は第3章から
+
 ## 5. 検証の動かし方
 
 ```sh
@@ -121,16 +184,21 @@ npm run content:verify -- --only ch00.sign --update       # expected/*.txt を J
 npm run content:verify -- --only ch00.sign                # 1問だけ確かめる（--only ch00 で章ごと）
 npm run content:verify                                    # 全部（CI の content ジョブと同じ）
 npm run content:verify -- --no-teavm                      # JDK だけで速く（最後は teavm 込みで通す）
+npm run content:verify -- --no-cache                      # 前に通った結果を使わずに全部動かす
+npm run content:lock                                      # 公開したら ids.lock を書き直す（7章）
 ```
 
 - 必要なもの: JDK 25（`java/JDK_VERSION`）と Node 24
-- 確かめること（フェーズ1）: Solution・alt は JDK と teavm の両方で全部の松明がともり、ケースごとの出力が完全に一致する／Starter・wrong は宣言した落ち方で落ちる／predict・card のコードの出力が `expected/0.txt` と一致する／既定の `toString`（`Hero@1b6d3586`）が出ない／`errors.yaml` の fixture が判定に当たる
+- 確かめること: Solution・alt は JDK と teavm の両方で全部の松明がともり、ケースごとの出力が完全に一致する／Solution を JDK で2回動かして同じ出力／Solution の teavm での実行時間が `timeoutMs` の 1/3 以下／Starter・wrong は宣言した落ち方で落ちる／predict・card のコードの出力が `expected/0.txt` と一致する／既定の `toString`（`Hero@1b6d3586`）が出ない／使ってよい文法（6章）／ブラウザで使わない書き方（6章。`runtime: browser` のとき）／`errors.yaml` の fixture が判定に当たる／ハーネスの共通テストデータ（Scanner・正規化・エスケープ・double）
+- `runtime: local` の問題は JDK だけで確かめる（ブラウザでは動かさないため）
+- 通った問題は `.cache/content-verify/` に残り、問題のフォルダと検証の仕組みが変わらなければ次は動かさない（「前に通った結果」と出る）
+- `given/*.java` の使ってよい文法の外は「注意」だけ（落とさない）。レビュー担当が見せてよいか決める
 - `--update` は JDK と teavm の出力が違うときは書き直さずに落とす。差分は `git diff` で見る
 - 出力: 問題ごとに `OK` / `NG`（理由）。NG が1つでもあれば終了コード 1
 
 ## 6. ブラウザで動かす問題で使わない書き方（02-requirements.md 8-3）
 
-teavm-javac と JDK で結果が違う、または動かないもの。CI の自動検査はフェーズ2（`prohibited.ts`）なので、それまではレビューで見る。
+teavm-javac と JDK で結果が違う、または動かないもの。content-verify が `src/domain/java/prohibited.ts` で見つけて落とす（`runtime: browser` の問題の Starter・Solution・alt・Program・Example・given・Tests）。学習者のコードに当たったときは、画面の出力の下に注意が出る。
 
 | 使わない                                                                      | 代わり                                     |
 | ----------------------------------------------------------------------------- | ------------------------------------------ |
@@ -149,21 +217,29 @@ teavm-javac と JDK で結果が違う、または動かないもの。CI の自
 | 結果を使わないキャスト `(Integer) o`                                          | 結果を必ず使う                             |
 | `static` な `Scanner`・`static` なフィールドに頼る書き方（ケース2つ以上）     | `main` の中で作る。そういう問題はケース1つ |
 | Java 22 以降で入った API                                                      | —                                          |
+| 文字列・文字の8進のエスケープ（`"\036"`・`'\0'`）                             | `\u001e` などの `\u` の形                  |
+| 極端に小さい小数の表示（`Double.MIN_VALUE`・`1e-310` など）                   | `printf` の `%.2f` など                    |
 
 ほかの決まり
 
 - クラス名を `Jq` で始めない（判定用に予約。content-build が落とす）
-- 章ごとの「使ってよい文法・API」（02-requirements.md 8章、`course.yaml` の `allow`）を守る。自動検査はフェーズ2。足りないときは前書きの `allowExtra` に理由を書く（`- api: 'String#repeat'`、`reason: 絵を描くため先取り`）
-- 入力（`Scanner`）を使う問題はフェーズ2から。今はブラウザで入力を渡せないので、teavm-javac でコンパイルできず検証が落ちる
+- 章ごとの「使ってよい文法・API」（02-requirements.md 8章、`course.yaml` の `allow`）を守る。content-verify が Starter・Solution・Program・Example と problem.md の ```java のコードブロックを確かめる（設計書 6-10。簡易）。足りないときは前書きの `allowExtra` に理由を書く（`- api: 'String#repeat'`、`reason: 絵を描くため先取り`）
+  - 検査の出力の形: キーワード（`int`）、static の呼び出し（`Math.max`）、インスタンスのメソッド（`.repeat()`。`allowExtra` には `String#repeat` と書く）、型の名前（`Scanner`）、記号（`->` `lambda` `?:` `[]` `[][]` `for-each` `<>` `::` `try-with-resources`）
+  - 自分で宣言した名前（クラス・メソッド・レコードの部品）と given の名前はいつでも使える
+- `double` の `println` は、普通の値（`0.1 + 0.2`・`1.0 / 3` など）なら JDK と teavm で同じ（`java/test-vectors/double.json`）。`printf` に限らなくてよい
 - 判定のケースは同じ実行の中で順に動く。学習者の `main` は「そのまま実行」とケースの数だけ呼ばれるので、標準エラーに書いたものも回数分出る
+- 出力の上限（2,000行・10万文字）は、そのまま実行と全部のケースの合計。**出力の行数 ×（ケースの数＋1）が 2,000 行を超えないように**する（超えると Solution が「出力の上限」で落ちる）
 
 ## 7. 公開まで（設計書 6-11）
 
 1. フォルダを作る（`reviewed: false`）
 2. `npm run content:verify -- --only <id> --update` で `expected` を作り、差分を見る
 3. レビュー担当がチェックリストで確かめる（問題文だけから期待する出力を書いて `expected` と比べる、ヒント3が答えそのものでない、解説が出力と矛盾しない、まだ習っていない用語が無い、1〜3分で終わる）
-4. `reviewed: true` にしてコミット。CI の content ジョブが通れば公開される（`ids.lock` はフェーズ2）
-5. 公開済みのものの判定に関わる中身を変えたら `rev` を上げる
+4. `reviewed: true` にして **`npm run content:lock`**（`content/ids.lock` に ID・rev・判定に関わる中身のハッシュを足す）、コミット。CI の content ジョブが通れば公開される
+5. 公開済みのものの判定に関わる中身（Starter・Tests・given・ケース・expected・judge・stdin・Program・選択肢など）を変えたら `rev` を上げて `npm run content:lock`。本文（問題文・ヒント・解説）の直しだけなら要らない
+
+- `content:build`（`npm test` などの前にも動く）が、ids.lock と合わないと落とす: 公開済みの ID が無くなった（消すなら ids.lock の行を手で消し、理由をコミットに書く）／中身が変わったのに rev が同じ／公開したのに ids.lock に無い
+- 別の作業ツリーで作った章を取り込むときは、取り込んだあとに `npm run content:lock` をもう一度実行する（ids.lock は1つのファイルなので）
 
 - **模範解答の中身を、コミットのメッセージ・プルリクエスト・エージェントの返答に書かない**（「第0章 8問追加、CI 全通過」程度にする）
 - 見本は `tests/content-fixtures/good/`（形式の見本。本物の教材ではない）

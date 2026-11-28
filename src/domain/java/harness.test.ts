@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { assembleSources, generateJqCases, generateJqEntry } from './harness.ts';
+import { assembleSources, generateJqCases, generateJqEntry, hasMainWithArgs } from './harness.ts';
 
 const spec = {
   step: 'ch00.sign',
@@ -34,12 +34,28 @@ describe('generateJqCases', () => {
     expect(java).toContain('static final int STAGES = 0;');
     expect(java).toContain('static final String[] CASE_NAME = {};');
   });
+
+  it('テスト関数があれば JqProblemTests を段階ごとに動かす（mode: tests・both）', () => {
+    expect(generateJqCases(spec)).toContain('return new int[] {0, 0};');
+    expect(generateJqCases({ ...spec, hasTests: true })).toContain(
+      'return JqTests.runStage(new JqProblemTests(), stage);',
+    );
+  });
 });
 
 describe('generateJqEntry', () => {
   it('compact は new Main().main()、class は Main.main(new String[0])', () => {
     expect(generateJqEntry('compact')).toContain('new Main().main();');
     expect(generateJqEntry('class')).toContain('Main.main(new String[0]);');
+    expect(generateJqEntry('compact', true)).toContain('new Main().main(new String[0]);');
+  });
+
+  it('一番外の void main(String[] args) だけを見つける', () => {
+    expect(hasMainWithArgs('void main(String[] args) {\n}')).toBe(true);
+    expect(hasMainWithArgs('void main(String... a) {}')).toBe(true);
+    expect(hasMainWithArgs('void main() {}')).toBe(false);
+    expect(hasMainWithArgs('// void main(String[] a)\nvoid main() {}')).toBe(false);
+    expect(hasMainWithArgs('void main() {\n  class A { void main(String[] a) {} }\n}')).toBe(false);
   });
 });
 

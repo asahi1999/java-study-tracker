@@ -1,2 +1,3 @@
 - { id: println, name: println, chapter: 0, oneLine: 1行を出して改行する }
 - { id: print, name: print, chapter: 0, oneLine: 改行せずに出す }
+- { id: method, name: メソッド, chapter: 1, oneLine: 名前を付けた処理 }

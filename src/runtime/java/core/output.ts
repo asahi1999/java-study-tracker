@@ -1,6 +1,7 @@
 // 実行中の出力をまとめて送る（設計書 4-4）。teavm は1文字（UTF-16 の1単位）ずつ渡してくるので、
 // ためて、行の終わり・50ms ごと・一定の量のどれかで送る（1文字ずつは送らない）。出力の上限も数える（ハーネスの JqCapture と二重の守り）。
-// 判定の行（行の頭が U+001E の行）は数えない。
+// 判定の行（行の頭が「U+001E @@jq 」の6文字の行）は数えない。6文字がそろうまでは数えるのを保留し、
+// そろわなければ保留した分も数える（U+001E だけで始めた学習者の出力で上限を外せないように。コードレビュー 1a L-1）。
 
 export const OUTPUT_MAX_CHARS = 100_000;
 export const OUTPUT_MAX_LINES = 2_000;
@@ -28,6 +29,7 @@ export type OutputBuffer = {
 
 const RS = 0x1e;
 const NL = 0x0a;
+const PREFIX = [RS, ...Array.from('@@jq ', (c) => c.charCodeAt(0))];
 
 export function createOutputBuffer(options: OutputBufferOptions): OutputBuffer {
   const flushMs = options.flushMs ?? 50;
@@ -37,7 +39,9 @@ export function createOutputBuffer(options: OutputBufferOptions): OutputBuffer {
   const now = options.now ?? (() => performance.now());
   const pending: Record<Stream, number[]> = { stdout: [], stderr: [] };
   const atLineStart: Record<Stream, boolean> = { stdout: true, stderr: true };
-  let inProtocolLine = false;
+  // stderr の行の状態: normal = 数える、prefix = 判定の行の頭かもしれない（保留中）、protocol = 判定の行
+  let lineState: 'normal' | 'prefix' | 'protocol' = 'normal';
+  let prefixLen = 0;
   let chars = 0;
   let lines = 0;
   let limited = false;
@@ -67,17 +71,35 @@ export function createOutputBuffer(options: OutputBufferOptions): OutputBuffer {
     put(stream, code) {
       if (limited) return false;
       pending[stream].push(code);
-      if (stream === 'stderr' && atLineStart.stderr && code === RS) inProtocolLine = true;
-      const counted = !(stream === 'stderr' && inProtocolLine);
+      let count = 1; // このあと数える文字の数（保留していた分を足すことがある）
+      if (stream === 'stderr') {
+        if (atLineStart.stderr && code === RS) {
+          lineState = 'prefix';
+          prefixLen = 1;
+          count = 0;
+        } else if (lineState === 'prefix') {
+          if (code === PREFIX[prefixLen]) {
+            prefixLen++;
+            count = 0;
+            if (prefixLen === PREFIX.length) lineState = 'protocol';
+          } else {
+            lineState = 'normal';
+            count = prefixLen + 1;
+          }
+        } else if (lineState === 'protocol') {
+          count = 0;
+        }
+      }
       if (code === NL) {
-        if (stream === 'stderr') inProtocolLine = false;
+        if (stream === 'stderr') lineState = 'normal';
         atLineStart[stream] = true;
       } else {
         atLineStart[stream] = false;
       }
-      if (counted) {
+      if (count > 0) {
         // サロゲートペアの後ろ半分は数えない（= 文字数）
-        if (code < 0xdc00 || code > 0xdfff) chars++;
+        if (code < 0xdc00 || code > 0xdfff) chars += count;
+        else chars += count - 1;
         if (code === NL) lines++;
         if (chars > maxChars || lines > maxLines) {
           limited = true;

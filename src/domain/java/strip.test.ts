@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { maskCommentsAndStrings } from './strip.ts';
+import { maskCommentsAndStrings, unescapeUnicode } from './strip.ts';
 
 describe('maskCommentsAndStrings', () => {
   it('長さと改行の位置を変えない', () => {
@@ -30,5 +30,13 @@ describe('maskCommentsAndStrings', () => {
   it('閉じていないコメント・文字列でも止まる', () => {
     expect(maskCommentsAndStrings('/* x')).toBe('    ');
     expect(maskCommentsAndStrings('"abc\nd')).toBe('"   \nd');
+  });
+});
+
+describe('unescapeUnicode', () => {
+  it('\\uXXXX を元の文字に戻す。\\\\u（エスケープされた \\）は戻さない', () => {
+    expect(unescapeUnicode('\\u0063lass Main')).toBe('class Main');
+    expect(unescapeUnicode('\\uu0041')).toBe('A');
+    expect(unescapeUnicode('"\\\\u0041"')).toBe('"\\\\u0041"');
   });
 });

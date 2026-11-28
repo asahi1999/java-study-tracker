@@ -19,4 +19,8 @@ chapters:
     dungeon: { version: v0.1, adds: 見本 }
     plannedMinutes: 30
     askStage: 見本
-    allow: {}
+    parts:
+      - { n: 1, title: 見本の部品3 }
+    allow:
+      keywords: [int, double, return, new]
+      apis: [String, String#repeat, new Scanner, Scanner#nextInt, Scanner#nextLine]

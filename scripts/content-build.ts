@@ -17,7 +17,12 @@ import type {
   StepSummary,
 } from '../src/content/schema.ts';
 import { samePredict } from '../src/domain/judge/predict.ts';
-import { type JavaManifest, TEAVM_DIR, TEAVM_VERSION } from '../src/runtime/java/assets.ts';
+import {
+  type JavaManifest,
+  JQ_SHIM_DIR,
+  TEAVM_DIR,
+  TEAVM_VERSION,
+} from '../src/runtime/java/assets.ts';
 import {
   type Issue,
   loadContent,
@@ -178,9 +183,10 @@ export function buildOutput(content: LoadedContent, all: boolean): BuildOutput {
 
 /** public/java/manifest.json（各ファイルの大きさ。読み込みの進み具合に使う。設計書 4-10） */
 export function buildJavaManifest(publicDir: string): JavaManifest {
-  const dir = path.join(publicDir, TEAVM_DIR);
   const sizes: Record<string, number> = {};
-  if (existsSync(dir)) {
+  for (const sub of [TEAVM_DIR, JQ_SHIM_DIR]) {
+    const dir = path.join(publicDir, sub);
+    if (!existsSync(dir)) continue;
     for (const f of readdirSync(dir).sort()) {
       if (f === 'SHA256SUMS' || f.endsWith('.md')) continue;
       sizes[f] = statSync(path.join(dir, f)).size;
