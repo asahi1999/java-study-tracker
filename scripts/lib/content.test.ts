@@ -186,7 +186,8 @@ describe('loadContent', () => {
   it('expected が無いものは missing-expected の印を付ける', () => {
     const root = copy();
     rmSync(path.join(root, 'ch00/sample-fill/expected'), { recursive: true });
-    const issues = loadContent(root).issues;
+    // expected が変わったので ids.lock のずれ（rev を上げる）も出る
+    const issues = loadContent(root).issues.filter((i) => i.code !== 'ids-lock');
     expect(issues).toHaveLength(1);
     expect(issues[0].code).toBe('missing-expected');
   });

@@ -1,0 +1,17 @@
+# 公開済みの ID（設計書 6-8）。npm run content:lock で書き直す。消すときは手で消し、理由をコミットに書く
+# step・stage: <種類> <ID> <rev> <判定に関わる中身のハッシュ>
+step ch00.sample-card 1 d29ebb9c94d0
+step ch00.sample-draw 1 5217b2ddba1f
+step ch00.sample-fill 2 7e6ad874c853
+step ch00.sample-fix 1 0a163c6acde2
+step ch00.sample-predict 1 657a97e7e546
+step ch00.sample-quiz 1 bcfdcf2732ad
+step ch01.sample-tests 1 575809578781
+concept method
+concept print
+concept println
+error arithmetic
+error infinite-loop
+error semicolon-expected
+error unclosed-string
+gift floor-moss

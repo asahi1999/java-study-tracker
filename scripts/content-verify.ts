@@ -445,7 +445,8 @@ export async function verifyContent(opts: VerifyOptions): Promise<VerifyReport> 
   const log = opts.log ?? (() => {});
   const content: LoadedContent = loadContent(opts.contentDir);
   const schemaIssues = content.issues
-    .filter((i) => !(opts.update && i.code === 'missing-expected'))
+    // --update は expected を作り直すので、無い expected と ids.lock のずれ（rev を上げる前）は見ない
+    .filter((i) => !(opts.update && (i.code === 'missing-expected' || i.code === 'ids-lock')))
     .filter(
       (i) =>
         !(

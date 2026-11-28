@@ -30,12 +30,16 @@ import {
 import { maskCommentsAndStrings, unescapeUnicode } from '../../src/domain/java/strip.ts';
 import type { SourceFile } from '../../src/domain/java/types.ts';
 import { samePredict } from '../../src/domain/judge/predict.ts';
+import { checkLock, readLock } from './ids-lock.ts';
 
 export type Issue = {
   file: string; // content/ からの相対パス
   message: string;
-  /** 一部の検査だけを飛ばすための印（content-verify --update は missing-expected を飛ばす） */
-  code?: 'missing-expected';
+  /**
+   * 一部の検査だけを飛ばすための印（content-verify --update は missing-expected と ids-lock を飛ばす。
+   * content:lock は ids-lock を飛ばす）
+   */
+  code?: 'missing-expected' | 'ids-lock';
 };
 
 export type ExpectDecl =
@@ -361,6 +365,8 @@ export function loadContent(root: string): LoadedContent {
     issues,
   };
   checkReferences(content);
+  // 公開済みの ID と rev・中身のハッシュ（設計書 6-8）。ほかのエラーがある問題も含めて見る
+  issues.push(...checkLock(content, readLock(root)));
   return content;
 }
 

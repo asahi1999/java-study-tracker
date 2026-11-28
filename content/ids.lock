@@ -1,0 +1,91 @@
+# 公開済みの ID（設計書 6-8）。npm run content:lock で書き直す。消すときは手で消し、理由をコミットに書く
+# step・stage: <種類> <ID> <rev> <判定に関わる中身のハッシュ>
+step ch00.count-lines 1 282f2441dcef
+step ch00.entrance 1 7861fa5e181b
+step ch00.first-room 1 bed90f16e905
+step ch00.fix-semicolon 1 570477d128f7
+step ch00.fix-string 1 d8c989c1f229
+step ch00.print-and-order 1 146180b407c7
+step ch00.print-row 1 d0718f644002
+step ch00.read-errors 1 ec662ba5fe13
+step ch00.sign 1 76521b40de33
+step ch00.torches 1 26f9bb466b29
+step ch00.wall-line 1 6f61b749de2c
+step ch01.arithmetic 1 4962ef989c0b
+step ch01.bar-scale 1 99d28f29cd84
+step ch01.concat-order 1 8104808d6523
+step ch01.damage 1 7bc2c9ff31d8
+step ch01.fix-type 1 8ac2472e86ba
+step ch01.fix-uninit 1 0ba72434d2b8
+step ch01.hp-bar 1 d2102bb2dae0
+step ch01.int-division 1 b97f94386b0c
+step ch01.level-up 1 84097bd2eac0
+step ch01.modulo 1 a0af267f29b0
+step ch01.printf 1 cb46faf99ff1
+step ch01.status-frame 1 c4f1ef44a74a
+step ch01.status-line 1 8883755a19dd
+step ch01.string-methods 1 06e0c39aff89
+step ch01.variables 1 5b80b5695795
+step ch02.battle-result 1 8e2099989530
+step ch02.checker-floor 1 025c84be0158
+step ch02.diagonal 1 99f2511f7af8
+step ch02.dig-tunnel 1 80f1b3b82b98
+step ch02.element-match 1 df881c09756c
+step ch02.fix-endless-while 1 869d6afad010
+step ch02.fix-lonely-else 1 6b007045bd93
+step ch02.if-else 1 6f105938738e
+step ch02.loops 1 14982e68e7d6
+step ch02.nested 1 2321003641a2
+step ch02.pick-tile 1 46747a817d68
+step ch02.room-door 1 92305b8e1545
+step ch02.switch-ternary 1 5fdd51c72311
+step ch02.torch-row 1 e26da6cafe56
+step ch02.walled-room 1 dedb8efef826
+step ch02.which-branch 1 c8660536d487
+concept arithmetic
+concept break
+concept cast
+concept comment
+concept compare
+concept compile-error
+concept compound-assign
+concept concat
+concept continue
+concept else-if
+concept for
+concept formatted
+concept if
+concept int-division
+concept length
+concept logic
+concept main
+concept math-max-min
+concept modulo
+concept nested-loop
+concept print
+concept printf
+concept println
+concept repeat
+concept semicolon
+concept string
+concept string-equals
+concept switch
+concept ternary
+concept to-upper-case
+concept types
+concept variable
+concept while
+error already-defined
+error arithmetic
+error cannot-find-symbol
+error else-without-if
+error incompatible-types
+error infinite-loop
+error number-format
+error paren-expected
+error reached-eof
+error semicolon-expected
+error unclosed-string
+error uninitialized
+gift floor-moss
+gift wall-brick
