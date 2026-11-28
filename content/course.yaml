@@ -109,7 +109,12 @@ chapters:
     dungeon: { version: v0.4, adds: 勇者と魔物のクラスと、ターン制の戦闘ログ }
     plannedMinutes: 168
     askStage: class・record・static・public static void main まで。継承・インターフェース、コレクション、例外処理、ラムダはまだ
-    parts: []
+    parts:
+      - { n: 1, title: 勇者と魔物をクラスに }
+      - { n: 2, title: コンストラクタで作る }
+      - { n: 3, title: ターン制の戦い }
+      - { n: 4, title: 守る・見せる }
+      - { n: 5, title: 位置と空き部屋 }
     allow:
       keywords: [class, public, private, static, this, 'null', record, '@Override']
       apis: [Object#equals, Object#toString]

@@ -165,3 +165,15 @@
   fix: if に入らなかったときに返す値を、メソッドの最後の } の前で return する
   chapter: 3
   fixture: true
+- id: null-pointer
+  no: 15
+  name: null のまま
+  kind: runtime
+  match:
+    exception: [java.lang.NullPointerException]
+  summary: 何も指していない null の変数で、. を使った
+  causes:
+    [new で作るのを忘れた, 配列の中の、まだ入れていない場所を使った, フィールドに値を入れ忘れた]
+  fix: . の左の変数が null でないかを見る。使う前に == null で調べる
+  chapter: 4
+  fixture: true
