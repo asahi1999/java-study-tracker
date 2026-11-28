@@ -177,3 +177,30 @@
   fix: . の左の変数が null でないかを見る。使う前に == null で調べる
   chapter: 4
   fixture: true
+- id: unimplemented-abstract
+  no: 16
+  name: 書き忘れたメソッド
+  kind: compile
+  match:
+    javacEn: ['is not abstract and does not override abstract method']
+    javacJa: ['はabstractでなく、.+内のabstractメソッド.+をオーバーライドしません']
+  summary: 親のクラスや interface が決めたメソッドを、書いていない
+  causes:
+    [
+      メソッドの名前や引数の型が、親で決めたものと違う,
+      implements したのに、約束のメソッドを書き忘れた,
+    ]
+  fix: エラーに出たメソッドの名前と ( ) の中を、自分のクラスのものと見くらべる。@Override を付けると気づきやすい
+  chapter: 5
+  fixture: true
+- id: class-cast
+  no: 17
+  name: なりすまし
+  kind: runtime
+  match:
+    exception: [java.lang.ClassCastException]
+  summary: オブジェクトを、本当の型と違うクラスとしてキャストした
+  causes: [親の型の変数を、中身を調べずに子の型にキャストした]
+  fix: キャストの前に instanceof で中身の型を調べる
+  chapter: 5
+  fixture: true

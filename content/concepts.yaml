@@ -235,3 +235,53 @@
   name: 'null'
   chapter: 4
   oneLine: どのオブジェクトも指していない値
+
+# 第5章
+- id: extends
+  name: extends（継承）
+  chapter: 5
+  oneLine: 親のクラスのフィールドとメソッドを受けつぐ
+- id: super
+  name: super
+  chapter: 5
+  oneLine: 子のコンストラクタから、親のコンストラクタを呼ぶ
+- id: override
+  name: '@Override（上書き）'
+  chapter: 5
+  oneLine: 親と同じ形のメソッドを書いて、子の動きに変える
+- id: polymorphism
+  name: ポリモーフィズム
+  chapter: 5
+  oneLine: 親の型で呼んでも、中身のクラスのメソッドが動く
+- id: integer-compare
+  name: Integer.compare
+  chapter: 5
+  oneLine: 2つの数をくらべて、-1・0・1 を返す
+- id: abstract
+  name: abstract
+  chapter: 5
+  oneLine: メソッドの形だけを決め、中身は子に必ず書かせる
+- id: interface
+  name: interface と implements
+  chapter: 5
+  oneLine: 持っているメソッドの約束だけを決める型
+- id: enum
+  name: enum
+  chapter: 5
+  oneLine: 決まった値だけを持つ型。switch で見分けられる
+- id: enum-values
+  name: values・name・ordinal
+  chapter: 5
+  oneLine: enum の全部の値・名前・書いた順の番号
+- id: instanceof-pattern
+  name: instanceof のパターン
+  chapter: 5
+  oneLine: 中身の型を調べ、合っていればその型の変数にする
+- id: sealed
+  name: sealed
+  chapter: 5
+  oneLine: 子になれるクラスを決めておく
+- id: record-pattern
+  name: record のパターン
+  chapter: 5
+  oneLine: switch の case で、record の中の値を取り出す

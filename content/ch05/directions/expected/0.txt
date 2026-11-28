@@ -1,0 +1,6 @@
+RIGHT
+true
+0 UP ^
+1 RIGHT >
+2 DOWN v
+3 LEFT <
