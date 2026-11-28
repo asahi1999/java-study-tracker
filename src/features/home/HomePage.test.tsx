@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { v2db } from '@/db/v2/database';
@@ -30,7 +30,8 @@ describe('ホーム（F-HOME-1・2）', () => {
     expect(screen.getByText('約1分')).toBeInTheDocument();
     expect(screen.getByText('は1行を出す。', { exact: false })).toBeInTheDocument();
     const go = screen.getByRole('link', { name: /つづける/ });
-    expect(go).toHaveFocus();
+    // フォーカスは描いたあとの effect で移すので、見出しが出た直後はまだのことがある（負荷が高いとき）
+    await waitFor(() => expect(go).toHaveFocus());
     expect(screen.getByText('このステップだけで終えてOK。')).toBeInTheDocument();
     expect(screen.getByText('いまここ')).toBeInTheDocument();
 

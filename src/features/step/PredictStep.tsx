@@ -1,6 +1,6 @@
 // 予想（F-STEP-2）と確認クイズ: 読むだけのコードの出力を、入力か選択肢で答える。
 // 入力は全角・半角を NFKC でそろえ、行末の空白と最後の空行を無視して比べる（domain/judge/predict）
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { useServices } from '@/app/services';
 import { JavaEditor } from '@/components/editor/JavaEditor';
@@ -18,7 +18,7 @@ import { EndActions } from './EndActions';
 import { HintList } from './HintList';
 import { STEP_TYPE_LABELS } from './labels';
 import { ErrorPanel, InputBlock } from './ResultParts';
-import { outputOf } from './runSummary';
+import { outputOf, runStatusText } from './runSummary';
 import { useNextAfter } from './useCourseProgress';
 
 type Props = { step: StepContent; canRun: boolean; initialHints: number };
@@ -38,6 +38,30 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
   const [hints, setHints] = useState(initialHints);
   const [result, setResult] = useState<RunResult | null>(null);
   const [running, setRunning] = useState(false);
+  // 読み上げの文。領域は常に置いておき、中身だけ変える（コードレビュー 1b M6）
+  const [announce, setAnnounce] = useState('');
+  const resultHeadingRef = useRef<HTMLParagraphElement>(null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const firstChoiceRef = useRef<HTMLInputElement>(null);
+  // 答えた・答え直す、のあとにフォーカスを移す先（押したボタンが消えるため。M7）
+  const focusTarget = useRef<'result' | 'input' | null>(null);
+  const mountedRef = useRef(true);
+
+  // 画面を離れたら、実行中のものを止める（M8）
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      runner.cancel();
+    };
+  }, [runner]);
+
+  useEffect(() => {
+    const target = focusTarget.current;
+    focusTarget.current = null;
+    if (target === 'result') resultHeadingRef.current?.focus();
+    if (target === 'input') (textRef.current ?? firstChoiceRef.current)?.focus();
+  }, [answered]);
 
   const usesChoices = step.type === 'quiz' || step.inputMode === 'choice';
   const choices = step.choices ?? [];
@@ -55,6 +79,15 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
       given = text;
     }
     setAnswered({ correct, answer: given });
+    setAnnounce(
+      correct
+        ? '正解です'
+        : step.type === 'predict'
+          ? 'ちがいました。実際の出力と、予想との違いを出しました'
+          : 'ちがいました',
+    );
+    // 正解のときは「次のステップへ」にフォーカスが移る（EndActions）。ちがったときは結果の見出しへ
+    if (!correct) focusTarget.current = 'result';
     await recordAttempt(
       step,
       {
@@ -71,14 +104,18 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
   const retry = () => {
     setAnswered(null);
     setResult(null);
+    setAnnounce('');
+    focusTarget.current = 'input';
   };
 
   const runProgram = async () => {
     setRunning(true);
+    setAnnounce('実行中');
     const r = await runner.run(buildPlainRunJob(step, step.program ?? ''));
-    if (r.kind === 'cancelled') return;
+    if (r.kind === 'cancelled' || !mountedRef.current) return;
     setRunning(false);
     setResult(r);
+    setAnnounce(r.kind === 'judged' ? '出力が出ました' : (runStatusText(r)?.text ?? ''));
   };
 
   const openHint = (level: 1 | 2 | 3) => {
@@ -93,7 +130,7 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
         className="overflow-auto bg-panel px-6 py-8 lg:border-r-2 lg:border-line lg:px-10"
       >
         <p className="eyebrow text-torch-text">{STEP_TYPE_LABELS[step.type]}</p>
-        <h1 id="step-title" className="mt-3 font-display text-display-m">
+        <h1 id="step-title" tabIndex={-1} className="mt-3 font-display text-display-m outline-none">
           {step.title}
         </h1>
         {step.body.problem && <Markdown text={step.body.problem} className="mt-4" />}
@@ -104,6 +141,9 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
         aria-label="答える"
         className="grid content-start gap-5 overflow-auto px-6 py-8 lg:px-10"
       >
+        <p aria-live="polite" className="sr-only">
+          {announce}
+        </p>
         {step.program !== null && (
           <div>
             <p className="mb-2 text-xs text-ink-dim">読むだけのコード</p>
@@ -126,6 +166,7 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
                   className={`flex cursor-pointer items-start gap-3 bg-panel px-3 py-2 shadow-edge has-[:checked]:shadow-[inset_0_0_0_2px_rgb(var(--torch))] has-[:focus-visible]:shadow-focus-in`}
                 >
                   <input
+                    ref={i === 0 ? firstChoiceRef : undefined}
                     type="radio"
                     name={groupId}
                     checked={choice === i}
@@ -148,6 +189,7 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
               出力を予想して入力
             </label>
             <textarea
+              ref={textRef}
               id={`${groupId}-text`}
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -173,9 +215,11 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
         )}
 
         {answered && (
-          <div aria-live="polite" className="grid gap-4">
+          <div className="grid gap-4">
             <p
-              className={`font-display text-display-s ${answered.correct ? 'text-moss' : 'text-ink'}`}
+              ref={resultHeadingRef}
+              tabIndex={-1}
+              className={`font-display text-display-s outline-none ${answered.correct ? 'text-moss' : 'text-ink'}`}
             >
               {answered.correct ? '正解' : 'ちがいました'}
             </p>
@@ -223,11 +267,7 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
                   (result.kind === 'judged' ? (
                     <TileOutput output={outputOf(result)} render={step.render} />
                   ) : (
-                    <ErrorPanel
-                      result={result}
-                      errors={content.course.errors}
-                      onJumpToLine={() => {}}
-                    />
+                    <ErrorPanel result={result} errors={content.course.errors} />
                   ))}
               </div>
             )}

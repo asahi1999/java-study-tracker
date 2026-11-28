@@ -5,11 +5,18 @@ import { java, javaLanguage } from '@codemirror/lang-java';
 import {
   codeFolding,
   foldEffect,
+  foldKeymap,
   HighlightStyle,
   LanguageSupport,
   syntaxHighlighting,
 } from '@codemirror/language';
-import { type Extension, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state';
+import {
+  type Extension,
+  RangeSetBuilder,
+  StateEffect,
+  StateField,
+  type Text,
+} from '@codemirror/state';
 import {
   Decoration,
   type DecorationSet,
@@ -174,26 +181,33 @@ class ErrorNoteWidget extends WidgetType {
   }
 }
 
+/** 「書くのはここ」の行を作り直す（最初のコードに戻したとき。コードレビュー 1b M1） */
+export const setWriteLines = StateEffect.define<number[]>();
+
+function writeLineDecorations(doc: Text, lines: number[]): DecorationSet {
+  const builder = new RangeSetBuilder<Decoration>();
+  const sorted = [...new Set(lines)].sort((a, b) => a - b).filter((n) => n >= 1 && n <= doc.lines);
+  sorted.forEach((n, i) => {
+    const line = doc.line(n);
+    if (i === 0) {
+      builder.add(
+        line.from,
+        line.from,
+        Decoration.widget({ widget: new WriteHeadWidget(n), block: true, side: -1 }),
+      );
+    }
+    builder.add(line.from, line.from, Decoration.line({ class: 'cm-write-line' }));
+  });
+  return builder.finish();
+}
+
 /** 「書くのはここ」の行（教材の //@write）。中身を変えても行の位置に合わせて動く */
 function writeLinesField(lines: number[]): Extension {
   return StateField.define<DecorationSet>({
-    create(state) {
-      const builder = new RangeSetBuilder<Decoration>();
-      const sorted = [...lines].sort((a, b) => a - b).filter((n) => n >= 1 && n <= state.doc.lines);
-      sorted.forEach((n, i) => {
-        const line = state.doc.line(n);
-        if (i === 0) {
-          builder.add(
-            line.from,
-            line.from,
-            Decoration.widget({ widget: new WriteHeadWidget(n), block: true, side: -1 }),
-          );
-        }
-        builder.add(line.from, line.from, Decoration.line({ class: 'cm-write-line' }));
-      });
-      return builder.finish();
-    },
+    create: (state) => writeLineDecorations(state.doc, lines),
     update(value, tr) {
+      for (const e of tr.effects)
+        if (e.is(setWriteLines)) return writeLineDecorations(tr.state.doc, e.value);
       return value.map(tr.changes);
     },
     provide: (f) => EditorView.decorations.from(f),
@@ -235,12 +249,12 @@ const marksField = StateField.define<DecorationSet>({
 });
 
 /** 折りたたみの説明（「13〜30行：迷路を…（読むだけ）」）。範囲の頭の位置 → 説明 */
-function foldingExtension(folds: EditorFold[]): Extension {
+function foldingExtension(folds: () => EditorFold[]): Extension {
   return codeFolding({
     preparePlaceholder: (state, range) => {
       const from = state.doc.lineAt(range.from).number;
       const to = state.doc.lineAt(range.to).number;
-      const fold = folds.find((f) => f.from === from);
+      const fold = folds().find((f) => f.from === from);
       const label = fold?.label ?? '折りたたみ';
       return `${from}〜${to}行：${label.endsWith('（読むだけ）') ? label : `${label}（読むだけ）`}`;
     },
@@ -268,7 +282,8 @@ export function initialFoldEffects(view: EditorView, folds: EditorFold[]): State
 export type EditorOptions = {
   readOnly: boolean;
   writeLines: number[];
-  folds: EditorFold[];
+  /** 折りたたみの説明の元（最初のコードに戻すと入れ替わるので、いつも最新を返す関数） */
+  folds: () => EditorFold[];
   ariaLabel: string;
   onRun?: () => void;
   onChange?: (code: string, cursorLine: number) => void;
@@ -291,8 +306,9 @@ export function editorExtensions(options: EditorOptions): Extension[] {
     lineNumbers(),
     history(),
     drawSelection(),
-    // Esc のあと Tab でエディタから出られる（N-A11Y-1。indentWithTab の決まり）
-    keymap.of([...runKey, indentWithTab, ...defaultKeymap, ...historyKeymap]),
+    // Esc のあと Tab でエディタから出られる（N-A11Y-1。indentWithTab の決まり）。
+    // 畳んだ部分は Ctrl+Shift+]（Mac は ⌘⌥]）で開ける（コードレビュー 1b M5）
+    keymap.of([...runKey, indentWithTab, ...foldKeymap, ...defaultKeymap, ...historyKeymap]),
     javaWithNewKeywords,
     syntaxHighlighting(highlight),
     theme,

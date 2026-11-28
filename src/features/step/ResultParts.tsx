@@ -18,7 +18,8 @@ import { simpleTypeName, stopReason } from './runSummary';
 type ErrorProps = {
   result: RunResult;
   errors: ErrorEntry[];
-  onJumpToLine: (line: number) => void;
+  /** 無ければ「◯行目へ移動」を出さない（読むだけのコードなど。コードレビュー 1b L5） */
+  onJumpToLine?: (line: number) => void;
   /** 書きかけが古い版の問題のときに「問題が新しくなりました」を足す（4-7 の判定用のファイルの行） */
   staleDraft?: boolean;
 };
@@ -49,7 +50,7 @@ function LearnerError({
 }: {
   item: Extract<CompileExplanation, { kind: 'learner' }>;
   first: boolean;
-  onJumpToLine: (line: number) => void;
+  onJumpToLine?: (line: number) => void;
 }) {
   const d = item.diagnostic;
   const where = `${d.line}行目${d.column > 0 ? ` ${d.column}文字目` : ''}`;
@@ -85,9 +86,11 @@ function LearnerError({
       ) : (
         <p className="mt-1 text-xs text-ink-dim">質問文を作ると、チャットで日本語にできます。</p>
       )}
-      <button type="button" onClick={() => onJumpToLine(d.line)} className={jumpClass}>
-        {d.line}行目へ移動
-      </button>
+      {onJumpToLine && (
+        <button type="button" onClick={() => onJumpToLine(d.line)} className={jumpClass}>
+          {d.line}行目へ移動
+        </button>
+      )}
       <Original text={original} />
     </li>
   );
@@ -138,7 +141,9 @@ export function ErrorPanel({ result, errors, onJumpToLine, staleDraft = false }:
   }
   const reason = stopReason(result);
   if (!reason) return null;
-  const line = result.kind === 'precheck' ? result.line : null;
+  // 例外のときも、学習者のファイルの行が分かれば移動できる（L6）
+  const line =
+    result.kind === 'precheck' ? result.line : result.kind === 'crash' ? result.error.line : null;
   const dex = result.kind === 'crash' ? matchExceptionDex(result.error.type, errors) : null;
   return (
     <section aria-labelledby="error-heading">
@@ -147,7 +152,7 @@ export function ErrorPanel({ result, errors, onJumpToLine, staleDraft = false }:
       </h2>
       <p className="mt-2 text-sm">{reason}</p>
       {dex && <p className="mt-1 text-sm text-ink-dim">{dex.summary}</p>}
-      {line !== null && (
+      {line !== null && onJumpToLine && (
         <button type="button" onClick={() => onJumpToLine(line)} className={jumpClass}>
           {line}行目へ移動
         </button>

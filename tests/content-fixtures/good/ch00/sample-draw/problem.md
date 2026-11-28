@@ -11,7 +11,7 @@ minutes: 3
 goal: 小さな部屋
 source: compact
 render: tiles
-timeoutMs: 1000
+timeoutMs: 3000
 judge:
   mode: output
   cases:

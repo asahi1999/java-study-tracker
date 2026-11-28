@@ -50,7 +50,10 @@ function StepView({ stepId }: { stepId: string }) {
   }, [content, stepId, now]);
 
   useEffect(() => {
-    if (loaded.status === 'ready') document.title = `${loaded.step.title} - Java ダンジョン工房`;
+    if (loaded.status !== 'ready') return;
+    document.title = `${loaded.step.title} - Java ダンジョン工房`;
+    // 開いたら題名にフォーカスを移す（キーボードで続けて読めるように。コードレビュー 1b M7）
+    document.getElementById('step-title')?.focus();
   }, [loaded]);
 
   if (loaded.status === 'loading') {
@@ -86,6 +89,7 @@ function StepView({ stepId }: { stepId: string }) {
           step={step}
           draft={draft}
           initialHints={progress.maxHint}
+          initiallyCleared={progress.status === 'cleared'}
           onSaveState={onSaveState}
         />
       ) : step.type === 'card' ? (

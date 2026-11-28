@@ -52,8 +52,17 @@ export function attemptOf(
     case 'compile-error':
     case 'precheck':
       return { result: 'compile-error', passed: 0, total: caseCount };
-    case 'timeout':
-      return { result: 'timeout', passed: 0, total: caseCount };
+    case 'timeout': {
+      // 時間切れの前に通ったケース・テストは数える（松明の表示と合わせる。コードレビュー 1b L7）
+      const passed = result.doneStages
+        .filter((s) => s.stage >= 1)
+        .reduce(
+          (n, s) =>
+            n + s.cases.filter((c) => c.ok === true).length + s.checks.filter((c) => c.ok).length,
+          0,
+        );
+      return { result: 'timeout', passed, total: caseCount };
+    }
     case 'output-limit':
       return { result: 'output-limit', passed: 0, total: caseCount };
     case 'crash':
@@ -93,8 +102,14 @@ export function runStatusText(result: RunResult | null, elapsedMs?: number): Run
   if (!result) return null;
   switch (result.kind) {
     case 'judged':
-      // elapsedMs は押してから結果が出るまで（コンパイルを含む）。無ければ実行だけの時間
-      return { text: `コンパイル OK ・ 実行 ${seconds(elapsedMs ?? result.ms)}`, tone: 'moss' };
+      // elapsedMs は押してから結果が出るまで（コンパイルを含む）。無ければ実行だけの時間（コードレビュー 1b L9）
+      return {
+        text:
+          elapsedMs === undefined
+            ? `コンパイル OK ・ 実行 ${seconds(result.ms)}`
+            : `コンパイル OK ・ 結果まで ${seconds(elapsedMs)}`,
+        tone: 'moss',
+      };
     case 'compile-error': {
       const first = result.diagnostics.find((d) => d.origin === 'learner') ?? result.diagnostics[0];
       const where = first && first.origin === 'learner' ? `（${first.line}行目）` : '';

@@ -1,5 +1,6 @@
 // Java のエディタ（CodeMirror 6）。中身は外から渡した最初の値で作り、あとはエディタが持つ（制御しない）。
 // 書き換え（最初のコードに戻す）と行への移動は ref から行う
+import { unfoldAll } from '@codemirror/language';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
@@ -10,13 +11,17 @@ import {
   type EditorMark,
   initialFoldEffects,
   setMarks,
+  setWriteLines,
 } from './extensions';
 
 export type { EditorFold, EditorMark } from './extensions';
 
 export type JavaEditorHandle = {
   getValue(): string;
-  setValue(code: string): void;
+  /** 中身を置き換える。印（書くのはここ・折りたたみ）を渡せば、それに付け直す（渡さなければ最初の印） */
+  setValue(code: string, markers?: { writeLines: number[]; folds: EditorFold[] }): void;
+  /** 畳んだ部分を全部開く */
+  unfoldAll(): void;
   focusLine(line: number): void;
   focus(): void;
 };
@@ -57,6 +62,8 @@ export const JavaEditor = forwardRef<JavaEditorHandle, Props>(function JavaEdito
 
   // エディタは最初の1回だけ作る（別の問題に移るときは、呼ぶ側が key を変えて作り直す）
   const initial = useRef({ initialValue, readOnly, writeLines, folds, ariaLabel });
+  // 折りたたみの説明の元（最初のコードに戻すと入れ替わる）
+  const foldsRef = useRef(folds);
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -68,7 +75,7 @@ export const JavaEditor = forwardRef<JavaEditorHandle, Props>(function JavaEdito
         extensions: editorExtensions({
           readOnly: opts.readOnly,
           writeLines: opts.writeLines,
-          folds: opts.folds,
+          folds: () => foldsRef.current,
           ariaLabel: opts.ariaLabel,
           onRun: () => callbacks.current.onRun?.(),
           onChange: (code, line) => callbacks.current.onChange?.(code, line),
@@ -90,12 +97,25 @@ export const JavaEditor = forwardRef<JavaEditorHandle, Props>(function JavaEdito
 
   useImperativeHandle(ref, () => ({
     getValue: () => viewRef.current?.state.doc.toString() ?? '',
-    setValue(code) {
+    setValue(code, markers) {
       const view = viewRef.current;
       if (!view) return;
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: code } });
-      const effects = initialFoldEffects(view, initial.current.folds);
+      const next = markers ?? {
+        writeLines: initial.current.writeLines,
+        folds: initial.current.folds,
+      };
+      foldsRef.current = next.folds;
+      // 文書全体を置き換えると、行の印は置き換えた範囲ごと消えるので、同じ変更の中で付け直す（コードレビュー 1b M1）
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: code },
+        effects: setWriteLines.of(next.writeLines),
+      });
+      const effects = initialFoldEffects(view, next.folds);
       if (effects.length > 0) view.dispatch({ effects });
+    },
+    unfoldAll() {
+      const view = viewRef.current;
+      if (view) unfoldAll(view);
     },
     focusLine(line) {
       const view = viewRef.current;

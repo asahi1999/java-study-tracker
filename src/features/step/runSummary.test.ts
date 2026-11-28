@@ -91,6 +91,18 @@ describe('記録（attempts）の形', () => {
     expect(attemptOf(result, 2)?.result ?? null).toBe(expected);
   });
 
+  it('時間切れでも、それまでに通ったケースを数える（コードレビュー 1b L7）', () => {
+    const done = judged([true, false]);
+    if (done.kind !== 'judged') throw new Error();
+    const r: RunResult = {
+      kind: 'timeout',
+      partialOutput: '',
+      doneStages: done.stages,
+      timeoutMs: 1000,
+    };
+    expect(attemptOf(r, 2)).toEqual({ result: 'timeout', passed: 1, total: 2 });
+  });
+
   it('例外で落ちたケースがあれば runtime-error', () => {
     const r = judged([true, false]);
     if (r.kind !== 'judged') throw new Error();
@@ -106,10 +118,12 @@ describe('記録（attempts）の形', () => {
 
 describe('表示の文', () => {
   it('実行ボタンの横は、状態を文字で書く', () => {
+    // 押してから結果まで（コンパイルを含む）と、実行だけの時間を言い分ける（コードレビュー 1b L9）
     expect(runStatusText(judged([true, true]), 700)).toEqual({
-      text: 'コンパイル OK ・ 実行 0.7 秒',
+      text: 'コンパイル OK ・ 結果まで 0.7 秒',
       tone: 'moss',
     });
+    expect(runStatusText(judged([true, true]))?.text).toBe('コンパイル OK ・ 実行 0.0 秒');
     expect(
       runStatusText({
         kind: 'compile-error',

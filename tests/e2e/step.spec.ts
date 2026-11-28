@@ -34,9 +34,15 @@ test('1. 初回起動 → ホームに最初のステップ → 小問を解い�
   await expect(page.getByRole('heading', { level: 1, name: '見本の説明カード' })).toBeVisible();
   await expect(page.getByRole('link', { name: /つづける/ })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'わかった' })).toBeVisible();
 
-  await page.goto('./#/step/ch00.sample-fill');
+  // 設計の流れどおり、「次のステップへ」でたどる（コードレビュー 1b L15）
+  await page.getByRole('button', { name: 'わかった' }).click();
+  await page.getByRole('link', { name: /次のステップへ/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: '見本の予想' })).toBeVisible();
+  await page.getByRole('textbox', { name: '出力を予想して入力' }).fill('A\nB');
+  await page.getByRole('button', { name: '答える' }).click();
+  await expect(page.getByText('正解', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: /次のステップへ/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: '見本の穴埋め' })).toBeVisible();
 
   // エディタに構文の色が付く（CSP の style-src で CodeMirror の <style> が止められていない）
@@ -53,7 +59,7 @@ test('1. 初回起動 → ホームに最初のステップ → 小問を解い�
   const tests = page.getByRole('region', { name: 'テスト' });
   await expect(tests.getByText('1 本の松明が全部ともった')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'ステップクリア' })).toBeVisible();
-  await expect(page.getByText(/コンパイル OK ・ 実行/)).toBeVisible();
+  await expect(page.getByText(/コンパイル OK ・ 結果まで/)).toBeVisible();
 
   // 再読み込みしても、書きかけが残る
   await page.reload();
@@ -72,9 +78,10 @@ test('2. 無限ループのコード → 時間切れの表示、画面は固ま
     'void main() {\n    System.out.println("#####");\n    while (true) {\n    }\n}\n',
   );
   await page.getByRole('button', { name: /実行/ }).click();
-  await expect(page.getByText('1秒たっても終わらなかった（無限ループかも）')).toBeVisible();
+  // 見本の絵の時間切れは3秒（遅い CI でも、直したあとの合格が時間切れにならないように。コードレビュー 1b L16）
+  await expect(page.getByText('3秒たっても終わらなかった（無限ループかも）')).toBeVisible();
   await expect(
-    page.getByRole('region', { name: 'エディタ' }).getByText('時間切れ（1.0 秒）'),
+    page.getByRole('region', { name: 'エディタ' }).getByText('時間切れ（3.0 秒）'),
   ).toBeVisible();
 
   // 画面は動く: ヒントを開ける・直して実行し直せる

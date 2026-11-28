@@ -1,5 +1,5 @@
 // 説明カード（F-STEP-1）: 説明と、その場で動かせる例のコード（編集できる、保存しない）。「わかった」でクリア
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useServices } from '@/app/services';
 import { JavaEditor, type JavaEditorHandle } from '@/components/editor/JavaEditor';
@@ -14,7 +14,7 @@ import type { RunResult } from '@/runtime/java/JavaRunner';
 import { ClearPanel } from './ClearPanel';
 import { STEP_TYPE_LABELS } from './labels';
 import { ErrorPanel, InputBlock } from './ResultParts';
-import { outputOf } from './runSummary';
+import { outputOf, runStatusText } from './runSummary';
 import { useNextAfter } from './useCourseProgress';
 
 type Props = { step: StepContent; canRun: boolean };
@@ -26,20 +26,42 @@ export function CardStep({ step, canRun }: Props) {
   const [result, setResult] = useState<RunResult | null>(null);
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(false);
+  // 読み上げの文。領域は常に置いておき、中身だけ変える（コードレビュー 1b M6）
+  const [announce, setAnnounce] = useState('');
+  const mountedRef = useRef(true);
+
+  // 画面を離れたら、実行中のものを止める（M8）
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      runner.cancel();
+    };
+  }, [runner]);
 
   const run = async () => {
     setRunning(true);
+    setAnnounce('実行中');
     const r = await runner.run(
       buildPlainRunJob(step, editorRef.current?.getValue() ?? step.example ?? ''),
     );
-    if (r.kind === 'cancelled') return;
+    if (r.kind === 'cancelled' || !mountedRef.current) return;
     setRunning(false);
     setResult(r);
+    setAnnounce(
+      r.kind === 'judged'
+        ? outputOf(r) === ''
+          ? '何も出力されませんでした'
+          : '出力が出ました'
+        : (runStatusText(r)?.text ?? ''),
+    );
   };
 
   const understood = async () => {
     await markCleared(step, now().toISOString());
+    if (!mountedRef.current) return;
     setDone(true);
+    setAnnounce('説明カードを読みました');
   };
 
   return (
@@ -49,7 +71,7 @@ export function CardStep({ step, canRun }: Props) {
         className="overflow-auto bg-panel px-6 py-8 lg:border-r-2 lg:border-line lg:px-10"
       >
         <p className="eyebrow text-torch-text">{STEP_TYPE_LABELS[step.type]}</p>
-        <h1 id="step-title" className="mt-3 font-display text-display-m">
+        <h1 id="step-title" tabIndex={-1} className="mt-3 font-display text-display-m outline-none">
           {step.title}
         </h1>
         {step.body.explain && <Markdown text={step.body.explain} className="mt-4" />}
@@ -58,6 +80,9 @@ export function CardStep({ step, canRun }: Props) {
         aria-label="例のコード"
         className="grid content-start gap-4 overflow-auto px-6 py-8 lg:px-10"
       >
+        <p aria-live="polite" className="sr-only">
+          {announce}
+        </p>
         {step.example !== null && (
           <>
             <div>
@@ -87,7 +112,7 @@ export function CardStep({ step, canRun }: Props) {
               </div>
             )}
             {result && (
-              <div aria-live="polite" className="grid gap-3">
+              <div className="grid gap-3">
                 {result.kind !== 'judged' && (
                   <ErrorPanel
                     result={result}

@@ -73,6 +73,11 @@ export function DiffView({
                   <td className="pr-3 text-xs text-well-dim">{actualLabel}</td>
                   <td className="whitespace-pre">
                     <Segments segments={l.actual} />
+                    {l.missing > 0 && (
+                      <span className="ml-1 font-sans text-xs text-torch-hi">
+                        ← ここまで（あと {l.missing} 文字）
+                      </span>
+                    )}
                   </td>
                 </tr>,
               ]

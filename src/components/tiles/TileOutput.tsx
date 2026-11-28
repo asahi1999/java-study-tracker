@@ -14,6 +14,8 @@ type Props = {
   target?: string | null;
   tileSize?: 16 | 24 | 32;
   emptyText?: string;
+  /** 出力の下に「手元の VS Code で動かしても…」を出す（出力があり、文字が見えているときだけ。コードレビュー 1b L13） */
+  localNote?: boolean;
 };
 
 /** 要素の幅（ResizeObserver が無い環境では null） */
@@ -30,7 +32,14 @@ function useWidth() {
   return { ref, width };
 }
 
-export function TileOutput({ output, render, target = null, tileSize = 24, emptyText }: Props) {
+export function TileOutput({
+  output,
+  render,
+  target = null,
+  tileSize = 24,
+  emptyText,
+  localNote = false,
+}: Props) {
   const [view, setView] = useState<'tiles' | 'text'>(render === 'tiles' ? 'tiles' : 'text');
   const { ref, width } = useWidth();
   const layout = useMemo(() => (output === null ? null : layoutTiles(output)), [output]);
@@ -118,6 +127,13 @@ export function TileOutput({ output, render, target = null, tileSize = 24, empty
       )}
       {showTiles && grid && !showAnnotation && (
         <p className="mt-2 text-xs text-ink-faint">文字は［文字］表示で見られます。</p>
+      )}
+      {localNote && output !== null && (!showTiles || (grid && showAnnotation)) && (
+        <p className="mt-2 text-xs text-ink-faint">
+          {showTiles
+            ? '手元の VS Code で動かしても、左と同じ文字が出ます。'
+            : '手元の VS Code で動かしても、同じ文字が出ます。'}
+        </p>
       )}
       {showTiles && grid && (
         <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-dim" aria-label="凡例">

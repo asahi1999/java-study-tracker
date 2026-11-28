@@ -32,6 +32,8 @@ type Props = {
   step: StepContent;
   draft: Draft | undefined;
   initialHints: number;
+  /** 開いたときに、記録上クリア済みだったか */
+  initiallyCleared: boolean;
   onSaveState: (s: SaveState) => void;
 };
 
@@ -54,7 +56,15 @@ function markersFor(step: StepContent, code: string) {
   return { writeLines: sameCount ? starter.writeLines : [], folds: sameCount ? folds : [] };
 }
 
-export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
+/** 結果があっても出力が無いときの、出力欄の文（コードレビュー 1b L1） */
+function emptyOutputText(result: RunResult | null): string {
+  if (!result) return 'まだ実行していません。▶ 実行 で動かすと、ここに出力が出ます。';
+  if (result.kind === 'compile-error') return 'コンパイルで止まったので、出力はありません。';
+  if (result.kind === 'precheck') return '実行の前に止めたので、出力はありません。';
+  return '実行できなかったので、出力はありません。';
+}
+
+export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveState }: Props) {
   const { runner, now, content } = useServices();
   const errors = content.course.errors;
   const runnerState = useRunnerStatus(runner);
@@ -68,6 +78,9 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
   const codeRef = useRef(initialCode);
   const draftRevRef = useRef(draft?.rev ?? step.rev);
   const triedRef = useRef(false);
+  // 「最初のコードに戻す」で中身を置き換えている間（それを「コードを変えた」と数えない。L2）
+  const resettingRef = useRef(false);
+  const mountedRef = useRef(true);
   // このステップで最後に出たエラーの行（図鑑の捕獲の抜粋に使う。設計書 9-4）
   const lastErrorLines = useRef(new Map<string, number | null>());
   const [revNotice, setRevNotice] = useState(draft !== undefined && draft.rev !== step.rev);
@@ -78,7 +91,8 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
   const [result, setResult] = useState<RunResult | null>(null);
   const [elapsed, setElapsed] = useState<number | undefined>(undefined);
   const [running, setRunning] = useState(false);
-  const [cleared, setCleared] = useState(false);
+  // 記録上クリア済みか（最後の実行の合否とは別。M2）
+  const [everCleared, setEverCleared] = useState(initiallyCleared);
   const [announce, setAnnounce] = useState('');
   // ブラウザと本物で結果が変わりうる書き方（F-RUN-7。判定は変えない）
   const [notices, setNotices] = useState<ProhibitedHit[]>([]);
@@ -94,6 +108,15 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
     onSaveState(saveStatus === 'idle' ? (draft ? 'saved' : 'idle') : saveStatus);
   }, [saveStatus, draft, onSaveState]);
 
+  // 画面を離れたら、実行中のものを止める。止めた実行は記録しない（コードレビュー 1b M8）
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      runner.cancel();
+    };
+  }, [runner]);
+
   const onChange = useCallback(
     (code: string, cursorLine: number) => {
       codeRef.current = code;
@@ -104,7 +127,7 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
         cursorLine,
         updatedAt: now().toISOString(),
       });
-      if (!triedRef.current) {
+      if (!triedRef.current && !resettingRef.current) {
         triedRef.current = true;
         void markTrying(step);
       }
@@ -119,7 +142,8 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
     const started = performance.now();
     const code = codeRef.current;
     const r = await runner.run(buildRunJob(step, code));
-    if (r.kind === 'cancelled') return; // 次の実行に引き継いだ
+    // 次の実行に引き継いだか、画面を離れて止めた
+    if (r.kind === 'cancelled' || !mountedRef.current) return;
     setRunning(false);
     setResult(r);
     setElapsed(performance.now() - started);
@@ -147,13 +171,24 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
       { hits, code, cleared: isCleared(r), lastLines: lastErrorLines.current },
       at,
     );
-    if (isCleared(r)) setCleared(true);
+    if (isCleared(r) && mountedRef.current) setEverCleared(true);
   }, [flush, runner, step, cases, now, errors]);
 
   const reset = () => {
     draftRevRef.current = step.rev;
     setStaleDraft(false);
-    editorRef.current?.setValue(starterCode);
+    // 印は教材の印に付け直す（書きかけに合わせて減らした印ではなく。M1）
+    resettingRef.current = true;
+    editorRef.current?.setValue(starterCode, {
+      writeLines: step.starter?.writeLines ?? [],
+      folds: step.starter?.folds ?? [],
+    });
+    resettingRef.current = false;
+    // 前のコードの結果は残さない（L2）
+    setResult(null);
+    setElapsed(undefined);
+    setNotices([]);
+    setAnnounce('最初のコードに戻しました');
     setConfirmReset(false);
     setRevNotice(false);
     editorRef.current?.focus();
@@ -182,6 +217,9 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
     step.type === 'draw' && step.render === 'tiles' ? (cases[0]?.expected ?? null) : null;
   const failures = failedCases(result);
   const downloading = runnerState.status === 'downloading';
+  // クリアの表示は、最後の実行が合格のときだけ（M2）
+  const passedNow = result !== null && isCleared(result);
+  const hasFolds = (step.starter?.folds.length ?? 0) > 0;
 
   const errorPanel =
     result && result.kind !== 'judged' ? (
@@ -201,7 +239,7 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
         className="flex flex-col overflow-auto bg-panel px-6 py-6 lg:border-r-2 lg:border-line"
       >
         <p className="eyebrow text-torch-text">{STEP_TYPE_LABELS[step.type]}</p>
-        <h1 id="step-title" className="mt-3 font-display text-display-m">
+        <h1 id="step-title" tabIndex={-1} className="mt-3 font-display text-display-m outline-none">
           {step.title}
         </h1>
         {step.body.problem && <Markdown text={step.body.problem} className="mt-4" />}
@@ -219,6 +257,15 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
               {LEARNER_FILE}
             </span>
             <span className="flex-1" />
+            {hasFolds && (
+              <button
+                type="button"
+                onClick={() => editorRef.current?.unfoldAll()}
+                className="px-3 text-xs text-well-dim underline-offset-2 hover:text-well-ink hover:underline focus-visible:shadow-focus-in focus-visible:outline-none"
+              >
+                畳んだ部分を全部開く
+              </button>
+            )}
             {confirmReset ? (
               <span className="flex items-center gap-2 px-3 text-xs text-well-dim">
                 最初のコードに戻しますか？
@@ -279,7 +326,10 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
               <span aria-hidden="true">▶</span> 実行
               <kbd className="kbd !bg-torch-ink/15">{isMac ? '⌘' : 'Ctrl'} Enter</kbd>
             </button>
-            <span className="text-xs text-well-faint">Esc → Tab でエディタから出る</span>
+            <span className="text-xs text-well-faint">
+              Esc → Tab でエディタから出る
+              {hasFolds && `・畳んだ部分は ${isMac ? '⌘⌥]' : 'Ctrl+Shift+]'} で開く`}
+            </span>
             <span className="ml-auto font-mono text-xs">
               {running ? (
                 <span className="text-well-dim">
@@ -314,15 +364,16 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
           <p aria-live="polite" className="sr-only">
             {announce}
           </p>
+          {everCleared && !passedNow && (
+            <p className="flex items-center gap-2 text-xs text-ink-dim">
+              <span aria-hidden="true" className="inline-block h-2 w-2 bg-moss" />
+              このステップはクリア済みです（記録は残っています）
+            </p>
+          )}
           {compileError && errorPanel}
           <TorchPanel items={torches} compileError={compileError} />
           {!compileError && errorPanel}
-          <FailureList
-            cases={failures}
-            checks={failedChecks(result)}
-            source={cases}
-            errors={errors}
-          />
+          {/* 並びは設計書 1-3 のとおり: テスト → 出力 → 期待と実際の差分（L12） */}
           <section aria-labelledby="output-heading">
             <h2 id="output-heading" className="mb-2 font-display text-display-s">
               出力
@@ -332,20 +383,23 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
               output={outputOf(result)}
               render={step.render}
               target={target}
-              emptyText="まだ実行していません。▶ 実行 で動かすと、ここに出力が出ます。"
+              emptyText={emptyOutputText(result)}
+              localNote={notices.length === 0}
             />
-            {notices.length > 0 ? (
+            {notices.length > 0 && (
               <p role="note" className="mt-2 text-xs text-ink-dim">
                 この書き方はブラウザと本物で結果が変わることがあります（
                 {notices.map((n) => n.label).join('、')}）。おかしいと思ったら手元で
               </p>
-            ) : (
-              <p className="mt-2 text-xs text-ink-faint">
-                手元の VS Code で動かしても、左と同じ文字が出ます。
-              </p>
             )}
           </section>
-          {cleared && (
+          <FailureList
+            cases={failures}
+            checks={failedChecks(result)}
+            source={cases}
+            errors={errors}
+          />
+          {passedNow && (
             <ClearPanel
               message="テストが全部通りました。"
               commentary={step.body.commentary}

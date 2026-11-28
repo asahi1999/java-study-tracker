@@ -57,8 +57,12 @@ export function StepTopBar({ step, place, save }: Props) {
           </span>
         )}
         <Chip tone="torch">約{step.minutes}分</Chip>
+        {/* 保存の状態は入力のたびに変わるので読み上げない。失敗したときだけ知らせる（コードレビュー 1b L4） */}
         {save && (
-          <span className="flex items-center gap-1.5 text-ink-faint" role="status">
+          <span
+            className="flex items-center gap-1.5 text-ink-faint"
+            role={save === 'error' ? 'alert' : undefined}
+          >
             <span
               aria-hidden="true"
               className={`inline-block h-1.5 w-1.5 ${save === 'error' ? 'bg-ember' : 'bg-moss'}`}

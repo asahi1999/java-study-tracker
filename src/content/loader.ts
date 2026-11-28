@@ -7,11 +7,13 @@ export type ContentSource = {
   loadChapter(chapterId: string): Promise<GeneratedChapterContent | null>;
 };
 
-const courseModules = import.meta.glob<GeneratedCourse>('./generated/course.json', {
+// @content-generated は vite.config.ts の別名。ふだんは src/content/generated、e2e のビルドでは
+// 見本の教材の出力先（.cache/e2e-generated）を指す（src/content/generated を上書きしない。コードレビュー 1b M4）
+const courseModules = import.meta.glob<GeneratedCourse>('@content-generated/course.json', {
   eager: true,
   import: 'default',
 });
-const chapterModules = import.meta.glob<GeneratedChapterContent>('./generated/ch*.json', {
+const chapterModules = import.meta.glob<GeneratedChapterContent>('@content-generated/ch*.json', {
   import: 'default',
 });
 
@@ -24,11 +26,14 @@ const EMPTY_COURSE: GeneratedCourse = {
 };
 
 export function createGeneratedContent(): ContentSource {
-  const course = courseModules['./generated/course.json'] ?? EMPTY_COURSE;
+  // glob のキーはファイルの場所で決まるので、ファイル名で引く
+  const byName = <T>(modules: Record<string, T>, name: string): T | undefined =>
+    Object.entries(modules).find(([key]) => key.endsWith(`/${name}`))?.[1];
+  const course = byName(courseModules, 'course.json') ?? EMPTY_COURSE;
   return {
     course,
     async loadChapter(chapterId) {
-      const load = chapterModules[`./generated/${chapterId}.json`];
+      const load = byName(chapterModules, `${chapterId}.json`);
       return load ? load() : null;
     },
   };

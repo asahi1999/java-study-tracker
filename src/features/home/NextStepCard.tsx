@@ -20,14 +20,30 @@ type Props = {
   progress: Map<string, Progress>;
 };
 
-/** 問題文の冒頭3行（空行は数えない） */
+/**
+ * 問題文の冒頭3行（空行は数えない）。コードブロック・見出し・リスト・表・引用は飛ばす
+ * （3行目がコードブロックの開きだと、閉じのない空の黒い帯になるため。コードレビュー 1b M3）
+ */
 export function firstLines(markdown: string | null, max = 3): string {
   if (!markdown) return '';
-  return markdown
-    .split('\n')
-    .filter((l) => l.trim() !== '')
-    .slice(0, max)
-    .join('\n\n');
+  const out: string[] = [];
+  let fence: string | null = null;
+  for (const raw of markdown.split('\n')) {
+    const line = raw.trim();
+    const open = /^(`{3,}|~{3,})/.exec(line);
+    if (fence) {
+      if (open && line.startsWith(fence)) fence = null;
+      continue;
+    }
+    if (open) {
+      fence = open[1];
+      continue;
+    }
+    if (line === '' || /^(#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\|)/.test(line)) continue;
+    out.push(line);
+    if (out.length >= max) break;
+  }
+  return out.join('\n\n');
 }
 
 /** 書きかけの「前回の続き」: カーソルの行を中心に最大5行 */

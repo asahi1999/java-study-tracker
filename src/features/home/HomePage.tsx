@@ -75,8 +75,11 @@ export function HomePage() {
             読み込み中…
           </p>
         )}
+        {/* カードのすぐ下に置く（右下に離れて浮かないように。コードレビュー 1b の画面の確認） */}
+        <div className="mt-3 flex justify-end">
+          <JavaStatusChip status={runnerState.status} progress={runnerState.progress} />
+        </div>
       </div>
-      <JavaStatusChip status={runnerState.status} progress={runnerState.progress} />
     </div>
   );
 }

@@ -16,6 +16,12 @@ export function javaStatusText(status: RunnerStatus, progress: number): string {
   }
 }
 
+/** 読み上げ用（準備中の % は細かく変わるので読ませない。コードレビュー 1b L4） */
+function spokenText(status: RunnerStatus): string {
+  const text = status === 'downloading' ? 'Java: 準備中' : javaStatusText(status, 0);
+  return text.replace(/^Java: /, 'Java の実行環境は');
+}
+
 export function JavaStatusChip({ status, progress }: { status: RunnerStatus; progress: number }) {
   const dot =
     status === 'ready'
@@ -24,9 +30,12 @@ export function JavaStatusChip({ status, progress }: { status: RunnerStatus; pro
         ? 'bg-ink-faint'
         : 'bg-torch';
   return (
-    <p role="status" className="flex items-center justify-end gap-2 text-xs text-ink-faint">
+    <p className="flex items-center gap-2 text-xs text-ink-faint">
       <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 ${dot}`} />
-      {javaStatusText(status, progress)}
+      <span aria-hidden="true">{javaStatusText(status, progress)}</span>
+      <span role="status" className="sr-only">
+        {spokenText(status)}
+      </span>
     </p>
   );
 }

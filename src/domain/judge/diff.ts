@@ -9,6 +9,8 @@ export type DiffLine = {
   same: boolean;
   expected: DiffSegment[] | null; // その行が無ければ null
   actual: DiffSegment[] | null;
+  /** 実際の行が期待より短いとき、足りない文字の数（実際の側の末尾に印を出す。コードレビュー 1b L8） */
+  missing: number;
 };
 
 /** 文字ごとに比べ、違う文字の並びを1つの塊にする */
@@ -40,6 +42,8 @@ export function diffLines(expected: string, actual: string): DiffLine[] {
       same: ex === ac,
       expected: ex === undefined ? null : segments(ex, ac ?? ''),
       actual: ac === undefined ? null : segments(ac, ex ?? ''),
+      missing:
+        ex !== undefined && ac !== undefined ? Math.max(0, [...ex].length - [...ac].length) : 0,
     });
   }
   return lines;

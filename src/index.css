@@ -84,6 +84,8 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      /* 松明などの「ずらして出す」遅れも止め、最後の形をすぐ出す（05-visual-design.md 4-6） */
+      animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 
 import react from '@vitejs/plugin-react';
@@ -28,6 +29,10 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      // 教材の JSON の置き場所（src/content/loader.ts）。e2e のビルドだけ JQ_GENERATED_DIR で差し替える
+      '@content-generated': process.env.JQ_GENERATED_DIR
+        ? path.resolve(process.env.JQ_GENERATED_DIR)
+        : fileURLToPath(new URL('./src/content/generated', import.meta.url)),
     },
   },
   test: {
