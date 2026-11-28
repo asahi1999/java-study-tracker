@@ -6,6 +6,7 @@ step ch00.sample-fill 2 7e6ad874c853
 step ch00.sample-fix 1 0a163c6acde2
 step ch00.sample-predict 1 657a97e7e546
 step ch00.sample-quiz 1 bcfdcf2732ad
+step ch01.sample-scanner 1 4c4fe92c49ee
 step ch01.sample-tests 1 575809578781
 concept method
 concept print

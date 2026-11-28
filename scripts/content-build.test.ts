@@ -79,7 +79,7 @@ describe('content-build', () => {
     expect(fix?.expectError).toEqual({ kind: 'compile', dex: 'unclosed-string', type: null });
     // ch01 はテスト関数（mode: both）の見本。Tests.java は入れる（画面には出さない）
     const ch01 = read<GeneratedChapterContent>('ch01.json').steps;
-    expect(ch01.map((s) => s.id)).toEqual(['ch01.sample-tests']);
+    expect(ch01.map((s) => s.id)).toEqual(['ch01.sample-tests', 'ch01.sample-scanner']);
     expect(ch01[0].tests).toContain('final class JqProblemTests extends JqTests');
   });
 

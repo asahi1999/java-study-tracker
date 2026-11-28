@@ -10,16 +10,19 @@ import { Markdown } from '@/components/game/Markdown';
 import { TileOutput } from '@/components/tiles/TileOutput';
 import { buildRunJob, LEARNER_FILE } from '@/content/runJob';
 import type { StepContent } from '@/content/schema';
+import { recordDex } from '@/db/v2/dex';
 import { saveDraft } from '@/db/v2/drafts';
 import { markTrying, recordAttempt, recordHint } from '@/db/v2/progress';
 import type { Draft } from '@/db/v2/types';
+import { dexHitsOf } from '@/domain/java/diagnostics';
+import { findProhibited, type ProhibitedHit } from '@/domain/java/prohibited';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import { isCleared, type RunResult } from '@/runtime/java/JavaRunner';
 
 import { ClearPanel } from './ClearPanel';
 import { HintList } from './HintList';
 import { STEP_TYPE_LABELS } from './labels';
-import { ErrorPanel, failedCases, FailureList } from './ResultParts';
+import { ErrorPanel, failedCases, failedChecks, FailureList, InputBlock } from './ResultParts';
 import { attemptOf, liveMessage, outputOf, runStatusText, torchesOf } from './runSummary';
 import type { SaveState } from './StepTopBar';
 import { TorchPanel } from './TorchPanel';
@@ -52,7 +55,8 @@ function markersFor(step: StepContent, code: string) {
 }
 
 export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
-  const { runner, now } = useServices();
+  const { runner, now, content } = useServices();
+  const errors = content.course.errors;
   const runnerState = useRunnerStatus(runner);
   const next = useNextAfter(step.id);
   const editorRef = useRef<JavaEditorHandle>(null);
@@ -64,7 +68,11 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
   const codeRef = useRef(initialCode);
   const draftRevRef = useRef(draft?.rev ?? step.rev);
   const triedRef = useRef(false);
+  // このステップで最後に出たエラーの行（図鑑の捕獲の抜粋に使う。設計書 9-4）
+  const lastErrorLines = useRef(new Map<string, number | null>());
   const [revNotice, setRevNotice] = useState(draft !== undefined && draft.rev !== step.rev);
+  // 書きかけが古い版の問題のままか（判定用のコードが名前を見つけられないときの説明に足す。4-7）
+  const [staleDraft, setStaleDraft] = useState(draft !== undefined && draft.rev !== step.rev);
   const [confirmReset, setConfirmReset] = useState(false);
   const [hints, setHints] = useState(initialHints);
   const [result, setResult] = useState<RunResult | null>(null);
@@ -72,6 +80,8 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
   const [running, setRunning] = useState(false);
   const [cleared, setCleared] = useState(false);
   const [announce, setAnnounce] = useState('');
+  // ブラウザと本物で結果が変わりうる書き方（F-RUN-7。判定は変えない）
+  const [notices, setNotices] = useState<ProhibitedHit[]>([]);
 
   const {
     status: saveStatus,
@@ -107,25 +117,42 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
     setRunning(true);
     setAnnounce('実行中');
     const started = performance.now();
-    const r = await runner.run(buildRunJob(step, codeRef.current));
+    const code = codeRef.current;
+    const r = await runner.run(buildRunJob(step, code));
     if (r.kind === 'cancelled') return; // 次の実行に引き継いだ
     setRunning(false);
     setResult(r);
     setElapsed(performance.now() - started);
     setAnnounce(liveMessage(r, torchesOf(r, cases)));
+    setNotices(step.runtime === 'browser' ? findProhibited(code, { caseCount: cases.length }) : []);
     const attempt = attemptOf(r, cases.length);
     if (!attempt) return;
     triedRef.current = true;
+    // エラー図鑑の判定（設計書 4-8）。試行に ID を残し、発見・捕獲を記録する（図鑑の画面はフェーズ4b）
+    const hits = dexHitsOf(r, errors);
+    for (const h of hits) lastErrorLines.current.set(h.id, h.line);
+    const at = now().toISOString();
     await recordAttempt(
       step,
-      { ...attempt, where: 'browser', durationMs: r.kind === 'judged' ? Math.round(r.ms) : null },
-      now().toISOString(),
+      {
+        ...attempt,
+        where: 'browser',
+        durationMs: r.kind === 'judged' ? Math.round(r.ms) : null,
+        errorIds: hits.map((h) => h.id),
+      },
+      at,
+    );
+    await recordDex(
+      step,
+      { hits, code, cleared: isCleared(r), lastLines: lastErrorLines.current },
+      at,
     );
     if (isCleared(r)) setCleared(true);
-  }, [flush, runner, step, cases, now]);
+  }, [flush, runner, step, cases, now, errors]);
 
   const reset = () => {
     draftRevRef.current = step.rev;
+    setStaleDraft(false);
     editorRef.current?.setValue(starterCode);
     setConfirmReset(false);
     setRevNotice(false);
@@ -158,7 +185,12 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
 
   const errorPanel =
     result && result.kind !== 'judged' ? (
-      <ErrorPanel result={result} onJumpToLine={(line) => editorRef.current?.focusLine(line)} />
+      <ErrorPanel
+        result={result}
+        errors={errors}
+        staleDraft={staleDraft}
+        onJumpToLine={(line) => editorRef.current?.focusLine(line)}
+      />
     ) : null;
 
   return (
@@ -285,20 +317,33 @@ export function WriteStep({ step, draft, initialHints, onSaveState }: Props) {
           {compileError && errorPanel}
           <TorchPanel items={torches} compileError={compileError} />
           {!compileError && errorPanel}
-          <FailureList cases={failures} />
+          <FailureList
+            cases={failures}
+            checks={failedChecks(result)}
+            source={cases}
+            errors={errors}
+          />
           <section aria-labelledby="output-heading">
             <h2 id="output-heading" className="mb-2 font-display text-display-s">
               出力
             </h2>
+            <InputBlock stdin={step.stdin} label="入力（そのまま実行）" className="mb-3" />
             <TileOutput
               output={outputOf(result)}
               render={step.render}
               target={target}
               emptyText="まだ実行していません。▶ 実行 で動かすと、ここに出力が出ます。"
             />
-            <p className="mt-2 text-xs text-ink-faint">
-              手元の VS Code で動かしても、左と同じ文字が出ます。
-            </p>
+            {notices.length > 0 ? (
+              <p role="note" className="mt-2 text-xs text-ink-dim">
+                この書き方はブラウザと本物で結果が変わることがあります（
+                {notices.map((n) => n.label).join('、')}）。おかしいと思ったら手元で
+              </p>
+            ) : (
+              <p className="mt-2 text-xs text-ink-faint">
+                手元の VS Code で動かしても、左と同じ文字が出ます。
+              </p>
+            )}
           </section>
           {cleared && (
             <ClearPanel

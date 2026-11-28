@@ -91,3 +91,30 @@ test('2. 無限ループのコード → 時間切れの表示、画面は固ま
 
   expect(errors).toEqual([]);
 });
+
+test('Scanner の問題: ケースごとの入力を代わりの Scanner で読み、テスト関数の問題も判定できる（フェーズ2）', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await page.goto('./#/step/ch01.sample-scanner');
+  await expect(page.getByRole('heading', { level: 1, name: '見本の入力' })).toBeVisible();
+  await replaceCode(
+    page,
+    'void main() {\n    Scanner sc = new Scanner(System.in);\n    String name = sc.nextLine();\n    int n = sc.nextInt();\n    System.out.println(name + ": " + n * 2);\n}\n',
+  );
+  await page.getByRole('button', { name: /実行/ }).click();
+  const tests = page.getByRole('region', { name: 'テスト' });
+  await expect(tests.getByText('2 本の松明が全部ともった')).toBeVisible();
+  await expect(page.getByRole('region', { name: '結果' }).getByText('勇者: 6')).toBeVisible();
+
+  await page.goto('./#/step/ch01.sample-tests');
+  await expect(page.getByRole('heading', { level: 1, name: '見本のテスト関数' })).toBeVisible();
+  await page.getByRole('button', { name: /実行/ }).click();
+  // ひな形のままでは、6本（出力1・テスト5）のうち一部だけ
+  await expect(tests.getByText(/\/ 6 本ともった/)).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: '期待と実際の違い' }).getByText('twice(3) は 6'),
+  ).toBeVisible();
+
+  expect(errors).toEqual([]);
+});

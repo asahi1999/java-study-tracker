@@ -13,14 +13,14 @@ import type { RunResult } from '@/runtime/java/JavaRunner';
 
 import { ClearPanel } from './ClearPanel';
 import { STEP_TYPE_LABELS } from './labels';
-import { ErrorPanel } from './ResultParts';
+import { ErrorPanel, InputBlock } from './ResultParts';
 import { outputOf } from './runSummary';
 import { useNextAfter } from './useCourseProgress';
 
 type Props = { step: StepContent; canRun: boolean };
 
 export function CardStep({ step, canRun }: Props) {
-  const { runner, now } = useServices();
+  const { runner, now, content } = useServices();
   const next = useNextAfter(step.id);
   const editorRef = useRef<JavaEditorHandle>(null);
   const [result, setResult] = useState<RunResult | null>(null);
@@ -73,6 +73,7 @@ export function CardStep({ step, canRun }: Props) {
                 />
               </div>
             </div>
+            <InputBlock stdin={step.stdin} className="" />
             {canRun && (
               <div className="flex items-center gap-3">
                 <button
@@ -90,6 +91,7 @@ export function CardStep({ step, canRun }: Props) {
                 {result.kind !== 'judged' && (
                   <ErrorPanel
                     result={result}
+                    errors={content.course.errors}
                     onJumpToLine={(l) => editorRef.current?.focusLine(l)}
                   />
                 )}

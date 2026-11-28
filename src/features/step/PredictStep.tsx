@@ -17,7 +17,7 @@ import { DiffView } from './DiffView';
 import { EndActions } from './EndActions';
 import { HintList } from './HintList';
 import { STEP_TYPE_LABELS } from './labels';
-import { ErrorPanel } from './ResultParts';
+import { ErrorPanel, InputBlock } from './ResultParts';
 import { outputOf } from './runSummary';
 import { useNextAfter } from './useCourseProgress';
 
@@ -29,7 +29,7 @@ function choiceText(c: string): string {
 }
 
 export function PredictStep({ step, canRun, initialHints }: Props) {
-  const { runner, now } = useServices();
+  const { runner, now, content } = useServices();
   const next = useNextAfter(step.id);
   const groupId = useId();
   const [text, setText] = useState('');
@@ -110,6 +110,7 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
             <div className="on-well border-2 border-line bg-well">
               <JavaEditor initialValue={step.program} readOnly ariaLabel="読むだけのコード" />
             </div>
+            <InputBlock stdin={step.stdin} label="このコードに渡す入力" className="mt-3" />
           </div>
         )}
 
@@ -222,7 +223,11 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
                   (result.kind === 'judged' ? (
                     <TileOutput output={outputOf(result)} render={step.render} />
                   ) : (
-                    <ErrorPanel result={result} onJumpToLine={() => {}} />
+                    <ErrorPanel
+                      result={result}
+                      errors={content.course.errors}
+                      onJumpToLine={() => {}}
+                    />
                   ))}
               </div>
             )}
