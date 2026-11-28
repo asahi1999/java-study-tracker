@@ -9,7 +9,12 @@ order: 10
 concepts: [extends, super, override, polymorphism]
 minutes: 3
 source: class
-reviewed: false
+allowExtra:
+  - api: Monster
+    reason: 説明のコードの Monster は、下の例（Example.java）で宣言している
+  - api: Pos
+    reason: 説明のコードの Pos は、下の例（Example.java）で宣言している
+reviewed: true
 ---
 
 ## 説明
@@ -27,7 +32,7 @@ class Ghost extends Monster {
 ```
 
 - `extends Monster` … `Monster` のフィールドとメソッドを、そのまま受けつぐ。`Monster` を**親**、`Ghost` を**子**と呼ぶ
-- `super(...)` … 親のコンストラクタを呼ぶ。子のコンストラクタの `{ }` の中の、いちばん最初に書く。値は、親のコンストラクタの引数の順に渡す
+- `super(...)` … 親のコンストラクタを呼ぶ。ふつうは、子のコンストラクタの `{ }` の中の、いちばん最初に書く。値は、親のコンストラクタの引数の順に渡す
 - 子のクラスに書かなかったメソッドは、親のものが動く。下の `Slime` は `next` を書いていないので、`Monster` の `next`（その場にいる）が動く
 
 **上書き（@Override）**

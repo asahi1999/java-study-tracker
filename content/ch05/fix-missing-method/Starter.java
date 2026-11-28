@@ -37,6 +37,7 @@ class Ghost extends Monster {
 }
 
 public class Main {
+    //@fold 2ターン動かして、位置を出す（読むだけ）
     static String at(Pos p) {
         return "(" + p.x() + ", " + p.y() + ")";
     }
@@ -53,4 +54,5 @@ public class Main {
             System.out.println(m.name + " " + at(m.pos));
         }
     }
+    //@end
 }

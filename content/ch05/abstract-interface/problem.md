@@ -9,7 +9,10 @@ order: 60
 concepts: [abstract, interface]
 minutes: 3
 source: class
-reviewed: false
+allowExtra:
+  - api: Pos
+    reason: 説明のコードの Pos は、下の例（Example.java）で宣言している
+reviewed: true
 ---
 
 ## 説明
@@ -30,6 +33,7 @@ abstract class Monster {
 - 子のクラスは、このメソッドを必ず上書きする。書かないとコンパイルエラーになる
 - `abstract` なメソッドを持つクラスには、`abstract class` と書く。`new Monster(...)` では作れない。作れるのは子のクラスだけ
 - フィールドやコンストラクタは、今までどおり書ける
+- `private` のフィールドは、子のクラスからも使えない。子のクラスから使いたいときは `protected` を付ける
 
 **interface**
 
@@ -64,6 +68,4 @@ class Hero implements OnMap {
 - `extends` で受けつげる親は1つだけ。`implements` は `,` で区切っていくつでも書ける
 - `OnMap[]` のように、interface も型として使える。勇者と宝箱のように、親子でないクラスを1つの配列に並べられる
 
-`private` のフィールドは、子のクラスからも使えない。子には見せたいときは `protected` を付ける。
-
-下のコードは、`abstract` な `Monster` を受けつぐ2体を動かす。`main` に `new Monster("石像", new Pos(6, 2));` を書いて、出るエラーを見てみる。
+下のコードは、`abstract` な `Monster` を受けつぐスライムとコウモリを動かす。`main` に `new Monster("石像", 'M', new Pos(6, 2));` を書いて、出るエラーを見てみる。

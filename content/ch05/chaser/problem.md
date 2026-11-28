@@ -14,7 +14,7 @@ judge:
   mode: output
   cases:
     - name: 2体のチェイサー
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

@@ -15,7 +15,7 @@ judge:
   mode: output
   cases:
     - name: 5つの行動
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

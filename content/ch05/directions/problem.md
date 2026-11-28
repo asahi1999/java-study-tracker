@@ -9,7 +9,10 @@ order: 90
 concepts: [enum, enum-values]
 minutes: 3
 source: class
-reviewed: false
+allowExtra:
+  - api: Dir
+    reason: 説明のコードの Dir は、1つ目のコードと下の例（Example.java）で宣言している
+reviewed: true
 ---
 
 ## 説明
@@ -32,7 +35,7 @@ enum Dir {
 
 **switch と enum**
 
-`switch` の `case` には、`Dir.` を付けずに `UP` とだけ書く。4つの値を全部書けば、`default` は要らない。1つでも足りないと、`switch` の式はコンパイルエラーになる。
+`switch` の `case` には、`Dir.` を付けずに `UP` とだけ書く。4つの値を全部書けば、`default` は要らない。1つでも足りないと、`switch` 式はコンパイルエラーになる。
 
 **record のメソッド**
 

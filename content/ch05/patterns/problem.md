@@ -9,7 +9,10 @@ order: 130
 concepts: [instanceof-pattern, sealed, record-pattern]
 minutes: 3
 source: class
-reviewed: false
+allowExtra:
+  - api: Chaser
+    reason: 説明のコードの Chaser は、前の問題で作ったチェイサーのクラス
+reviewed: true
 ---
 
 ## 説明

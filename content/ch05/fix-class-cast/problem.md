@@ -18,7 +18,7 @@ expectError:
   kind: exception
   dex: class-cast
   type: java.lang.ClassCastException
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

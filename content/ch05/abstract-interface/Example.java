@@ -3,10 +3,12 @@ record Pos(int x, int y) {
 
 abstract class Monster {
     String name;
+    char mark;
     Pos pos;
 
-    Monster(String name, Pos pos) {
+    Monster(String name, char mark, Pos pos) {
         this.name = name;
+        this.mark = mark;
         this.pos = pos;
     }
 
@@ -15,7 +17,7 @@ abstract class Monster {
 
 class Slime extends Monster {
     Slime(Pos pos) {
-        super("スライム", pos);
+        super("スライム", 'S', pos);
     }
 
     @Override
@@ -24,21 +26,21 @@ class Slime extends Monster {
     }
 }
 
-class Ghost extends Monster {
-    Ghost(Pos pos) {
-        super("ゴースト", pos);
+class Bat extends Monster {
+    Bat(Pos pos) {
+        super("コウモリ", 'B', pos);
     }
 
     @Override
     Pos next(Pos hero) {
-        return new Pos(pos.x(), pos.y() - 1);
+        return new Pos(pos.x() + 1, pos.y());
     }
 }
 
 public class Main {
     public static void main(String[] args) {
         Pos hero = new Pos(1, 1);
-        Monster[] monsters = { new Slime(new Pos(5, 3)), new Ghost(new Pos(3, 3)) };
+        Monster[] monsters = { new Slime(new Pos(5, 3)), new Bat(new Pos(2, 1)) };
         for (Monster m : monsters) {
             m.pos = m.next(hero);
             System.out.println(m.name + " (" + m.pos.x() + ", " + m.pos.y() + ")");

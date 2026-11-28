@@ -256,7 +256,7 @@
 - id: integer-compare
   name: Integer.compare
   chapter: 5
-  oneLine: 2つの数をくらべて、-1・0・1 を返す
+  oneLine: 2つの数を比べて、-1・0・1 を返す
 - id: abstract
   name: abstract
   chapter: 5

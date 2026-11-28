@@ -17,7 +17,7 @@ judge:
   mode: output
   cases:
     - name: 3ターン後のマップ
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

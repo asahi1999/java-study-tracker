@@ -15,7 +15,7 @@ judge:
   mode: output
   cases:
     - name: 2ターン
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

@@ -14,7 +14,7 @@ choices:
   - "スライム x=2\nコウモリ x=4\n石像 x=6\n"
   - "スライム x=2\nコウモリ x=2\n石像 x=6\n"
   - "スライム x=4\nコウモリ x=4\n石像 x=8\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

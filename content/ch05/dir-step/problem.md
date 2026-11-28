@@ -14,7 +14,7 @@ judge:
   mode: output
   cases:
     - name: 6歩
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

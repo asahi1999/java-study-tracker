@@ -16,7 +16,7 @@ choices:
   - "3\nLEFT\nUP\n"
   - "2\nLEFT\nLEFT\n"
   - "2\nDir.LEFT\nDir.UP\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

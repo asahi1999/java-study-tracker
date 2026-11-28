@@ -74,6 +74,23 @@ step ch04.same-hero 1 366f7db775fe
 step ch04.same-pos 1 8f92e8ece2de
 step ch04.static-count 1 c3afbd90dd8d
 step ch04.to-string 1 69402edee829
+step ch05.abstract-interface 1 b8da32cd6cae
+step ch05.action-log 1 77b67bd4755f
+step ch05.bat-move 1 4525d3a4688d
+step ch05.chaser 1 9e267797cb2b
+step ch05.chaser-steps 1 d85a00824a41
+step ch05.dir-step 1 abc2b0636da1
+step ch05.directions 1 b681ddbce30f
+step ch05.extends 1 0ddca00d6d02
+step ch05.fix-class-cast 1 5759e7d9096f
+step ch05.fix-missing-method 1 8008530f0714
+step ch05.monster-map 1 d9d6209e706e
+step ch05.on-map 1 199b0ddf7994
+step ch05.patrol 1 256b3b0397f3
+step ch05.patterns 1 1789237c1e02
+step ch05.turn-right 1 59b16a620f3c
+step ch05.who-moves 1 56484f64d879
+concept abstract
 concept arithmetic
 concept array
 concept array-2d
@@ -89,13 +106,19 @@ concept concat
 concept constructor
 concept continue
 concept else-if
+concept enum
+concept enum-values
+concept extends
 concept field
 concept for
 concept for-each
 concept formatted
 concept if
 concept instance-method
+concept instanceof-pattern
 concept int-division
+concept integer-compare
+concept interface
 concept length
 concept logic
 concept main
@@ -108,19 +131,24 @@ concept new-object
 concept null-value
 concept object-equals
 concept overload
+concept override
+concept polymorphism
 concept print
 concept printf
 concept println
 concept private
 concept record
+concept record-pattern
 concept repeat
 concept return
+concept sealed
 concept semicolon
 concept split
 concept static
 concept string
 concept string-builder
 concept string-equals
+concept super
 concept switch
 concept ternary
 concept this
@@ -134,6 +162,7 @@ error already-defined
 error arithmetic
 error array-index
 error cannot-find-symbol
+error class-cast
 error else-without-if
 error incompatible-types
 error infinite-loop
@@ -144,6 +173,7 @@ error paren-expected
 error reached-eof
 error semicolon-expected
 error unclosed-string
+error unimplemented-abstract
 error uninitialized
 gift floor-moss
 gift wall-brick

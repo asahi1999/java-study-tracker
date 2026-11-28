@@ -15,7 +15,7 @@ choices:
   - "(3, 2)\n(2, 1)\n(2, 1)\n"
   - "(4, 2)\n(4, 1)\n(3, 1)\n"
   - "(5, 3)\n(6, 3)\n(7, 3)\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
