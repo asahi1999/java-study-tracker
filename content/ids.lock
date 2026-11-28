@@ -42,45 +42,103 @@ step ch02.switch-ternary 1 5fdd51c72311
 step ch02.torch-row 1 e26da6cafe56
 step ch02.walled-room 1 dedb8efef826
 step ch02.which-branch 1 c8660536d487
+step ch03.after-walk 1 ea97d4a8fd4e
+step ch03.arrays 1 ecacca68da09
+step ch03.can-move 1 f170944f4fe4
+step ch03.draw-map 1 7dafe5199f5a
+step ch03.fix-missing-return 1 c6bf2247b6ce
+step ch03.fix-out-of-range 1 26c15ada5fdf
+step ch03.goal-check 1 4ab81332c58c
+step ch03.item-slot 1 9c4918ca3133
+step ch03.load-map 1 9bc5b9298711
+step ch03.map-cell 1 06c22013e025
+step ch03.map-edge 1 b13e0228c101
+step ch03.map-grid 1 7f78bd1dfba6
+step ch03.methods 1 54861d97089c
+step ch03.return-value 1 270ef08cf5db
+step ch03.string-builder 1 76d92bf4ef41
+step ch03.walked-path 1 a2e4f3e06740
+step ch04.attack-method 1 57becbfe1fa2
+step ch04.battle-log 1 fcae768a1eb1
+step ch04.classes 1 de4b71097ebb
+step ch04.constructor 1 68ac8c394344
+step ch04.constructor-body 1 a2f1bf63c6d3
+step ch04.fix-constructor-args 1 8addca56d711
+step ch04.fix-null 1 0a14134803b0
+step ch04.heal-cap 1 e3c9529354a9
+step ch04.monster-class 1 8684a05052d2
+step ch04.positions 1 7497ee3b51b2
+step ch04.private-tostring 1 975ffb897f60
+step ch04.record-equals 1 a6fe47f62e1a
+step ch04.same-hero 1 366f7db775fe
+step ch04.same-pos 1 8f92e8ece2de
+step ch04.static-count 1 c3afbd90dd8d
+step ch04.to-string 1 69402edee829
 concept arithmetic
+concept array
+concept array-2d
+concept arrays-util
 concept break
 concept cast
+concept class
 concept comment
 concept compare
 concept compile-error
 concept compound-assign
 concept concat
+concept constructor
 concept continue
 concept else-if
+concept field
 concept for
+concept for-each
 concept formatted
 concept if
+concept instance-method
 concept int-division
 concept length
 concept logic
 concept main
+concept main-method
 concept math-max-min
+concept method
 concept modulo
 concept nested-loop
+concept new-object
+concept null-value
+concept object-equals
+concept overload
 concept print
 concept printf
 concept println
+concept private
+concept record
 concept repeat
+concept return
 concept semicolon
+concept split
+concept static
 concept string
+concept string-builder
 concept string-equals
 concept switch
 concept ternary
+concept this
+concept to-char-array
+concept to-string
 concept to-upper-case
 concept types
 concept variable
 concept while
 error already-defined
 error arithmetic
+error array-index
 error cannot-find-symbol
 error else-without-if
 error incompatible-types
 error infinite-loop
+error missing-return
+error null-pointer
 error number-format
 error paren-expected
 error reached-eof
