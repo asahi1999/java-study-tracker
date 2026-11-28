@@ -17,7 +17,7 @@ judge:
   mode: output
   cases:
     - name: 2体のいるマップ
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

@@ -17,7 +17,7 @@ judge:
 expectError:
   kind: compile
   dex: incompatible-types
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

@@ -9,7 +9,7 @@ order: 130
 concepts: [record, object-equals, null-value]
 minutes: 3
 source: class
-reviewed: false
+reviewed: true
 ---
 
 ## 説明

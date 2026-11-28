@@ -14,12 +14,12 @@ choices:
   - "20\n15\n"
   - "30\n25\n"
   - "15\n15\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
 
-勇者 `yu` を、`leader` と `copy` に渡した。このコードを実行すると、何が出るか。選ぶ。
+`leader` には勇者 `yu` を入れた。`copy` には `yu` の名前と HP を写した。このコードを実行すると、何が出るか。選ぶ。
 
 ## ヒント1
 

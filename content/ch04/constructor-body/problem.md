@@ -15,7 +15,7 @@ judge:
   mode: output
   cases:
     - name: 3体の魔物
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
@@ -32,7 +32,7 @@ reviewed: false
 
 ## ヒント1
 
-今のまま動かすと、3行とも `null HP 0 攻撃 0`。フィールドに何も入っていない。
+今のまま動かすと、出力は3行とも `null HP 0 攻撃 0`。フィールドに何も入っていない。
 
 ## ヒント2
 

@@ -9,7 +9,7 @@ order: 10
 concepts: [main-method, class, field, new-object]
 minutes: 3
 source: class
-reviewed: false
+reviewed: true
 ---
 
 ## 説明
@@ -29,7 +29,7 @@ class Hero {
 - `yu.hp` … `yu` の勇者の `hp`。`.` でフィールドを読み書きする
 - 値を入れる前のフィールドは `0`。`String` なら `null`（何も無い、という印）
 
-`Hero leader = yu;` と書いても、勇者は増えない。同じ勇者を2つの名前で指すだけ。第3章の配列と同じ。
+`Hero leader = yu;` と書いても、勇者は増えない。同じ勇者を2つの名前で指すだけ。第3章で、メソッドに渡した配列の中身を書きかえると、呼んだ側の配列も変わったのと同じ。
 
 **ここから書き出しが変わる。** 現場の Java は、`void main()` ではなく、この形で書く。
 

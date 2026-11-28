@@ -18,12 +18,12 @@ expectError:
   kind: exception
   dex: null-pointer
   type: java.lang.NullPointerException
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
 
-3つの部屋に、どの魔物がいるかを出す。部屋1には、まだだれもいない。1行目は出るのに、そのあと例外で止まる。
+3つの部屋に、どの魔物がいるかを出す。部屋1には、まだだれもいない。部屋0 の行は出るのに、そのあと例外で止まる。
 
 だれもいない部屋は `部屋1: だれもいない` と出るように直す。できあがりはこうなる。
 

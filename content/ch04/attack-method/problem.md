@@ -14,7 +14,7 @@ judge:
   mode: output
   cases:
     - name: 2回の攻撃
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
@@ -43,7 +43,7 @@ reviewed: false
 
 ## ヒント3
 
-減らすのは相手の HP。ダメージの数は、攻撃した側の `power`。
+減らすのは相手の HP。`target.hp` から自分の `power` を引いて、`target.hp` に入れ直す。出す行は、自分の `name`・`target.name`・`power` を `+` でつなぐ。
 
 ## 解説
 

@@ -14,12 +14,12 @@ judge:
   mode: output
   cases:
     - name: 3体の名札
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
 
-魔物の配列を、`System.out.println(m)` で1体ずつ出す。今は `toString()` が空の文字列を返すので、何も出ない。
+魔物の配列を、`System.out.println(m)` で1体ずつ出す。今は `toString()` が空の文字列を返すので、空の行しか出ない。
 
 `return "";` を書きかえて、魔物を `スライム（HP 12・攻撃 3）` の形で返す。`（` `・` `）` は全角。できあがりはこうなる。
 

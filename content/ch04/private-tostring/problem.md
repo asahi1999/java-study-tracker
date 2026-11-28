@@ -9,7 +9,7 @@ order: 90
 concepts: [private, to-string, static]
 minutes: 3
 source: class
-reviewed: false
+reviewed: true
 ---
 
 ## 説明

@@ -15,7 +15,7 @@ judge:
   mode: output
   cases:
     - name: 2体の魔物
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
@@ -31,7 +31,7 @@ reviewed: false
 
 ## ヒント1
 
-今のまま動かすと、2行目は `null HP 0 攻撃 0`。コウモリはできているが、フィールドにまだ何も入っていない。
+今のまま動かすと、出力の2行目は `null HP 0 攻撃 0`。コウモリはできているが、フィールドにまだ何も入っていない。
 
 ## ヒント2
 
@@ -39,7 +39,7 @@ reviewed: false
 
 ## ヒント3
 
-`new Monster()` はもう書いてある。もう一度 `Monster bat` と書くと、同じ名前の変数を2回作ることになる。
+3行とも `bat.` で始める。`new Monster()` はもう書いてあるので、`Monster bat` はもう書かない。書くと、同じ名前の変数を2回作ることになる。
 
 ## 解説
 

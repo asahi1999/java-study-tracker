@@ -15,7 +15,7 @@ judge:
   mode: output
   cases:
     - name: 2回の回復
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

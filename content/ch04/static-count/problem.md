@@ -15,7 +15,7 @@ choices:
   - "スライム 1\n全部で 3\n"
   - "スライム 1\n全部で 1\n"
   - "スライム 3\n全部で 3\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
