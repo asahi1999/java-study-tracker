@@ -142,3 +142,38 @@
   causes: [ループの条件がずっと true のまま, ループの中で変数を変え忘れた]
   fix: ループの条件と、ループの中で変わる変数を見る
   chapter: 2
+- id: array-index
+  no: 13
+  name: 配列のはみ出し
+  kind: runtime
+  match:
+    exception: [java.lang.ArrayIndexOutOfBoundsException]
+  summary: 配列の番号が、0 から length - 1 の外だった
+  causes: [ループの条件が <= になっている, 番号を 1 から数えた, '[y][x] の x と y を逆にした']
+  fix: 番号は 0 から length - 1 まで。ループの条件と、[ ] の中の値を見る
+  chapter: 3
+  fixture: true
+- id: missing-return
+  no: 14
+  name: return 忘れ
+  kind: compile
+  match:
+    javacEn: ['^missing return statement']
+    javacJa: ['^return文が指定されていません']
+  summary: 値を返すメソッドに、return が無いまま終わる道がある
+  causes: [if の中でしか return していない, メソッドの最後の return を書き忘れた]
+  fix: if に入らなかったときに返す値を、メソッドの最後の } の前で return する
+  chapter: 3
+  fixture: true
+- id: null-pointer
+  no: 15
+  name: null のまま
+  kind: runtime
+  match:
+    exception: [java.lang.NullPointerException]
+  summary: 何も指していない null の変数で、. を使った
+  causes:
+    [new で作るのを忘れた, 配列の中の、まだ入れていない場所を使った, フィールドに値を入れ忘れた]
+  fix: . の左の変数が null でないかを見る。使う前に == null で調べる
+  chapter: 4
+  fixture: true

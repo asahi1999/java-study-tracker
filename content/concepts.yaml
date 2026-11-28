@@ -140,3 +140,98 @@
   name: continue
   chapter: 2
   oneLine: その回の残りを飛ばして、次の回へ進む
+# 第3章
+- id: array
+  name: 配列
+  chapter: 3
+  oneLine: 同じ型の値を1列に並べる。番号は 0 から
+- id: for-each
+  name: 拡張 for
+  chapter: 3
+  oneLine: 配列の中身を、前から1つずつ取り出す
+- id: arrays-util
+  name: Arrays.toString・fill
+  chapter: 3
+  oneLine: 配列を [5, 0, 7] の形で出す・全部を同じ値にする
+- id: array-2d
+  name: char[][]
+  chapter: 3
+  oneLine: 2次元の配列。迷路の地図。map[y][x] で読む
+- id: to-char-array
+  name: toCharArray・charAt
+  chapter: 3
+  oneLine: 文字列を char の配列にする・1文字だけ取り出す
+- id: method
+  name: メソッド
+  chapter: 3
+  oneLine: 処理に名前を付けて、何度でも呼べるようにする
+- id: return
+  name: return
+  chapter: 3
+  oneLine: 値を呼んだところへ返して、メソッドを終わる
+- id: overload
+  name: オーバーロード
+  chapter: 3
+  oneLine: 引数の数や型が違えば、同じ名前のメソッドを並べられる
+- id: string-builder
+  name: StringBuilder
+  chapter: 3
+  oneLine: 文字を少しずつためて、最後に文字列にする
+- id: split
+  name: split
+  chapter: 3
+  oneLine: 区切りの文字で分けて、文字列の配列にする
+
+# 第4章
+- id: main-method
+  name: public static void main
+  chapter: 4
+  oneLine: 現場の Java の始まりの形。public class Main の中に書く
+- id: class
+  name: クラス
+  chapter: 4
+  oneLine: オブジェクトの設計図。フィールドとメソッドをまとめる
+- id: field
+  name: フィールド
+  chapter: 4
+  oneLine: オブジェクトが1つずつ持つ変数
+- id: new-object
+  name: new
+  chapter: 4
+  oneLine: 設計図からオブジェクトを1つ作る
+- id: constructor
+  name: コンストラクタ
+  chapter: 4
+  oneLine: new のときに動き、フィールドに最初の値を入れる
+- id: this
+  name: this
+  chapter: 4
+  oneLine: そのオブジェクト自身。フィールドと引数の名前を区別する
+- id: instance-method
+  name: インスタンスメソッド
+  chapter: 4
+  oneLine: オブジェクトごとに動き、そのフィールドを使うメソッド
+- id: private
+  name: private とゲッター
+  chapter: 4
+  oneLine: 外から触らせず、読むためのメソッドを用意する
+- id: to-string
+  name: toString
+  chapter: 4
+  oneLine: println で出すときの文字列を自分で決める
+- id: static
+  name: static
+  chapter: 4
+  oneLine: オブジェクトではなく、クラスに1つだけ持つ
+- id: record
+  name: record
+  chapter: 4
+  oneLine: 値をまとめるだけのクラスを短く書く
+- id: object-equals
+  name: == と equals
+  chapter: 4
+  oneLine: == は同じオブジェクトか、equals は中身が同じか
+- id: null-value
+  name: 'null'
+  chapter: 4
+  oneLine: どのオブジェクトも指していない値
