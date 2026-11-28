@@ -35,6 +35,15 @@ describe('buildRunJob', () => {
     );
   });
 
+  it('mode: tests はケースが無くても段階1を置き、テスト関数を動かす', () => {
+    const tests = buildRunJob(
+      { ...step, judge: { mode: 'tests', cases: [] }, tests: 'final class JqProblemTests {}' },
+      'x',
+    );
+    expect(tests.stages).toEqual([{ n: 1, cases: [] }]);
+    expect(tests.testsJava).toContain('JqProblemTests');
+  });
+
   it('そのまま実行はケースも配るファイルも持たない', () => {
     expect(buildPlainRunJob(step, 'x')).toMatchObject({
       stages: [],

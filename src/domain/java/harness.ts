@@ -18,6 +18,8 @@ export type CasesSpec = {
   stdin: string; // 「そのまま実行」の入力
   learnerFileNames: string[]; // スタックトレースで「学習者のファイル」とみなす名前（配るファイルも含める）
   stages: JqStage[];
+  /** テスト関数（Tests.java の JqProblemTests）があるか（judge.mode: tests・both） */
+  hasTests?: boolean;
 };
 
 export function generateJqCases(spec: CasesSpec): string {
@@ -50,9 +52,11 @@ export function generateJqCases(spec: CasesSpec): string {
     `    static final String[] CASE_STDIN = ${list(inputs)};`,
     `    static final String[] CASE_EXPECTED = ${list(expected)};`,
     '',
-    '    // テスト関数（judge.mode: tests・both）はフェーズ2。{通った数, 全部の数}',
+    '    // テスト関数（judge.mode: tests・both）。{通った数, 全部の数}',
     '    static int[] tests(int stage) {',
-    '        return new int[] {0, 0};',
+    spec.hasTests
+      ? '        return JqTests.runStage(new JqProblemTests(), stage);'
+      : '        return new int[] {0, 0};',
     '    }',
     '}',
     '',

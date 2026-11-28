@@ -33,4 +33,18 @@ final class JqText {
         }
         return line.substring(0, end);
     }
+
+    /** テスト関数の期待と実際の値の表示（設計書 5-2）。文字列は "..."、文字は '.'、配列は中身、null は null */
+    static String show(Object v) {
+        if (v == null) return "null";
+        if (v instanceof String) return "\"" + v + "\"";
+        if (v instanceof Character) return "'" + v + "'";
+        if (v instanceof int[]) return java.util.Arrays.toString((int[]) v);
+        if (v instanceof long[]) return java.util.Arrays.toString((long[]) v);
+        if (v instanceof double[]) return java.util.Arrays.toString((double[]) v);
+        if (v instanceof boolean[]) return java.util.Arrays.toString((boolean[]) v);
+        if (v instanceof char[]) return java.util.Arrays.toString((char[]) v);
+        if (v instanceof Object[]) return java.util.Arrays.deepToString((Object[]) v);
+        return String.valueOf(v);
+    }
 }

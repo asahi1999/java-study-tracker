@@ -25,6 +25,7 @@ export function assembleJob(job: RunJob, harness: HarnessSources): AssembledJob 
       stdin: job.stdin,
       learnerFileNames: [...job.learnerFiles, ...job.givenFiles].map((f) => f.path),
       stages: job.stages,
+      hasTests: job.testsJava !== null,
     },
   });
   const origins: FileOrigins = {};

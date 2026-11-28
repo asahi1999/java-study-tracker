@@ -58,6 +58,7 @@ describe('松明（05-visual-design.md 7-6）', () => {
       '2 本の松明が全部ともった',
     );
     expect(torchSummary(items, true)).toBe('コンパイルが通ると松明に火が入ります');
+    expect(torchSummary([], false)).toBe('実行すると、テストの数だけ松明が並びます');
   });
 
   it('時間切れは、終わったケースのあとを「まだ」で足す', () => {

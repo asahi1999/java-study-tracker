@@ -28,7 +28,9 @@ describe('content-verify（JDK・teavm-javac）', () => {
       'ch00.sample-local',
       'ch00.sample-predict',
       'ch00.sample-quiz',
+      'ch01.sample-tests',
       'errors.yaml semicolon-expected',
+      'test-vectors normalize.json・json-escape.json',
       'test-vectors scanner.json',
     ]);
     expect(report.ok).toBe(true);

@@ -1,0 +1,53 @@
+{
+  "description": "判定の行の JSON のエスケープ（03-design.md 5-4、JqProtocol.quote）。値を quote したものを JSON.parse すると元に戻ること、出力が ASCII だけであることを、content-verify（JDK・teavm）で確かめる",
+  "strings": [
+    {
+      "name": "引用符",
+      "value": "\"勇者\" said"
+    },
+    {
+      "name": "バックスラッシュ",
+      "value": "C:\\dungeon\\map"
+    },
+    {
+      "name": "改行・タブ・復帰",
+      "value": "a\nb\tc\rd"
+    },
+    {
+      "name": "制御文字",
+      "value": "\u0000\u0001\u001e\u001f\u007f"
+    },
+    {
+      "name": "行区切り U+2028・U+2029",
+      "value": "a\u2028b\u2029c"
+    },
+    {
+      "name": "日本語",
+      "value": "スライムがあらわれた"
+    },
+    {
+      "name": "絵文字（サロゲートペア）",
+      "value": "松明\ud83d\udd25\ud83d\ude00"
+    },
+    {
+      "name": "上位サロゲートだけ",
+      "value": "x\ud800y"
+    },
+    {
+      "name": "下位サロゲートだけ",
+      "value": "x\udc00y"
+    },
+    {
+      "name": "HTML の閉じタグ",
+      "value": "</script>"
+    },
+    {
+      "name": "判定の行の印",
+      "value": "\u001e@@jq {\"t\":\"done\"}"
+    },
+    {
+      "name": "空",
+      "value": ""
+    }
+  ]
+}

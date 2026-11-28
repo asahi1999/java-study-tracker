@@ -34,6 +34,13 @@ describe('generateJqCases', () => {
     expect(java).toContain('static final int STAGES = 0;');
     expect(java).toContain('static final String[] CASE_NAME = {};');
   });
+
+  it('テスト関数があれば JqProblemTests を段階ごとに動かす（mode: tests・both）', () => {
+    expect(generateJqCases(spec)).toContain('return new int[] {0, 0};');
+    expect(generateJqCases({ ...spec, hasTests: true })).toContain(
+      'return JqTests.runStage(new JqProblemTests(), stage);',
+    );
+  });
 });
 
 describe('generateJqEntry', () => {

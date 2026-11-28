@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { generateJqCases } from '../../src/domain/java/harness.ts';
 import { toJavaStringLiteral } from '../../src/domain/java/javaString.ts';
 import type { SourceFile } from '../../src/domain/java/types.ts';
 import { loadHarness } from './harness-files.ts';
@@ -167,6 +168,117 @@ export async function verifyScannerVectors(engines: Engine[]): Promise<VectorRep
           teavm,
         ),
       );
+    return { id, ok: problems.length === 0, problems };
+  } catch (e) {
+    return { id, ok: false, problems: [(e as Error).message] };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 出力の正規化と JSON のエスケープ（normalize.json・json-escape.json。設計書 5-3・5-4、コードレビュー 1a M-3）
+
+export type NormalizeVector = { name: string; input: string; output: string };
+export type EscapeVector = { name: string; value: string };
+
+/**
+ * Java の文字列リテラル。サロゲート（片方だけのものを含む）は \uXXXX で書く
+ * （UTF-8 のファイルに片方だけのサロゲートは書けないため。\u000a などの改行・引用符は toJavaStringLiteral の8進で書く）
+ */
+export function javaLiteralWithSurrogates(s: string): string {
+  let out = '';
+  let plain = '';
+  const flush = () => {
+    if (plain !== '') out += (out === '' ? '' : ' + ') + toJavaStringLiteral(plain);
+    plain = '';
+  };
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdfff) {
+      flush();
+      out += `${out === '' ? '' : ' + '}"\\u${c.toString(16).padStart(4, '0')}"`;
+    } else {
+      plain += s[i];
+    }
+  }
+  flush();
+  return out === '' ? '""' : out;
+}
+
+/** 1行に1つずつ、正規化した文字列と、エスケープした文字列を JSON（JqProtocol.quote）で出す */
+export function textProgram(normalize: NormalizeVector[], escape: EscapeVector[]): string {
+  return [
+    '// content-verify が java/test-vectors/normalize.json・json-escape.json から作る',
+    'final class JqTextVectors {',
+    '    public static void main(String[] args) {',
+    ...normalize.map(
+      (v) =>
+        `        System.out.println(JqProtocol.quote(JqText.normalize(${javaLiteralWithSurrogates(v.input)})));`,
+    ),
+    ...escape.map(
+      (v) => `        System.out.println(JqProtocol.quote(${javaLiteralWithSurrogates(v.value)}));`,
+    ),
+    '        System.exit(0);',
+    '    }',
+    '}',
+    '',
+  ].join('\n');
+}
+
+/** 出力の各行を JSON として読み、期待する文字列と比べる */
+export function checkTextOutput(
+  engine: string,
+  stdout: string,
+  expected: { name: string; value: string }[],
+): string[] {
+  const lines = stdout.split('\n');
+  const problems: string[] = [];
+  expected.forEach((e, i) => {
+    const line = lines[i] ?? '';
+
+    if (!/^[\x20-\x7e]*$/.test(line))
+      problems.push(`${engine}: 「${e.name}」の JSON が ASCII だけでない`);
+    let value: unknown;
+    try {
+      value = JSON.parse(line);
+    } catch {
+      problems.push(`${engine}: 「${e.name}」の JSON が読めない（${line.slice(0, 60)}）`);
+      return;
+    }
+    if (value !== e.value)
+      problems.push(
+        `${engine}: 「${e.name}」が ${JSON.stringify(e.value)} にならない（${JSON.stringify(value)}）`,
+      );
+  });
+  return problems;
+}
+
+export async function verifyTextVectors(engines: Engine[]): Promise<VectorReport> {
+  const id = 'test-vectors normalize.json・json-escape.json';
+  try {
+    const normalize = loadVectors<{ cases: NormalizeVector[] }>('normalize.json').cases;
+    const escape = loadVectors<{ strings: EscapeVector[] }>('json-escape.json').strings;
+    const expected = [
+      ...normalize.map((v) => ({ name: `正規化: ${v.name}`, value: v.output })),
+      ...escape.map((v) => ({ name: `エスケープ: ${v.name}`, value: v.value })),
+    ];
+    const cases = generateJqCases({
+      step: 'test-vectors',
+      rev: 1,
+      source: 'compact',
+      stdin: '',
+      learnerFileNames: [],
+      stages: [],
+    });
+    const problems: string[] = [];
+    for (const engine of engines) {
+      const files = [
+        { path: 'JqTextVectors.java', content: textProgram(normalize, escape) },
+        { path: 'JqCases.java', content: cases },
+        ...harnessFiles(engine, ['JqProtocol.java', 'JqText.java', 'JqCapture.java']),
+      ];
+      const out = await runProgram(engine, files, 'JqTextVectors');
+      problems.push(...checkTextOutput(engine === 'jdk' ? 'JDK' : 'teavm', out, expected));
+    }
     return { id, ok: problems.length === 0, problems };
   } catch (e) {
     return { id, ok: false, problems: [(e as Error).message] };

@@ -7,6 +7,7 @@ import { assembleJob } from '../../src/runtime/java/core/assemble.ts';
 import { buildRunResult, mapDiagnostics } from '../../src/runtime/java/core/result.ts';
 import type { RunJob, RunResult } from '../../src/runtime/java/JavaRunner.ts';
 import { loadHarness } from './harness-files.ts';
+import { runProgram } from './harness-vectors.ts';
 import { compileWithJdk, runWithJdk } from './jdk.ts';
 import { compileWithTeavm, runWasmInWorker } from './teavm-node.ts';
 import { runOnEngine } from './verify.ts';
@@ -156,7 +157,7 @@ describe('teavm-javac（Node）', () => {
 });
 
 describe('JDK', () => {
-  it('cases.json の文字列は、Java の文字列リテラルとして読むと元に戻る', async () => {
+  it('cases.json の文字列は、Java の文字列リテラルとして読むと元に戻る（JDK と teavm）', async () => {
     const strings = casesVectors.strings;
     const lines = strings.map((s, i) => `        out.add(${s.javaLiteral}); // ${i}`);
     const java = [
@@ -172,20 +173,20 @@ describe('JDK', () => {
       '            sb.append("\\n");',
       '        }',
       '        System.out.print(sb);',
+      '        System.exit(0);',
       '    }',
       '}',
     ].join('\n');
-    const compiled = await compileWithJdk([{ path: 'Literals.java', content: java }]);
-    if (!compiled.ok) throw new Error(compiled.output);
-    try {
-      const raw = await runWithJdk(compiled.dir, 10_000, 'Literals');
-      const got = raw.stdout.split('\n').slice(0, strings.length);
-      const want = strings.map((s) =>
-        Array.from({ length: s.value.length }, (_, k) => s.value.charCodeAt(k)).join(','),
+    const want = strings.map((s) =>
+      Array.from({ length: s.value.length }, (_, k) => s.value.charCodeAt(k)).join(','),
+    );
+    for (const engine of ['jdk', 'teavm'] as const) {
+      const stdout = await runProgram(
+        engine,
+        [{ path: 'Literals.java', content: java }],
+        'Literals',
       );
-      expect(got).toEqual(want);
-    } finally {
-      await compiled.cleanup();
+      expect(stdout.split('\n').slice(0, strings.length), engine).toEqual(want);
     }
   });
 
