@@ -1,0 +1,607 @@
+{
+  "app": "java-study-tracker",
+  "schemaVersion": 1,
+  "exportedAt": "2026-11-20T09:00:00.000Z",
+  "data": {
+    "months": [
+      {
+        "id": "month-1",
+        "order": 1,
+        "title": "1ヶ月目",
+        "milestone": "基本文法とHTML/CSSを使って、小さなアプリを最後まで作れる"
+      },
+      {
+        "id": "month-2",
+        "order": 2,
+        "title": "2ヶ月目",
+        "milestone": "オブジェクト指向で設計し、データをDBに保存できる"
+      },
+      {
+        "id": "month-3",
+        "order": 3,
+        "title": "3ヶ月目",
+        "milestone": "Spring BootでWebアプリを作り、GitHubに公開できる"
+      }
+    ],
+    "steps": [
+      {
+        "id": "step-1",
+        "order": 1,
+        "title": "Javaの基礎",
+        "description": "基本構文、データ型、制御構文（if・for・while）",
+        "advice": "基本の書き方を確実に身につける"
+      },
+      {
+        "id": "step-2",
+        "order": 2,
+        "title": "HTML・CSS",
+        "description": "Webページの構造とレイアウト",
+        "advice": "時間をかけすぎず短期間で集中して学ぶ"
+      },
+      {
+        "id": "step-3",
+        "order": 3,
+        "title": "簡単なアプリ作成",
+        "description": "基礎を使った小さなアプリ開発",
+        "advice": "作りながら開発の流れをつかむ"
+      },
+      {
+        "id": "step-4",
+        "order": 4,
+        "title": "オブジェクト指向",
+        "description": "クラス、インスタンス、インターフェース、ポリモーフィズム、カプセル化",
+        "advice": "Javaの設計の考え方として理解する"
+      },
+      {
+        "id": "step-5",
+        "order": 5,
+        "title": "データベース（SQL）",
+        "description": "データの登録・更新・削除・検索",
+        "advice": "短期間で集中して基本操作を覚える"
+      },
+      {
+        "id": "step-6",
+        "order": 6,
+        "title": "ライブラリ・フレームワーク",
+        "description": "Spring Bootの基本",
+        "advice": "Java開発の主流なので基本操作を習得する"
+      },
+      {
+        "id": "step-7",
+        "order": 7,
+        "title": "Git・コマンド",
+        "description": "バージョン管理と基本コマンド",
+        "advice": "1週目から使い、11週目で応用を学ぶ"
+      },
+      {
+        "id": "step-8",
+        "order": 8,
+        "title": "Webアプリの実開発",
+        "description": "学んだことを組み合わせたWebアプリ開発",
+        "advice": "試行錯誤しながら完成まで作り切る"
+      }
+    ],
+    "weeks": [
+      {
+        "id": "week-01",
+        "order": 1,
+        "monthId": "month-1",
+        "stepId": "step-1",
+        "weekStart": 1,
+        "weekEnd": 1,
+        "title": "数当てゲーム",
+        "plannedHours": 9,
+        "status": "done",
+        "repoUrl": "https://github.com/asahi-example/number-game",
+        "startedAt": "2026-11-02",
+        "completedAt": "2026-11-08",
+        "memo": "## ふりかえり\n\n- Scanner で数を読むのに **1時間** かかった\n- `nextInt` のあとの改行に注意\n\n```java\nint n = sc.nextInt();\n```\n\n<script>alert(1)</script>メモの中の HTML は表示しない"
+      },
+      {
+        "id": "week-02",
+        "order": 2,
+        "monthId": "month-1",
+        "stepId": "step-1",
+        "weekStart": 2,
+        "weekEnd": 2,
+        "title": "じゃんけんゲーム（勝敗を記録）",
+        "plannedHours": 9,
+        "status": "in_progress",
+        "repoUrl": "",
+        "startedAt": "2026-11-09",
+        "completedAt": null,
+        "memo": "途中まで。配列の for が分かってきた"
+      },
+      {
+        "id": "week-03",
+        "order": 3,
+        "monthId": "month-1",
+        "stepId": "step-2",
+        "weekStart": 3,
+        "weekEnd": 3,
+        "title": "自己紹介ページ",
+        "plannedHours": 9,
+        "status": "not_started",
+        "repoUrl": "",
+        "startedAt": null,
+        "completedAt": null,
+        "memo": ""
+      },
+      {
+        "id": "week-04",
+        "order": 4,
+        "monthId": "month-1",
+        "stepId": "step-3",
+        "weekStart": 4,
+        "weekEnd": 4,
+        "title": "コンソール版ToDoリスト",
+        "plannedHours": 9,
+        "status": "not_started",
+        "repoUrl": "",
+        "startedAt": null,
+        "completedAt": null,
+        "memo": ""
+      },
+      {
+        "id": "week-05-06",
+        "order": 5,
+        "monthId": "month-2",
+        "stepId": "step-4",
+        "weekStart": 5,
+        "weekEnd": 6,
+        "title": "単語帳アプリ（ファイル保存）",
+        "plannedHours": 18,
+        "status": "not_started",
+        "repoUrl": "",
+        "startedAt": null,
+        "completedAt": null,
+        "memo": ""
+      },
+      {
+        "id": "week-07",
+        "order": 6,
+        "monthId": "month-2",
+        "stepId": "step-5",
+        "weekStart": 7,
+        "weekEnd": 7,
+        "title": "SQL練習（単語テーブルの操作）",
+        "plannedHours": 9,
+        "status": "not_started",
+        "repoUrl": "",
+        "startedAt": null,
+        "completedAt": null,
+        "memo": ""
+      },
+      {
+        "id": "week-08",
+        "order": 7,
+        "monthId": "month-2",
+        "stepId": "step-5",
+        "weekStart": 8,
+        "weekEnd": 8,
+        "title": "単語帳の保存先をDBに変更",
+        "plannedHours": 9,
+        "status": "not_started",
+        "repoUrl": "",
+        "startedAt": null,
+        "completedAt": null,
+        "memo": ""
+      },
+      {
+        "id": "week-09-10",
+        "order": 8,
+        "monthId": "month-3",
+        "stepId": "step-6",
+        "weekStart": 9,
+        "weekEnd": 10,
+        "title": "単語帳のWeb版（一覧・追加・編集・削除）",
+        "plannedHours": 18,
+        "status": "not_started",
+        "repoUrl": "",
+        "startedAt": null,
+        "completedAt": null,
+        "memo": ""
+      },
+      {
+        "id": "week-11-git",
+        "order": 9,
+        "monthId": "month-3",
+        "stepId": "step-7",
+        "weekStart": 11,
+        "weekEnd": 11,
+        "title": "ブランチを切って機能追加",
+        "plannedHours": 4.5,
+        "status": "not_started",
+        "repoUrl": "",
+        "startedAt": null,
+        "completedAt": null,
+        "memo": ""
+      },
+      {
+        "id": "week-11-12",
+        "order": 10,
+        "monthId": "month-3",
+        "stepId": "step-8",
+        "weekStart": 11,
+        "weekEnd": 12,
+        "title": "単語帳を完成させて公開",
+        "plannedHours": 13.5,
+        "status": "not_started",
+        "repoUrl": "",
+        "startedAt": null,
+        "completedAt": null,
+        "memo": ""
+      }
+    ],
+    "skills": [
+      {
+        "id": "week-01-skill-1",
+        "weekId": "week-01",
+        "order": 1,
+        "label": "変数",
+        "checked": true,
+        "checkedAt": "2026-11-08"
+      },
+      {
+        "id": "week-01-skill-2",
+        "weekId": "week-01",
+        "order": 2,
+        "label": "データ型",
+        "checked": true,
+        "checkedAt": "2026-11-08"
+      },
+      {
+        "id": "week-01-skill-3",
+        "weekId": "week-01",
+        "order": 3,
+        "label": "if",
+        "checked": true,
+        "checkedAt": "2026-11-08"
+      },
+      {
+        "id": "week-01-skill-4",
+        "weekId": "week-01",
+        "order": 4,
+        "label": "for/while",
+        "checked": true,
+        "checkedAt": "2026-11-08"
+      },
+      {
+        "id": "week-01-skill-5",
+        "weekId": "week-01",
+        "order": 5,
+        "label": "Scanner",
+        "checked": true,
+        "checkedAt": "2026-11-08"
+      },
+      {
+        "id": "week-01-skill-6",
+        "weekId": "week-01",
+        "order": 6,
+        "label": "Random",
+        "checked": true,
+        "checkedAt": "2026-11-08"
+      },
+      {
+        "id": "week-02-skill-1",
+        "weekId": "week-02",
+        "order": 1,
+        "label": "メソッド分割",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-02-skill-2",
+        "weekId": "week-02",
+        "order": 2,
+        "label": "配列",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-02-skill-3",
+        "weekId": "week-02",
+        "order": 3,
+        "label": "enum",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-03-skill-1",
+        "weekId": "week-03",
+        "order": 1,
+        "label": "HTMLの構造",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-03-skill-2",
+        "weekId": "week-03",
+        "order": 2,
+        "label": "CSSのレイアウト",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-03-skill-3",
+        "weekId": "week-03",
+        "order": 3,
+        "label": "フォーム",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-04-skill-1",
+        "weekId": "week-04",
+        "order": 1,
+        "label": "ArrayList",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-04-skill-2",
+        "weekId": "week-04",
+        "order": 2,
+        "label": "機能の分割",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-04-skill-3",
+        "weekId": "week-04",
+        "order": 3,
+        "label": "開発の流れ",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-05-06-skill-1",
+        "weekId": "week-05-06",
+        "order": 1,
+        "label": "クラス",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-05-06-skill-2",
+        "weekId": "week-05-06",
+        "order": 2,
+        "label": "インスタンス",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-05-06-skill-3",
+        "weekId": "week-05-06",
+        "order": 3,
+        "label": "カプセル化",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-05-06-skill-4",
+        "weekId": "week-05-06",
+        "order": 4,
+        "label": "インターフェース",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-05-06-skill-5",
+        "weekId": "week-05-06",
+        "order": 5,
+        "label": "ポリモーフィズム",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-05-06-skill-6",
+        "weekId": "week-05-06",
+        "order": 6,
+        "label": "例外処理",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-05-06-skill-7",
+        "weekId": "week-05-06",
+        "order": 7,
+        "label": "JUnit",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-07-skill-1",
+        "weekId": "week-07",
+        "order": 1,
+        "label": "SELECT",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-07-skill-2",
+        "weekId": "week-07",
+        "order": 2,
+        "label": "INSERT",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-07-skill-3",
+        "weekId": "week-07",
+        "order": 3,
+        "label": "UPDATE",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-07-skill-4",
+        "weekId": "week-07",
+        "order": 4,
+        "label": "DELETE",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-07-skill-5",
+        "weekId": "week-07",
+        "order": 5,
+        "label": "WHERE",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-07-skill-6",
+        "weekId": "week-07",
+        "order": 6,
+        "label": "ORDER BY",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-08-skill-1",
+        "weekId": "week-08",
+        "order": 1,
+        "label": "MySQL/PostgreSQL",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-08-skill-2",
+        "weekId": "week-08",
+        "order": 2,
+        "label": "JDBC",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-09-10-skill-1",
+        "weekId": "week-09-10",
+        "order": 1,
+        "label": "Spring Bootの基本",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-09-10-skill-2",
+        "weekId": "week-09-10",
+        "order": 2,
+        "label": "Thymeleaf",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-09-10-skill-3",
+        "weekId": "week-09-10",
+        "order": 3,
+        "label": "Spring Data JPA",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-09-10-skill-4",
+        "weekId": "week-09-10",
+        "order": 4,
+        "label": "CRUD",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-11-git-skill-1",
+        "weekId": "week-11-git",
+        "order": 1,
+        "label": "git status/diff/add/commit/push",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-11-git-skill-2",
+        "weekId": "week-11-git",
+        "order": 2,
+        "label": "ブランチ",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-11-git-skill-3",
+        "weekId": "week-11-git",
+        "order": 3,
+        "label": "プルリクエスト",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-11-12-skill-1",
+        "weekId": "week-11-12",
+        "order": 1,
+        "label": "テスト機能（ランダム出題）",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-11-12-skill-2",
+        "weekId": "week-11-12",
+        "order": 2,
+        "label": "検索",
+        "checked": false,
+        "checkedAt": null
+      },
+      {
+        "id": "week-11-12-skill-3",
+        "weekId": "week-11-12",
+        "order": 3,
+        "label": "README作成",
+        "checked": false,
+        "checkedAt": null
+      }
+    ],
+    "logs": [
+      {
+        "id": "log-1",
+        "date": "2026-11-02",
+        "minutes": 90,
+        "weekId": "week-01",
+        "content": "環境構築と Hello World",
+        "source": "manual",
+        "createdAt": "2026-11-02T21:00:00.000Z"
+      },
+      {
+        "id": "log-2",
+        "date": "2026-11-05",
+        "minutes": 60,
+        "weekId": "week-01",
+        "content": "数当てゲームの判定を書いた",
+        "source": "timer",
+        "createdAt": "2026-11-05T22:00:00.000Z"
+      },
+      {
+        "id": "log-3",
+        "date": "2026-11-10",
+        "minutes": 45,
+        "weekId": null,
+        "content": "週を消したあとのログ（週なし）",
+        "source": "manual",
+        "createdAt": "2026-11-10T22:00:00.000Z"
+      }
+    ],
+    "badges": [
+      {
+        "id": "first-log",
+        "earnedAt": "2026-11-02T21:00:00.000Z"
+      },
+      {
+        "id": "first-done",
+        "earnedAt": "2026-11-08T20:00:00.000Z"
+      }
+    ],
+    "settings": {
+      "id": "app",
+      "startDate": "2026-11-02",
+      "theme": "dark",
+      "weeklyGoalHours": 9,
+      "dailyGoalMinutes": 60,
+      "breakPeriods": [],
+      "schemaVersion": 1
+    }
+  }
+}
