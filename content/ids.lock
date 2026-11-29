@@ -141,6 +141,7 @@ concept record
 concept record-pattern
 concept repeat
 concept return
+concept scanner
 concept sealed
 concept semicolon
 concept split
