@@ -8,6 +8,7 @@ import Dexie from 'dexie';
 import { afterEach, beforeEach, vi } from 'vitest';
 
 import { V1_DB_NAME, v2db } from '@/db/v2/database';
+import { useSessionStore } from '@/stores/sessionStore';
 import { useToastStore } from '@/stores/toastStore';
 
 import { installMatchMedia, resetMatchMedia } from './matchMedia';
@@ -57,6 +58,7 @@ afterEach(() => {
   vi.useRealTimers();
   resetMatchMedia();
   useToastStore.getState().clear();
+  useSessionStore.setState({ migrationBannerClosed: false });
   document.title = '';
   localStorage.clear();
   // テーマのテストが <html> に付けた状態を次のテストに持ち越さない

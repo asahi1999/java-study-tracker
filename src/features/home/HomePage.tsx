@@ -1,4 +1,4 @@
-// ホーム（フェーズ1は「次の1ステップ」のカードだけ。F-HOME-1・2・4・6）
+// ホーム（「次の1ステップ」のカードと、移行に失敗したときの帯。F-HOME-1・2・4・6、F-DATA-4）
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -11,6 +11,7 @@ import { chooseNextStep, courseSteps, placeOf } from '@/domain/progress/nextStep
 import { schedulePrefetch } from '@/runtime/java/prefetch';
 
 import { JavaStatusChip } from './JavaStatusChip';
+import { MigrationBanner } from './MigrationBanner';
 import { NextStepCard } from './NextStepCard';
 
 export function HomePage() {
@@ -50,6 +51,7 @@ export function HomePage() {
 
   return (
     <div className="grid gap-6">
+      <MigrationBanner />
       <div className="max-w-[560px]">
         {next === null ? (
           <p role="status" className="text-sm text-ink-dim">

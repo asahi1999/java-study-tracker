@@ -9,6 +9,7 @@ import { TileOutput } from '@/components/tiles/TileOutput';
 import { buildPlainRunJob } from '@/content/runJob';
 import type { StepContent } from '@/content/schema';
 import { markCleared } from '@/db/v2/progress';
+import { useTileSize } from '@/hooks/useSettings';
 import type { RunResult } from '@/runtime/java/JavaRunner';
 
 import { ClearPanel } from './ClearPanel';
@@ -21,6 +22,7 @@ type Props = { step: StepContent; canRun: boolean };
 
 export function CardStep({ step, canRun }: Props) {
   const { runner, now, content } = useServices();
+  const tileSize = useTileSize();
   const next = useNextAfter(step.id);
   const editorRef = useRef<JavaEditorHandle>(null);
   const [result, setResult] = useState<RunResult | null>(null);
@@ -123,7 +125,11 @@ export function CardStep({ step, canRun }: Props) {
                 {outputOf(result) !== null && (
                   <div>
                     <h2 className="mb-2 font-display text-display-s">出力</h2>
-                    <TileOutput output={outputOf(result)} render={step.render} />
+                    <TileOutput
+                      tileSize={tileSize}
+                      output={outputOf(result)}
+                      render={step.render}
+                    />
                   </div>
                 )}
               </div>

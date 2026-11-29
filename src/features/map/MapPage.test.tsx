@@ -35,7 +35,8 @@ describe('地図（F-MAP-1）', () => {
       .getAllByRole('link')
       .find((a) => a.getAttribute('aria-current') === 'step');
     expect(current?.getAttribute('aria-label')).toMatch(/いまここ/);
-    expect(screen.getByRole('link', { name: '地図' })).toHaveAttribute('aria-current', 'page');
+    const nav = screen.getByRole('navigation', { name: 'メイン' });
+    expect(within(nav).getByRole('link', { name: '地図' })).toHaveAttribute('aria-current', 'page');
 
     await user.click(within(ch0).getByRole('link', { name: /見本の穴埋め/ }));
     expect(

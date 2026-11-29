@@ -11,6 +11,7 @@ import { buildPlainRunJob } from '@/content/runJob';
 import type { StepContent } from '@/content/schema';
 import { recordAttempt, recordHint } from '@/db/v2/progress';
 import { samePredict } from '@/domain/judge/predict';
+import { useTileSize } from '@/hooks/useSettings';
 import type { RunResult } from '@/runtime/java/JavaRunner';
 
 import { DiffView } from './DiffView';
@@ -30,6 +31,7 @@ function choiceText(c: string): string {
 
 export function PredictStep({ step, canRun, initialHints }: Props) {
   const { runner, now, content } = useServices();
+  const tileSize = useTileSize();
   const next = useNextAfter(step.id);
   const groupId = useId();
   const [text, setText] = useState('');
@@ -265,7 +267,11 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
                 </div>
                 {result &&
                   (result.kind === 'judged' ? (
-                    <TileOutput output={outputOf(result)} render={step.render} />
+                    <TileOutput
+                      tileSize={tileSize}
+                      output={outputOf(result)}
+                      render={step.render}
+                    />
                   ) : (
                     <ErrorPanel result={result} errors={content.course.errors} />
                   ))}

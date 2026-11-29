@@ -17,6 +17,7 @@ import type { Draft } from '@/db/v2/types';
 import { dexHitsOf } from '@/domain/java/diagnostics';
 import { findProhibited, type ProhibitedHit } from '@/domain/java/prohibited';
 import { useAutoSave } from '@/hooks/useAutoSave';
+import { useTileSize } from '@/hooks/useSettings';
 import { isCleared, type RunResult } from '@/runtime/java/JavaRunner';
 
 import { ClearPanel } from './ClearPanel';
@@ -66,6 +67,7 @@ function emptyOutputText(result: RunResult | null): string {
 
 export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveState }: Props) {
   const { runner, now, content } = useServices();
+  const tileSize = useTileSize();
   const errors = content.course.errors;
   const runnerState = useRunnerStatus(runner);
   const next = useNextAfter(step.id);
@@ -380,6 +382,7 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
             </h2>
             <InputBlock stdin={step.stdin} label="入力（そのまま実行）" className="mb-3" />
             <TileOutput
+              tileSize={tileSize}
               output={outputOf(result)}
               render={step.render}
               target={target}

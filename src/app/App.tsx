@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { HashRouter } from 'react-router-dom';
 
 import { TileSprites } from '@/components/tiles/TileSprites';
+import { LoadingScreen } from '@/components/ui/LoadingScreen';
 import { createGeneratedContent } from '@/content/loader';
 import { browserHarness } from '@/runtime/java/harnessSources';
 import { createUnsupportedRunner, isWasmGcSupported } from '@/runtime/java/support';
@@ -10,6 +11,7 @@ import { createTeavmRunner } from '@/runtime/java/teavmRunner';
 
 import { AppRoutes } from './routes';
 import { type AppServices, ServicesProvider } from './services';
+import { Toaster } from './Toaster';
 import { useApplyTheme } from './useApplyTheme';
 import { useBoot } from './useBoot';
 
@@ -33,9 +35,10 @@ export function AppShell({ services, supported }: { services: AppServices; suppo
 
   if (boot.status === 'loading') {
     return (
-      <p role="status" className="p-8 text-sm text-ink-dim">
-        読み込み中…
-      </p>
+      <>
+        <TileSprites />
+        <LoadingScreen />
+      </>
     );
   }
   if (boot.status === 'error') {
@@ -54,6 +57,7 @@ export function AppShell({ services, supported }: { services: AppServices; suppo
       {/* GitHub Pages はサーバー側で URL を書き換えられないので、# 以降で画面を切り替える */}
       <HashRouter>
         <AppRoutes />
+        <Toaster />
       </HashRouter>
     </ServicesProvider>
   );
