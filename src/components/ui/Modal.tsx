@@ -15,12 +15,12 @@ type ModalProps = {
 
 // dialog 要素そのものには display を指定しない。
 // 閉じているときに非表示にするブラウザ標準のスタイルを打ち消してしまうため
-const DIALOG_BASE =
-  'bg-surface p-0 text-ink shadow-2xl backdrop:bg-[#050C1B]/60 open:animate-modal-in';
+// 色は v2 のトークン（05-visual-design.md 4章・7-2 のカード）
+const DIALOG_BASE = 'bg-panel p-0 text-ink shadow-2xl backdrop:bg-black/60';
 
 const DIALOG_VARIANTS = {
-  center: 'm-auto w-[min(32rem,calc(100vw-2rem))] rounded-md border border-line',
-  sheet: 'mb-0 mt-auto w-full max-w-none rounded-t-xl border-t border-line',
+  center: 'm-auto w-[min(32rem,calc(100vw-2rem))] border-2 border-line',
+  sheet: 'mb-0 mt-auto w-full max-w-none border-t-2 border-line',
 };
 
 export function Modal({ open, onClose, title, children, footer, variant = 'center' }: ModalProps) {
@@ -58,14 +58,14 @@ export function Modal({ open, onClose, title, children, footer, variant = 'cente
           }
         >
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 id={titleId} className="text-base font-bold">
+            <h2 id={titleId} className="font-display text-display-s">
               {title}
             </h2>
             <button
               type="button"
               aria-label="閉じる"
               onClick={onClose}
-              className="-mr-2 grid size-9 place-items-center rounded text-muted transition-colors hover:bg-ink/5 hover:text-ink"
+              className="-mr-2 grid size-9 place-items-center text-ink-dim transition-colors hover:bg-panel-2 hover:text-ink focus-visible:shadow-focus-in focus-visible:outline-none"
             >
               <X aria-hidden className="size-5" />
             </button>

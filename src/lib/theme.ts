@@ -1,4 +1,4 @@
-import type { Theme } from '@/types';
+import type { Theme } from '@/db/v2/types';
 
 export type ResolvedTheme = 'light' | 'dark';
 

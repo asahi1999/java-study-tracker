@@ -4,11 +4,10 @@ import 'fake-indexeddb/auto';
 import '@testing-library/jest-dom/vitest';
 
 import { cleanup, configure } from '@testing-library/react';
+import Dexie from 'dexie';
 import { afterEach, beforeEach, vi } from 'vitest';
 
-import { db } from '@/db/database';
-import { v2db } from '@/db/v2/database';
-import { useTimerStore } from '@/stores/timerStore';
+import { V1_DB_NAME, v2db } from '@/db/v2/database';
 import { useToastStore } from '@/stores/toastStore';
 
 import { installMatchMedia, resetMatchMedia } from './matchMedia';
@@ -46,9 +45,10 @@ if (!HTMLDialogElement.prototype.showModal) {
   };
 }
 
-// テスト同士が影響しないよう、毎回すべてのテーブルを空にする
+// テスト同士が影響しないよう、毎回 v2 の表を空にし、v1 の DB（移行のテストが作る）は消す
 beforeEach(async () => {
-  await Promise.all([...db.tables, ...v2db.tables].map((table) => table.clear()));
+  await Promise.all(v2db.tables.map((table) => table.clear()));
+  await Dexie.delete(V1_DB_NAME);
 });
 
 afterEach(() => {
@@ -56,8 +56,6 @@ afterEach(() => {
   // 日付や時間を固定したテストの設定を、次のテストに持ち越さない
   vi.useRealTimers();
   resetMatchMedia();
-  // 学習タイマーはアプリ全体で1つなので、次のテストに計測中の状態を持ち越さない
-  useTimerStore.getState().reset();
   useToastStore.getState().clear();
   document.title = '';
   localStorage.clear();
