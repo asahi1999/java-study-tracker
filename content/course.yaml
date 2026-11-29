@@ -125,7 +125,12 @@ chapters:
     dungeon: { version: v0.5, adds: 動かない・追ってくる・巡回する魔物 }
     plannedMinutes: 168
     askStage: 継承・インターフェース・enum・sealed・パターンまで。コレクション、例外処理、ラムダはまだ
-    parts: []
+    parts:
+      - { n: 1, title: 魔物の親子 }
+      - { n: 2, title: 追ってくる魔物 }
+      - { n: 3, title: 形だけ決める }
+      - { n: 4, title: 決まった道を巡回する }
+      - { n: 5, title: 魔物を見分ける }
     allow:
       keywords:
         [
