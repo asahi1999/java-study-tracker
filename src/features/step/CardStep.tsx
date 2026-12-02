@@ -14,6 +14,7 @@ import type { RunResult } from '@/runtime/java/JavaRunner';
 
 import { ClearPanel } from './ClearPanel';
 import { STEP_TYPE_LABELS } from './labels';
+import { ReportButton } from './ReportButton';
 import { ErrorPanel, InputBlock } from './ResultParts';
 import { outputOf, runStatusText } from './runSummary';
 import { useNextAfter } from './useCourseProgress';
@@ -77,6 +78,7 @@ export function CardStep({ step, canRun }: Props) {
           {step.title}
         </h1>
         {step.body.explain && <Markdown text={step.body.explain} className="mt-4" />}
+        <ReportButton step={step} />
       </section>
       <section
         aria-label="例のコード"

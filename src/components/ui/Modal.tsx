@@ -11,6 +11,8 @@ type ModalProps = {
   footer?: ReactNode;
   /** center は画面中央、sheet は画面の下から出る（スマホのメニュー向け） */
   variant?: 'center' | 'sheet';
+  /** center の幅。wide は文章やコードを見せるとき（質問文・手元で実行） */
+  size?: 'normal' | 'wide';
 };
 
 // dialog 要素そのものには display を指定しない。
@@ -20,10 +22,19 @@ const DIALOG_BASE = 'bg-panel p-0 text-ink shadow-2xl backdrop:bg-black/60';
 
 const DIALOG_VARIANTS = {
   center: 'm-auto w-[min(32rem,calc(100vw-2rem))] border-2 border-line',
+  wide: 'm-auto w-[min(46rem,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] border-2 border-line',
   sheet: 'mb-0 mt-auto w-full max-w-none border-t-2 border-line',
 };
 
-export function Modal({ open, onClose, title, children, footer, variant = 'center' }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  footer,
+  variant = 'center',
+  size = 'normal',
+}: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -48,7 +59,7 @@ export function Modal({ open, onClose, title, children, footer, variant = 'cente
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={handleBackdropClick}
-      className={`${DIALOG_BASE} ${DIALOG_VARIANTS[variant]}`}
+      className={`${DIALOG_BASE} ${DIALOG_VARIANTS[variant === 'center' && size === 'wide' ? 'wide' : variant]}`}
     >
       {/* 閉じている間は中身を描画しない。次に開いたとき、入力内容が残らないようにするため */}
       {open && (

@@ -22,10 +22,14 @@ type ErrorProps = {
   onJumpToLine?: (line: number) => void;
   /** 書きかけが古い版の問題のときに「問題が新しくなりました」を足す（4-7 の判定用のファイルの行） */
   staleDraft?: boolean;
+  /** 「質問文を作る」（05-visual-design.md 7-7）。無ければ出さない */
+  onAsk?: () => void;
 };
 
 const jumpClass =
   'notch-4 mt-2 h-8 bg-panel-2 px-3 text-xs font-bold hover:bg-line focus-visible:shadow-focus-in focus-visible:outline-none';
+const askClass =
+  'mt-2 h-8 px-3 text-xs shadow-edge hover:bg-panel-2 focus-visible:shadow-focus-in focus-visible:outline-none';
 
 function Original({ text }: { text: string }) {
   return (
@@ -47,10 +51,12 @@ function LearnerError({
   item,
   first,
   onJumpToLine,
+  onAsk,
 }: {
   item: Extract<CompileExplanation, { kind: 'learner' }>;
   first: boolean;
   onJumpToLine?: (line: number) => void;
+  onAsk?: () => void;
 }) {
   const d = item.diagnostic;
   const where = `${d.line}行目${d.column > 0 ? ` ${d.column}文字目` : ''}`;
@@ -86,17 +92,30 @@ function LearnerError({
       ) : (
         <p className="mt-1 text-xs text-ink-dim">質問文を作ると、チャットで日本語にできます。</p>
       )}
-      {onJumpToLine && (
-        <button type="button" onClick={() => onJumpToLine(d.line)} className={jumpClass}>
-          {d.line}行目へ移動
-        </button>
-      )}
+      <div className="flex flex-wrap gap-2">
+        {onJumpToLine && (
+          <button type="button" onClick={() => onJumpToLine(d.line)} className={jumpClass}>
+            {d.line}行目へ移動
+          </button>
+        )}
+        {onAsk && (
+          <button type="button" onClick={onAsk} className={askClass}>
+            質問文を作る
+          </button>
+        )}
+      </div>
       <Original text={original} />
     </li>
   );
 }
 
-export function ErrorPanel({ result, errors, onJumpToLine, staleDraft = false }: ErrorProps) {
+export function ErrorPanel({
+  result,
+  errors,
+  onJumpToLine,
+  staleDraft = false,
+  onAsk,
+}: ErrorProps) {
   if (result.kind === 'compile-error') {
     const items = explainCompileError(result.diagnostics, errors);
     const firstLearner = items.findIndex((x) => x.kind === 'learner');
@@ -117,6 +136,7 @@ export function ErrorPanel({ result, errors, onJumpToLine, staleDraft = false }:
                 item={item}
                 first={i === firstLearner}
                 onJumpToLine={onJumpToLine}
+                onAsk={onAsk}
               />
             ) : (
               <li key={i}>

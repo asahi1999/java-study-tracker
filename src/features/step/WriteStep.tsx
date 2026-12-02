@@ -14,15 +14,20 @@ import { recordDex } from '@/db/v2/dex';
 import { saveDraft } from '@/db/v2/drafts';
 import { markTrying, recordAttempt, recordHint } from '@/db/v2/progress';
 import type { Draft } from '@/db/v2/types';
+import type { ResultWhere } from '@/domain/ask/askText';
 import { dexHitsOf } from '@/domain/java/diagnostics';
 import { findProhibited, type ProhibitedHit } from '@/domain/java/prohibited';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import { useTileSize } from '@/hooks/useSettings';
 import { isCleared, type RunResult } from '@/runtime/java/JavaRunner';
 
+import { AskDialog } from './AskDialog';
 import { ClearPanel } from './ClearPanel';
+import { HelperButtons } from './HelperButtons';
 import { HintList } from './HintList';
 import { STEP_TYPE_LABELS } from './labels';
+import { type AcceptedReading, LocalRunDialog } from './LocalRunDialog';
+import { ReportButton } from './ReportButton';
 import { ErrorPanel, failedCases, failedChecks, FailureList, InputBlock } from './ResultParts';
 import { attemptOf, liveMessage, outputOf, runStatusText, torchesOf } from './runSummary';
 import type { SaveState } from './StepTopBar';
@@ -58,8 +63,11 @@ function markersFor(step: StepContent, code: string) {
 }
 
 /** 結果があっても出力が無いときの、出力欄の文（コードレビュー 1b L1） */
-function emptyOutputText(result: RunResult | null): string {
-  if (!result) return 'まだ実行していません。▶ 実行 で動かすと、ここに出力が出ます。';
+function emptyOutputText(result: RunResult | null, canRunInBrowser: boolean): string {
+  if (!result)
+    return canRunInBrowser
+      ? 'まだ実行していません。▶ 実行 で動かすと、ここに出力が出ます。'
+      : 'まだ結果がありません。「手元で実行」の出力を貼ると、ここに出力が出ます。';
   if (result.kind === 'compile-error') return 'コンパイルで止まったので、出力はありません。';
   if (result.kind === 'precheck') return '実行の前に止めたので、出力はありません。';
   return '実行できなかったので、出力はありません。';
@@ -69,6 +77,7 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
   const { runner, now, content } = useServices();
   const tileSize = useTileSize();
   const errors = content.course.errors;
+  const chapter = content.course.chapters.find((c) => c.number === step.chapter);
   const runnerState = useRunnerStatus(runner);
   const next = useNextAfter(step.id);
   const editorRef = useRef<JavaEditorHandle>(null);
@@ -98,6 +107,18 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
   const [announce, setAnnounce] = useState('');
   // ブラウザと本物で結果が変わりうる書き方（F-RUN-7。判定は変えない）
   const [notices, setNotices] = useState<ProhibitedHit[]>([]);
+  // 最後の結果がどこで動いたものか（手元で実行して貼った出力なら local。設計書 5-6）
+  const [where, setWhere] = useState<ResultWhere>('browser');
+  // 手元の結果についての1行（古い版の JqCheck.java の結果など）
+  const [localNote, setLocalNote] = useState<string | null>(null);
+  // 開いたときのエディタの中身（null なら閉じている）
+  const [askCode, setAskCode] = useState<string | null>(null);
+  const [localCode, setLocalCode] = useState<string | null>(null);
+  // この画面で失敗かエラーになった回数（2回で「質問文を作る」を光らせる。設計書 1-3）
+  const [failCount, setFailCount] = useState(0);
+  const cursorRef = useRef<number | null>(draft?.cursorLine ?? null);
+  // ブラウザで動かせるか。非対応のブラウザと runtime: local の問題は「手元で実行」が主ボタン（4-9）
+  const canRunInBrowser = runnerState.status !== 'unsupported' && step.runtime === 'browser';
 
   const {
     status: saveStatus,
@@ -122,6 +143,7 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
   const onChange = useCallback(
     (code: string, cursorLine: number) => {
       codeRef.current = code;
+      cursorRef.current = cursorLine;
       schedule({
         stepId: step.id,
         rev: draftRevRef.current,
@@ -148,11 +170,14 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
     if (r.kind === 'cancelled' || !mountedRef.current) return;
     setRunning(false);
     setResult(r);
+    setWhere('browser');
+    setLocalNote(null);
     setElapsed(performance.now() - started);
     setAnnounce(liveMessage(r, torchesOf(r, cases)));
     setNotices(step.runtime === 'browser' ? findProhibited(code, { caseCount: cases.length }) : []);
     const attempt = attemptOf(r, cases.length);
     if (!attempt) return;
+    if (!isCleared(r)) setFailCount((n) => n + 1);
     triedRef.current = true;
     // エラー図鑑の判定（設計書 4-8）。試行に ID を残し、発見・捕獲を記録する（図鑑の画面はフェーズ4b）
     const hits = dexHitsOf(r, errors);
@@ -176,6 +201,71 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
     if (isCleared(r) && mountedRef.current) setEverCleared(true);
   }, [flush, runner, step, cases, now, errors]);
 
+  // 手元で実行して貼った出力（設計書 5-4・5-6）。結果は where: 'local' で記録する。
+  // コンパイルエラーには問題 ID が入らないので、表示と図鑑の発見だけにし、合否（attempts）は記録しない
+  const openAsk = () => setAskCode(codeRef.current);
+  const openLocal = () => {
+    flush();
+    setLocalCode(codeRef.current);
+  };
+
+  const acceptLocal = async (reading: AcceptedReading) => {
+    setLocalCode(null);
+    flush();
+    const r = reading.result;
+    const code = codeRef.current;
+    setResult(r);
+    setWhere('local');
+    setElapsed(undefined);
+    setNotices([]);
+    setLocalNote(
+      reading.kind === 'result' && reading.check === 'old-rev'
+        ? '古い版の JqCheck.java の結果です。'
+        : null,
+    );
+    setAnnounce(`手元の結果: ${liveMessage(r, torchesOf(r, cases))}`);
+    if (!isCleared(r)) setFailCount((n) => n + 1);
+    triedRef.current = true;
+    const hits = dexHitsOf(r, errors);
+    for (const h of hits) lastErrorLines.current.set(h.id, h.line);
+    const at = now().toISOString();
+    if (reading.kind === 'result') {
+      const attempt = attemptOf(r, cases.length);
+      if (attempt) {
+        // クリアの記録の rev は、貼られた出力の rev（設計書 5-4）
+        await recordAttempt(
+          { ...step, rev: reading.rev },
+          { ...attempt, where: 'local', durationMs: null, errorIds: hits.map((h) => h.id) },
+          at,
+        );
+      }
+    }
+    await recordDex(
+      step,
+      {
+        hits,
+        code,
+        cleared: reading.kind === 'result' && isCleared(r),
+        lastLines: lastErrorLines.current,
+      },
+      at,
+    );
+    if (isCleared(r) && mountedRef.current) setEverCleared(true);
+  };
+
+  // 「問題が新しくなりました」を閉じたら、今の rev で書きかけを保存し直す（次に開いたときは出さない。L11）
+  const closeRevNotice = () => {
+    setRevNotice(false);
+    draftRevRef.current = step.rev;
+    void saveDraft({
+      stepId: step.id,
+      rev: step.rev,
+      files: { [LEARNER_FILE]: codeRef.current },
+      cursorLine: cursorRef.current,
+      updatedAt: now().toISOString(),
+    });
+  };
+
   const reset = () => {
     draftRevRef.current = step.rev;
     setStaleDraft(false);
@@ -188,6 +278,8 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
     resettingRef.current = false;
     // 前のコードの結果は残さない（L2）
     setResult(null);
+    setWhere('browser');
+    setLocalNote(null);
     setElapsed(undefined);
     setNotices([]);
     setAnnounce('最初のコードに戻しました');
@@ -214,7 +306,15 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
 
   const compileError = result?.kind === 'compile-error' || result?.kind === 'precheck';
   const torches = torchesOf(result, cases);
-  const status = runStatusText(result, elapsed);
+  const status =
+    where === 'local' && result?.kind !== 'compile-error'
+      ? result
+        ? {
+            text: '手元（JDK）の結果',
+            tone: isCleared(result) ? ('moss' as const) : ('dim' as const),
+          }
+        : null
+      : runStatusText(result, elapsed);
   const target =
     step.type === 'draw' && step.render === 'tiles' ? (cases[0]?.expected ?? null) : null;
   const failures = failedCases(result);
@@ -230,6 +330,7 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
         errors={errors}
         staleDraft={staleDraft}
         onJumpToLine={(line) => editorRef.current?.focusLine(line)}
+        onAsk={openAsk}
       />
     ) : null;
 
@@ -246,6 +347,13 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
         </h1>
         {step.body.problem && <Markdown text={step.body.problem} className="mt-4" />}
         <HintList hints={step.body.hints} opened={hints} onOpen={openHint} />
+        <HelperButtons
+          onAsk={openAsk}
+          onLocal={canRunInBrowser ? openLocal : undefined}
+          glowAsk={failCount >= 2 && !passedNow}
+        />
+        <div className="flex-1" />
+        <ReportButton step={step} getCode={() => codeRef.current} result={result} />
       </section>
 
       <div className="flex min-h-0 flex-col lg:overflow-auto xl:contents">
@@ -302,7 +410,7 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
               className="flex items-center gap-3 bg-torch/15 px-4 py-2 text-xs text-well-ink"
             >
               問題が新しくなりました。書きかけは残しています
-              <button type="button" onClick={() => setRevNotice(false)} className="underline">
+              <button type="button" onClick={closeRevNotice} className="underline">
                 閉じる
               </button>
             </p>
@@ -316,18 +424,25 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
               marks={marks}
               ariaLabel={`${LEARNER_FILE} のコード`}
               onChange={onChange}
-              onRun={() => void run()}
+              onRun={canRunInBrowser ? () => void run() : openLocal}
             />
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t-2 border-[#2f2b40] bg-well-2 px-4 py-3">
-            <button
-              type="button"
-              onClick={() => void run()}
-              className={buttonClass('primary', 'md')}
-            >
-              <span aria-hidden="true">▶</span> 実行
-              <kbd className="kbd !bg-torch-ink/15">{isMac ? '⌘' : 'Ctrl'} Enter</kbd>
-            </button>
+            {canRunInBrowser ? (
+              <button
+                type="button"
+                onClick={() => void run()}
+                className={buttonClass('primary', 'md')}
+              >
+                <span aria-hidden="true">▶</span> 実行
+                <kbd className="kbd !bg-torch-ink/15">{isMac ? '⌘' : 'Ctrl'} Enter</kbd>
+              </button>
+            ) : (
+              <button type="button" onClick={openLocal} className={buttonClass('primary', 'md')}>
+                手元で実行
+                <kbd className="kbd !bg-torch-ink/15">{isMac ? '⌘' : 'Ctrl'} Enter</kbd>
+              </button>
+            )}
             <span className="text-xs text-well-faint">
               Esc → Tab でエディタから出る
               {hasFolds && `・畳んだ部分は ${isMac ? '⌘⌥]' : 'Ctrl+Shift+]'} で開く`}
@@ -366,6 +481,21 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
           <p aria-live="polite" className="sr-only">
             {announce}
           </p>
+          {where === 'local' && result && (
+            <p className="flex flex-wrap items-center gap-2 text-xs text-ink-dim">
+              <span aria-hidden="true" className="inline-block h-2 w-2 bg-moss" />
+              手元（JDK 25）で動かして貼った結果です
+              {localNote && <span className="text-ink">{localNote}</span>}
+            </p>
+          )}
+          {!canRunInBrowser && !result && (
+            <p className="text-sm text-ink-dim">
+              {step.runtime === 'local'
+                ? 'この問題は手元で動かします（ブラウザと本物で結果が変わる書き方を使うため）。'
+                : 'このブラウザでは Java を動かせません。'}
+              「手元で実行」で JqCheck.java を動かし、出力を貼ると判定します。
+            </p>
+          )}
           {everCleared && !passedNow && (
             <p className="flex items-center gap-2 text-xs text-ink-dim">
               <span aria-hidden="true" className="inline-block h-2 w-2 bg-moss" />
@@ -386,8 +516,8 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
               output={outputOf(result)}
               render={step.render}
               target={target}
-              emptyText={emptyOutputText(result)}
-              localNote={notices.length === 0}
+              emptyText={emptyOutputText(result, canRunInBrowser)}
+              localNote={notices.length === 0 && where === 'browser'}
             />
             {notices.length > 0 && (
               <p role="note" className="mt-2 text-xs text-ink-dim">
@@ -411,6 +541,28 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
           )}
         </section>
       </div>
+      <AskDialog
+        open={askCode !== null}
+        onClose={() => setAskCode(null)}
+        base={{
+          chapter: {
+            number: step.chapter,
+            title: chapter?.title ?? '',
+            askStage: chapter?.askStage ?? '',
+          },
+          step: { title: step.title, problem: step.body.problem, source: step.source },
+          code: askCode ?? '',
+          result,
+          where,
+        }}
+      />
+      <LocalRunDialog
+        open={localCode !== null}
+        onClose={() => setLocalCode(null)}
+        step={step}
+        code={localCode ?? ''}
+        onAccept={(r) => void acceptLocal(r)}
+      />
     </div>
   );
 }

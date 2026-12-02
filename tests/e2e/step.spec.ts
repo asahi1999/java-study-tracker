@@ -54,7 +54,7 @@ test('1. 初回起動 → ホームに最初のステップ → 小問を解い�
     page,
     'void main() {\n    System.out.println("ようこそ");\n    System.out.println("見本の村");\n}\n',
   );
-  await page.getByRole('button', { name: /実行/ }).click();
+  await page.getByRole('button', { name: /^実行/ }).click();
 
   const tests = page.getByRole('region', { name: 'テスト' });
   await expect(tests.getByText('1 本の松明が全部ともった')).toBeVisible();
@@ -77,7 +77,7 @@ test('2. 無限ループのコード → 時間切れの表示、画面は固ま
     page,
     'void main() {\n    System.out.println("#####");\n    while (true) {\n    }\n}\n',
   );
-  await page.getByRole('button', { name: /実行/ }).click();
+  await page.getByRole('button', { name: /^実行/ }).click();
   // 見本の絵の時間切れは3秒（遅い CI でも、直したあとの合格が時間切れにならないように。コードレビュー 1b L16）
   await expect(page.getByText('3秒たっても終わらなかった（無限ループかも）')).toBeVisible();
   await expect(
@@ -109,14 +109,14 @@ test('Scanner の問題: ケースごとの入力を代わりの Scanner で読�
     page,
     'void main() {\n    Scanner sc = new Scanner(System.in);\n    String name = sc.nextLine();\n    int n = sc.nextInt();\n    System.out.println(name + ": " + n * 2);\n}\n',
   );
-  await page.getByRole('button', { name: /実行/ }).click();
+  await page.getByRole('button', { name: /^実行/ }).click();
   const tests = page.getByRole('region', { name: 'テスト' });
   await expect(tests.getByText('2 本の松明が全部ともった')).toBeVisible();
   await expect(page.getByRole('region', { name: '結果' }).getByText('勇者: 6')).toBeVisible();
 
   await page.goto('./#/step/ch01.sample-tests');
   await expect(page.getByRole('heading', { level: 1, name: '見本のテスト関数' })).toBeVisible();
-  await page.getByRole('button', { name: /実行/ }).click();
+  await page.getByRole('button', { name: /^実行/ }).click();
   // ひな形のままでは、6本（出力1・テスト5）のうち一部だけ
   await expect(tests.getByText(/\/ 6 本ともった/)).toBeVisible();
   await expect(

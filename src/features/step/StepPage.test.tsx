@@ -45,7 +45,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     expect(within(tests).getByText('まだ')).toBeInTheDocument();
     expect(within(tests).getByText('0 / 1 本ともった')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /実行/ }));
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
 
     expect(await within(tests).findByText('1 本の松明が全部ともった')).toBeInTheDocument();
     expect(within(tests).getByText('通過')).toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     const runner = createFakeRunner({ respond: (job) => failedResult(job, 'ようこそ\n村\n') });
     const { user } = await renderApp('/step/ch00.sample-fill', runner);
     await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' });
-    await user.click(screen.getByRole('button', { name: /実行/ }));
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
     expect(await screen.findByRole('heading', { name: '期待と実際の違い' })).toBeInTheDocument();
     expect(screen.getByText('0 / 1 本ともった')).toBeInTheDocument();
     expect(screen.getAllByText('期待').length).toBeGreaterThan(0);
@@ -104,7 +104,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     });
     const { user } = await renderApp('/step/ch00.sample-fix', runner);
     await screen.findByRole('heading', { level: 1, name: '見本の修理' });
-    await user.click(screen.getByRole('button', { name: /実行/ }));
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
     expect(await screen.findByRole('heading', { name: 'エラーの説明' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '何が起きた' })).toBeInTheDocument();
     expect(screen.getByText('文字列が閉じていない')).toBeInTheDocument(); // errors.yaml の summary
@@ -136,7 +136,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     });
     const { user } = await renderApp('/step/ch00.sample-draw', runner);
     await screen.findByRole('heading', { level: 1, name: '見本の絵' });
-    await user.click(screen.getByRole('button', { name: /実行/ }));
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
     expect(
       await screen.findByText('1秒たっても終わらなかった（無限ループかも）'),
     ).toBeInTheDocument();
@@ -194,7 +194,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
       screen.getByRole('button', { name: /2〜2行：壁を描く（読むだけ）/ }),
     ).toBeInTheDocument();
     typeInEditor('void main() {\n    System.out.println("#");\n}\n');
-    await user.click(screen.getByRole('button', { name: /実行/ }));
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
     expect(await screen.findByRole('heading', { name: '期待と実際の違い' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '最初のコードに戻す' }));
@@ -218,11 +218,11 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     });
     const { user } = await renderApp('/step/ch00.sample-fill', runner);
     await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' });
-    await user.click(screen.getByRole('button', { name: /実行/ }));
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
     expect(await screen.findByRole('heading', { name: 'ステップクリア' })).toBeInTheDocument();
 
     pass = false;
-    await user.click(screen.getByRole('button', { name: /実行/ }));
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
     expect(await screen.findByText('0 / 1 本ともった')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'ステップクリア' })).not.toBeInTheDocument();
     expect(screen.queryByText('テストが全部通りました。')).not.toBeInTheDocument();
@@ -247,7 +247,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     });
     const { user, unmount } = await renderApp('/step/ch00.sample-fill', runner);
     await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' });
-    await user.click(screen.getByRole('button', { name: /実行/ }));
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
     await waitFor(() => expect(runner.calls).toHaveLength(1));
     const before = runner.cancelCount;
     unmount();
@@ -284,7 +284,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     const { user } = await renderApp('/step/ch01.sample-scanner', runner);
     await screen.findByRole('heading', { level: 1, name: '見本の入力' });
     expect(screen.getByText('入力（そのまま実行）')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /実行/ }));
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
     expect(await screen.findByRole('heading', { name: '期待と実際の違い' })).toBeInTheDocument();
     expect(screen.getAllByText('入力').length).toBe(2);
     expect(runner.calls[0]).toMatchObject({
@@ -316,7 +316,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     });
     const { user } = await renderApp('/step/ch01.sample-tests', runner);
     await screen.findByRole('heading', { level: 1, name: '見本のテスト関数' });
-    await user.click(screen.getByRole('button', { name: /実行/ }));
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
     expect(await screen.findByText('1 / 2 本ともった')).toBeInTheDocument();
     const fails = screen.getByRole('region', { name: '期待と実際の違い' });
     expect(within(fails).getByText('twice(3) は 6')).toBeInTheDocument();
@@ -328,7 +328,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
   it('ブラウザと本物で結果が変わりうる書き方なら、出力の下の1行を注意に替える（F-RUN-7）', async () => {
     const { user } = await renderApp('/step/ch00.sample-fill');
     await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' });
-    await user.click(screen.getByRole('button', { name: /実行/ }));
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
     expect(
       await screen.findByText('手元の VS Code で動かしても、同じ文字が出ます。'),
     ).toBeInTheDocument();
@@ -343,7 +343,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
         },
       });
     });
-    await user.click(screen.getByRole('button', { name: /実行/ }));
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
     expect(
       await screen.findByText(/この書き方はブラウザと本物で結果が変わることがあります（HashMap/),
     ).toBeInTheDocument();
