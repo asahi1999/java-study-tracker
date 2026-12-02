@@ -204,3 +204,27 @@
   fix: キャストの前に instanceof で中身の型を調べる
   chapter: 5
   fixture: true
+- id: already-caught
+  no: 18
+  name: 届かない catch
+  kind: compile
+  match:
+    javacEn: ['^exception .+ has already been caught']
+    javacJa: ['^例外.+はすでに捕捉されています']
+  summary: 上の catch が先に捕まえるので、この catch には何も来ない
+  causes: ['親の型（Exception など）の catch を、子の型の catch より上に書いた']
+  fix: 子の型の catch を上に、親の型の catch を下に並べる
+  chapter: 7
+  fixture: true
+- id: unreported-exception
+  no: 19
+  name: 捕まえ忘れ
+  kind: compile
+  match:
+    javacEn: ['^unreported exception .+; must be caught or declared to be thrown']
+    javacJa: ['^例外.+は報告されません。スローするには、捕捉または宣言する必要があります']
+  summary: 検査例外を、捕まえても throws で宣言してもいない
+  causes: [throws の付いたメソッドを、try の外で呼んだ, 'catch の型が、投げられる例外と違う']
+  fix: 呼ぶところを try で囲んで catch する。または、自分のメソッドにも throws を書く
+  chapter: 7
+  fixture: true
