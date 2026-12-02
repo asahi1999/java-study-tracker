@@ -41,7 +41,48 @@ export type TeavmRunnerOptions = {
   startTimeoutMs?: number;
   recycleAfter?: number;
   now?: () => number;
+  /**
+   * 最初の準備で Hello を実際にコンパイル・実行して確かめる（設計書 4-9 の 2）。
+   * 動かなければ状態を unsupported にする。結果は onSupportChecked で知らせる（meta.java に残す）
+   */
+  helloCheck?: boolean;
+  onSupportChecked?: (ok: boolean, detail: string | null) => void;
 };
+
+/** 4-9 の Hello（compact。ケースなし。そのまま実行の出力だけを見る） */
+export const HELLO_JOB: RunJob = {
+  stepId: 'jq.hello',
+  rev: 1,
+  source: 'compact',
+  learnerFiles: [
+    { path: 'Main.java', content: 'void main() {\n    System.out.println("hello");\n}\n' },
+  ],
+  givenFiles: [],
+  testsJava: null,
+  stdin: '',
+  stages: [],
+  timeoutMs: 10_000,
+};
+
+/** Hello の結果から、このブラウザで動くか。動かないときは理由（設定に出す）。時間切れは決めない（遅い PC のため） */
+export function helloVerdict(result: RunResult): string | null {
+  if (result.kind === 'judged') {
+    return result.displayOutput.trim() === 'hello'
+      ? null
+      : `Hello の出力が違う（${JSON.stringify(result.displayOutput.slice(0, 40))}）`;
+  }
+  switch (result.kind) {
+    case 'timeout':
+    case 'cancelled':
+      return null;
+    case 'crash':
+      return `Hello を動かせない（${result.error.type}: ${result.error.message ?? ''}）`;
+    case 'internal-error':
+      return `Hello を動かせない（${result.message}）`;
+    default:
+      return `Hello を動かせない（${result.kind}）`;
+  }
+}
 
 const COMPILE_TIMEOUT_MS = 15_000;
 const START_TIMEOUT_MS = 30_000;
@@ -80,6 +121,7 @@ type CompileReply =
   | { kind: 'internal-error'; message: string }
   | { kind: 'not-ready'; message: string } // 準備（ファイルの取得・読み込み）に失敗。やり直さない
   | { kind: 'timeout' }
+  | { kind: 'unsupported' } // 準備の途中の Hello で、動かないと分かった（4-9）
   | { kind: 'cancelled' };
 
 export function createTeavmRunner(options: TeavmRunnerOptions): JavaRunner {
@@ -125,6 +167,8 @@ export function createTeavmRunner(options: TeavmRunnerOptions): JavaRunner {
 
   let compileWorker: WorkerLike | null = null;
   let readyPromise: Promise<void> | null = null;
+  // Hello で確かめたか（作り直しのたびには確かめない）
+  let helloChecked = !options.helloCheck;
   let compileCount = 0;
   let seq = 0;
   const pendingCompiles = new Map<string, (reply: CompileReply) => void>();
@@ -196,6 +240,15 @@ export function createTeavmRunner(options: TeavmRunnerOptions): JavaRunner {
         sizes = manifest?.teavm.sizes ?? {};
       }
       await startCompileWorker();
+      if (!helloChecked) {
+        const detail = await checkHello();
+        helloChecked = true;
+        options.onSupportChecked?.(detail === null, detail);
+        if (detail !== null) {
+          setStatus('unsupported');
+          return;
+        }
+      }
       setStatus('ready');
     })();
     readyPromise.catch(() => {
@@ -248,6 +301,7 @@ export function createTeavmRunner(options: TeavmRunnerOptions): JavaRunner {
       };
     }
     if (signal.cancelled) return { kind: 'cancelled' };
+    if (status === 'unsupported') return { kind: 'unsupported' };
     compileCount++;
     return compileOnce(files, signal);
   }
@@ -346,6 +400,27 @@ export function createTeavmRunner(options: TeavmRunnerOptions): JavaRunner {
     });
   }
 
+  /** Hello をコンパイルして動かす（準備の途中なので、compile() ではなく compileOnce を直接使う） */
+  async function checkHello(): Promise<string | null> {
+    const assembled = assembleJob(HELLO_JOB, options.harness);
+    const signal: Signal = { cancelled: false };
+    compileCount++;
+    const reply = await compileOnce(
+      { type: 'compile', id: `hello-${++seq}`, files: assembled.files, mainClass: 'JqRun' },
+      signal,
+    );
+    // コンパイラが動かない・返事が無いのは、準備の失敗として扱う（もう一度ダウンロードで直ることがある）
+    if (reply.kind !== 'compiled') {
+      if (reply.kind === 'compile-error') return 'Hello のコンパイルでエラー';
+      throw new Error(
+        reply.kind === 'internal-error' || reply.kind === 'not-ready'
+          ? reply.message
+          : `Hello のコンパイルが終わらない（${reply.kind}）`,
+      );
+    }
+    return helloVerdict(await execute(reply.wasm, HELLO_JOB, undefined, signal));
+  }
+
   return {
     get status() {
       return status;
@@ -393,6 +468,8 @@ export function createTeavmRunner(options: TeavmRunnerOptions): JavaRunner {
         );
         if (signal.cancelled || reply.kind === 'cancelled') return { kind: 'cancelled' };
         switch (reply.kind) {
+          case 'unsupported':
+            return { kind: 'unsupported' };
           case 'timeout':
             return {
               kind: 'internal-error',

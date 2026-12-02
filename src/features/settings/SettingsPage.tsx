@@ -125,9 +125,11 @@ function JavaSection() {
       ok ? null : 'WebAssembly GC（WasmGC）が使えない',
     );
     setChecked(
-      ok
-        ? 'このブラウザで Java を動かせます。'
-        : 'このブラウザでは Java を動かせません（WasmGC が使えない）。',
+      !ok
+        ? 'このブラウザでは Java を動かせません（WasmGC が使えない）。'
+        : runner.status === 'unsupported'
+          ? 'WasmGC は使えます。Hello を動かす確かめは、ページを再読み込みしたあとの準備でもう一度行います。'
+          : 'このブラウザで Java を動かせます。',
     );
   };
 

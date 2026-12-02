@@ -71,6 +71,26 @@ describe('explainDiagnostic（設計書 4-7 の表）', () => {
     );
   });
 
+  it('日本語の JDK（手元で実行した JqCheck.java）の文言でも、見つからない名前を出す', () => {
+    // JDK 25.0.5 の日本語の出力の形（2026-12-02 に手元で確かめた）
+    const d = diag({
+      file: 'JqProblemTests.java',
+      origin: 'tests',
+      message:
+        'シンボルを見つけられません\n  シンボル:   メソッド twice(int)\n  場所: タイプMainの変数 m',
+    });
+    expect(explainDiagnostic(d, errors)).toMatchObject({ kind: 'missing-symbol', name: 'twice' });
+    const applied = diag({
+      file: 'JqProblemTests.java',
+      origin: 'tests',
+      message: 'クラス Mainのメソッド thriceは指定された型に適用できません。\n  期待値: int',
+    });
+    expect(explainDiagnostic(applied, errors)).toMatchObject({
+      kind: 'missing-symbol',
+      name: 'thrice',
+    });
+  });
+
   it('クラスの重複（Jq で始まる名前は予約）', () => {
     expect(explainDiagnostic(diag({ message: 'duplicate class: Pos' }), errors)).toMatchObject({
       kind: 'duplicate-class',

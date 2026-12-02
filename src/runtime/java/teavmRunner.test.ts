@@ -68,6 +68,8 @@ function setup(
     startTimeoutMs?: number;
     /** n 番目（1始まり）の compile.worker の init を失敗させる */
     failInit?: (n: number) => boolean;
+    helloCheck?: boolean;
+    onSupportChecked?: (ok: boolean, detail: string | null) => void;
   } = {},
 ) {
   const compileWorkers: FakeWorker[] = [];
@@ -83,6 +85,8 @@ function setup(
     compileTimeoutMs: extra.compileTimeoutMs,
     recycleAfter: extra.recycleAfter,
     startTimeoutMs: extra.startTimeoutMs,
+    helloCheck: extra.helloCheck,
+    onSupportChecked: extra.onSupportChecked,
     createCompileWorker: () => {
       const n = compileWorkers.length + 1;
       const w = new FakeWorker((self, raw) => {
@@ -143,6 +147,70 @@ const job: RunJob = {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+/** Hello（4-9）を動かしたときの標準エラー */
+function helloStderr(actual: string) {
+  return [
+    line({ t: 'hello', v: 2, step: 'jq.hello', rev: 1, source: 'compact' }),
+    line({ t: 'case', stage: 0, i: 0, name: 'そのまま実行', ok: null, actual, error: null }),
+    line({ t: 'done', step: 'jq.hello', rev: 1, passed: 0, total: 0 }),
+  ].join('');
+}
+
+describe('Hello で確かめる（設計書 4-9 の 2）', () => {
+  it('最初の準備で Hello を動かし、hello が出れば ready。結果を知らせる', async () => {
+    const checked: [boolean, string | null][] = [];
+    const { runner, runWorkers } = setup(
+      {
+        run: (msg, w) => {
+          w.emit({ type: 'started', id: msg.id });
+          w.emit({ type: 'stderr', id: msg.id, text: helloStderr('hello\n') });
+          w.emit({ type: 'exit', id: msg.id, code: 0 });
+        },
+      },
+      { helloCheck: true, onSupportChecked: (ok, d) => checked.push([ok, d]) },
+    );
+    await runner.prepare();
+    expect(runner.status).toBe('ready');
+    expect(checked).toEqual([[true, null]]);
+    expect(runWorkers).toHaveLength(1);
+    // 2回目の準備では確かめない
+    await runner.prepare();
+    expect(runWorkers).toHaveLength(1);
+  });
+
+  it('Hello が動かなければ unsupported。そのあとの run は unsupported を返す', async () => {
+    const checked: [boolean, string | null][] = [];
+    const { runner } = setup(
+      {
+        run: (msg, w) => {
+          w.emit({ type: 'started', id: msg.id });
+          w.emit({ type: 'crash', id: msg.id, kind: 'unknown', message: 'CompileError: x' });
+        },
+      },
+      { helloCheck: true, onSupportChecked: (ok, d) => checked.push([ok, d]) },
+    );
+    await runner.prepare();
+    expect(runner.status).toBe('unsupported');
+    expect(checked[0][0]).toBe(false);
+    expect(checked[0][1]).toContain('Hello を動かせない');
+    expect(await runner.run(job)).toEqual({ kind: 'unsupported' });
+  });
+
+  it('準備の途中で run を呼んでも、Hello で動かないと分かれば unsupported を返す', async () => {
+    const { runner } = setup(
+      {
+        run: (msg, w) => {
+          w.emit({ type: 'started', id: msg.id });
+          w.emit({ type: 'stderr', id: msg.id, text: helloStderr('') });
+          w.emit({ type: 'exit', id: msg.id, code: 0 });
+        },
+      },
+      { helloCheck: true },
+    );
+    expect(await runner.run(job)).toEqual({ kind: 'unsupported' });
+  });
 });
 
 describe('createTeavmRunner', () => {

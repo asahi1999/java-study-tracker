@@ -79,6 +79,11 @@ export function missingName(message: string): string | null {
   return (
     /symbol:\s+(?:method|variable|class|record|interface|enum)\s+([\w$]+)/.exec(message)?.[1] ??
     /(?:method|constructor)\s+([\w$]+)\s+in\s+(?:class|record)\s+/.exec(message)?.[1] ??
+    // 日本語の JDK（手元で実行した JqCheck.java の出力。設計書 5-6）
+    /シンボル:\s+(?:メソッド|変数|クラス|レコード|インタフェース|列挙型)\s+([\w$]+)/.exec(
+      message,
+    )?.[1] ??
+    /の(?:メソッド|コンストラクタ)\s+([\w$]+)は指定された型に適用できません/.exec(message)?.[1] ??
     null
   );
 }
@@ -96,7 +101,7 @@ export function explainDiagnostic(d: Diagnostic, errors: ErrorEntry[]): CompileE
     return { kind: 'learner', diagnostic: d, dex: matchCompileDex(d.message, errors) };
   if (
     (d.origin === 'harness' || d.origin === 'tests') &&
-    /^(?:cannot find symbol|method .+ cannot be applied|constructor .+ cannot be applied)/.test(
+    /^(?:cannot find symbol|method .+ cannot be applied|constructor .+ cannot be applied|シンボルを見つけられません|.+の(?:メソッド|コンストラクタ) .+は指定された型に適用できません)/.test(
       firstLine(d.message),
     )
   ) {

@@ -5,6 +5,7 @@ import { HashRouter } from 'react-router-dom';
 import { TileSprites } from '@/components/tiles/TileSprites';
 import { LoadingScreen } from '@/components/ui/LoadingScreen';
 import { createGeneratedContent } from '@/content/loader';
+import { saveJavaSupport } from '@/db/v2/meta';
 import { browserHarness } from '@/runtime/java/harnessSources';
 import { createUnsupportedRunner, isWasmGcSupported } from '@/runtime/java/support';
 import { createTeavmRunner } from '@/runtime/java/teavmRunner';
@@ -21,7 +22,14 @@ function createServices(): { services: AppServices; supported: boolean } {
     supported,
     services: {
       runner: supported
-        ? createTeavmRunner({ baseUrl: import.meta.env.BASE_URL, harness: browserHarness })
+        ? createTeavmRunner({
+            baseUrl: import.meta.env.BASE_URL,
+            harness: browserHarness,
+            // 最初の準備で Hello を動かして確かめ、結果を meta.java に残す（設計書 4-9、N-BR-1）
+            helloCheck: true,
+            onSupportChecked: (ok, detail) =>
+              void saveJavaSupport(ok ? 'ok' : 'unsupported', new Date().toISOString(), detail),
+          })
         : createUnsupportedRunner(),
       content: createGeneratedContent(),
       now: () => new Date(),
