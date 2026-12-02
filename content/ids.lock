@@ -96,6 +96,22 @@ step ch05.patrol 1 256b3b0397f3
 step ch05.patterns 1 1789237c1e02
 step ch05.turn-right 1 59b16a620f3c
 step ch05.who-moves 1 56484f64d879
+step ch06.bag-list 1 00c188c67b3c
+step ch06.bag-ops 1 5594e767791b
+step ch06.count-items 1 59cda6105d16
+step ch06.dex-check 1 879327f53f06
+step ch06.equals-hashcode 1 c1788a93ab5b
+step ch06.fix-equals 1 39714efc49df
+step ch06.fix-get-null 1 8c617a3ff401
+step ch06.lists 1 e295115a2a63
+step ch06.map-order 1 07dc12ab0520
+step ch06.maps 1 88cd92169c29
+step ch06.monster-dex 1 abc4ebab69c9
+step ch06.pick-items 1 3eb21a67dc06
+step ch06.same-item 1 a07d7d769f73
+step ch06.sets 1 f3b638f9a715
+step ch06.shortest-path 1 9cef936f1986
+step ch06.step-count 1 1a22d3c0ba5d
 concept abstract
 concept arithmetic
 concept array
@@ -104,6 +120,7 @@ concept arrays-util
 concept break
 concept cast
 concept class
+concept collections-sort
 concept comment
 concept compare
 concept compile-error
@@ -111,14 +128,17 @@ concept compound-assign
 concept concat
 concept constructor
 concept continue
+concept deque
 concept else-if
 concept enum
 concept enum-values
+concept equals-hashcode
 concept extends
 concept field
 concept for
 concept for-each
 concept formatted
+concept generics
 concept if
 concept instance-method
 concept instanceof-pattern
@@ -126,9 +146,12 @@ concept int-division
 concept integer-compare
 concept interface
 concept length
+concept linked-hash-map
+concept list
 concept logic
 concept main
 concept main-method
+concept map
 concept math-max-min
 concept method
 concept modulo
@@ -150,6 +173,7 @@ concept return
 concept scanner
 concept sealed
 concept semicolon
+concept set
 concept split
 concept static
 concept string
@@ -165,6 +189,7 @@ concept to-upper-case
 concept types
 concept variable
 concept while
+concept wrapper
 error already-defined
 error arithmetic
 error array-index

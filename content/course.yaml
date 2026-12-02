@@ -153,7 +153,12 @@ chapters:
     dungeon: { version: v0.6, adds: アイテム・持ち物・魔物図鑑 }
     plannedMinutes: 168
     askStage: List・Map・Set・ArrayDeque まで。例外処理、ラムダ・Stream はまだ
-    parts: []
+    parts:
+      - { n: 1, title: 持ち物を並べる }
+      - { n: 2, title: 種類ごとに数える }
+      - { n: 3, title: 魔物図鑑 }
+      - { n: 4, title: 同じアイテムとは }
+      - { n: 5, title: 階段までの近道 }
     allow:
       keywords: ['<>']
       apis:
