@@ -285,3 +285,41 @@
   name: record のパターン
   chapter: 5
   oneLine: switch の case で、record の中の値を取り出す
+
+# 第6章
+- id: list
+  name: List と ArrayList
+  chapter: 6
+  oneLine: 順番に並べて、あとから足したり消したりできる入れ物
+- id: generics
+  name: 型引数 < >
+  chapter: 6
+  oneLine: 入れ物に入れる物の型を <String> のように決める
+- id: wrapper
+  name: Integer（ラッパークラス）
+  chapter: 6
+  oneLine: int を入れ物に入れるための型。int と自動で変わる
+- id: map
+  name: Map と TreeMap
+  chapter: 6
+  oneLine: キーで値を引く表。TreeMap はキーの順に並ぶ
+- id: linked-hash-map
+  name: LinkedHashMap
+  chapter: 6
+  oneLine: 入れた順を覚えている Map
+- id: set
+  name: Set と TreeSet
+  chapter: 6
+  oneLine: 同じものを1つだけ持つ入れ物
+- id: collections-sort
+  name: Collections.sort・max・min
+  chapter: 6
+  oneLine: List を小さい順に並べる。いちばん大きい・小さい値を取る
+- id: equals-hashcode
+  name: equals と hashCode の上書き
+  chapter: 6
+  oneLine: 中身が同じなら同じとみなす。2つは組で上書きする
+- id: deque
+  name: ArrayDeque
+  chapter: 6
+  oneLine: 先に入れた物から順に取り出す行列
