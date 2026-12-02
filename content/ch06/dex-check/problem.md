@@ -18,7 +18,7 @@ judge:
       stdin: "スライム コウモリ スライム\n"
     - name: 3種に出会った
       stdin: "ゴースト チェイサー ゴブリン ゴースト\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
@@ -58,4 +58,4 @@ reviewed: false
 ## 解説
 
 `dex.contains(name)` で、図鑑に入っているかが分かる。種類の数は `dex.size()`。同じ名前を何回 `add` しても、Set には1つだけ入る。
-`met.length` だと、2回出会ったスライムを2回数えて `3` になる。`if (dex.add(name))` は、調べるついでに図鑑へ入れてしまうので、全部の名前が出る。
+`met.length` だと、2回出会ったスライムを2回数えて `3` になる。`if (dex.add(name))` は、まだいない魔物で `true` になり、そのついでに図鑑へ入れてしまう。出会った魔物が `？？？` になり、図鑑も 5 種になる。

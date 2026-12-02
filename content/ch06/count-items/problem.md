@@ -18,7 +18,7 @@ judge:
       stdin: "薬 金貨 薬 鍵 金貨 金貨\n"
     - name: 3つ拾った
       stdin: "鍵 鍵 薬\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

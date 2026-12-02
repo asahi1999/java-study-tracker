@@ -16,7 +16,7 @@ judge:
     - name: 扉と道具屋
 expectError:
   kind: test
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
@@ -39,13 +39,14 @@ false
 
 ## ヒント2
 
-名前と強さの2つを比べる。カード「同じアイテムとは」の形のうち、比べるところを2つにする。
+カード「同じアイテムとは」の形で、`equals` と `hashCode` を足す。カードの薬は回復量の1つだけを比べた。`Item` は名前と強さの2つを比べる。
 
 ## ヒント3
 
-`equals` の頭は、カードと同じく `public` を付け、引数の型を `Object` にする。`hashCode` の `Objects.hash` には、比べたフィールドを2つとも渡す。
+2つの比べ方を `&&` でつなぐ。名前は文字列なので `equals`、強さは `==` で比べる。`Objects.hash` には、比べたフィールドを2つとも渡す。
 
 ## 解説
 
 `equals` で `o instanceof Item other` を調べ、`name.equals(other.name) && power == other.power` を返す。`hashCode` は `Objects.hash(name, power)`。これで `contains` と `remove` が中身で探す。
 `public` を付けないとコンパイルエラー。引数を `Item other` にすると別のメソッドになり、`contains` からは呼ばれない。
+名前を `==` で比べると、同じ文字でも別に作った文字列のときに `false` になる（判定の `equals` のテストで落ちる）。

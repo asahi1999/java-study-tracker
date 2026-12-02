@@ -12,9 +12,9 @@ public class Main {
         for (String name : met) {
             dex.add(name);
             if (dex.contains(name)) {
-                System.out.println("新しい魔物: " + name);
-            } else {
                 System.out.println("また会った: " + name);
+            } else {
+                System.out.println("新しい魔物: " + name);
             }
         }
         System.out.println("図鑑 " + dex);

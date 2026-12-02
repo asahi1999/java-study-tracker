@@ -12,7 +12,7 @@ goal: 持ち物に番号が付いて並ぶ
 source: class
 judge:
   mode: tests
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

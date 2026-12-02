@@ -9,7 +9,7 @@ order: 90
 concepts: [set, collections-sort]
 minutes: 3
 source: class
-reviewed: false
+reviewed: true
 ---
 
 ## 説明

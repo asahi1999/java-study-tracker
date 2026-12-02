@@ -14,7 +14,7 @@ choices:
   - "true\nfalse\n1\n"
   - "true\ntrue\n0\n"
   - "false\nfalse\n1\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

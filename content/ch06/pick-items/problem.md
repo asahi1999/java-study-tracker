@@ -15,7 +15,7 @@ judge:
   mode: output
   cases:
     - name: 通路を歩く
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
@@ -44,7 +44,7 @@ reviewed: false
 
 ## ヒント3
 
-List の数を返すメソッドは、カード「持ち物を List に入れる」の「よく使うメソッド」の最初の行にある。
+List の数を返すメソッドは、カード「持ち物を List に入れる」の「よく使うメソッド」の最初の項目にある。
 
 ## 解説
 

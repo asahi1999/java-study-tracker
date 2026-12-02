@@ -18,7 +18,7 @@ expectError:
   kind: exception
   dex: null-pointer
   type: java.lang.NullPointerException
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
@@ -48,5 +48,5 @@ reviewed: false
 
 ## 解説
 
-`bag.getOrDefault(name, 0)` なら、鍵のように無いキーでは `0` が返る。`bag` に組を足さないので、最後の行も変わらない。
+`bag.getOrDefault(name, 0)` なら、鍵のように無いキーでは `0` が返る。`bag` に組を足さないので、出力の最後の行も変わらない。
 `Integer n` にすると止まらないが、`鍵 null 個` と出る。先に `put(name, 0)` すると、`bag` に `鍵=0` が増えてしまう。

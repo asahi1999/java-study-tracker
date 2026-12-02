@@ -13,7 +13,7 @@ optional: true
 source: class
 judge:
   mode: tests
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

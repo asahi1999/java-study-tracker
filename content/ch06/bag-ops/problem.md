@@ -14,7 +14,7 @@ choices:
   - "[剣, 盾]\n-1\ntrue\n"
   - "[剣, 盾, 薬]\n2\ntrue\n"
   - "[盾, 薬]\n1\nfalse\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
