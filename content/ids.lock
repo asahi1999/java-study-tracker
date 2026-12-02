@@ -106,6 +106,19 @@ step ch06.same-item 1 a07d7d769f73
 step ch06.sets 1 f3b638f9a715
 step ch06.shortest-path 1 9cef936f1986
 step ch06.step-count 1 1a22d3c0ba5d
+step ch07.close-order 1 e08a58d6472c
+step ch07.fix-catch-order 1 f360488da063
+step ch07.fix-swallow 1 cc4f00653095
+step ch07.fix-unreported 1 8d84beef62c7
+step ch07.load-save 1 7ef383879801
+step ch07.more-catches 1 86c6cda0e85e
+step ch07.out-of-map 1 30c727c520f1
+step ch07.read-value 1 164b56587b11
+step ch07.skip-rest 1 0a96e5af8369
+step ch07.throw-custom 1 935768092257
+step ch07.try-catch 1 3ea194d0e72b
+step ch07.two-catches 1 e95934a31847
+step ch07.who-catches 1 f6971b1db170
 concept abstract
 concept arithmetic
 concept array
@@ -113,6 +126,7 @@ concept array-2d
 concept arrays-util
 concept break
 concept cast
+concept checked-exception
 concept class
 concept collections-sort
 concept comment
@@ -122,6 +136,7 @@ concept compound-assign
 concept concat
 concept constructor
 concept continue
+concept custom-exception
 concept deque
 concept else-if
 concept enum
@@ -129,6 +144,7 @@ concept enum-values
 concept equals-hashcode
 concept extends
 concept field
+concept finally
 concept for
 concept for-each
 concept formatted
@@ -149,12 +165,14 @@ concept map
 concept math-max-min
 concept method
 concept modulo
+concept multi-catch
 concept nested-loop
 concept new-object
 concept null-value
 concept object-equals
 concept overload
 concept override
+concept parse-int
 concept polymorphism
 concept print
 concept printf
@@ -176,13 +194,17 @@ concept super
 concept switch
 concept ternary
 concept this
+concept throw
 concept to-char-array
 concept to-string
 concept to-upper-case
+concept try-catch
+concept try-with-resources
 concept types
 concept variable
 concept while
 concept wrapper
+error already-caught
 error already-defined
 error arithmetic
 error array-index
@@ -200,5 +222,6 @@ error semicolon-expected
 error unclosed-string
 error unimplemented-abstract
 error uninitialized
+error unreported-exception
 gift floor-moss
 gift wall-brick

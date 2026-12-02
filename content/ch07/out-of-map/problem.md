@@ -14,7 +14,7 @@ judge:
   mode: output
   cases:
     - name: 4行のセーブデータ
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

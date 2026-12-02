@@ -9,7 +9,7 @@ order: 10
 concepts: [parse-int, try-catch]
 minutes: 3
 source: class
-reviewed: false
+reviewed: true
 ---
 
 ## 説明

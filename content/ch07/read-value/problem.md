@@ -16,7 +16,7 @@ expectError:
   kind: exception
   dex: number-format
   type: java.lang.NumberFormatException
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

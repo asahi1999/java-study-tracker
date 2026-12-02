@@ -17,7 +17,7 @@ judge:
 expectError:
   kind: compile
   dex: already-caught
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

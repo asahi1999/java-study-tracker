@@ -9,7 +9,7 @@ order: 80
 concepts: [throw, custom-exception, checked-exception]
 minutes: 3
 source: class
-reviewed: false
+reviewed: true
 ---
 
 ## 説明
@@ -47,4 +47,4 @@ class BrokenSaveException extends Exception {
 
 メソッドの中で捕まえなかった例外は、そのメソッドをそこで終わらせて、呼んだ側へ伝わる。呼んだ側の catch が捕まえる。
 
-下のコードは、セーブデータの HP を読む。`readHp` の `throws BrokenSaveException` を消してみる。
+下のコードは、セーブデータの HP を読む。`readHp` の `throws BrokenSaveException` を消して、出るエラーを見てみる。`throw` の文のほかに、`main` の catch にも「この try の中では投げられない」というエラーが出る。

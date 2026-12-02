@@ -17,7 +17,7 @@ judge:
     - name: 2行が壊れている
 expectError:
   kind: test
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

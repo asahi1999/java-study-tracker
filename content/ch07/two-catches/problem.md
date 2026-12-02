@@ -18,14 +18,14 @@ expectError:
   kind: exception
   dex: array-index
   type: java.lang.ArrayIndexOutOfBoundsException
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
 
 セーブデータの1行は `名前=値`。`split("=")` で `=` の前と後ろに分け、値を数にして出す。数字じゃない値は、catch で捕まえている。
 
-ところが、`gold` の行には `=` が無い。この行で、例外で止まる。この例外を捕まえる catch を足して、`gold … = が無い` と出す。できあがりはこうなる。
+ところが、`gold` の行には `=` が無い。この行で例外が起きて、止まる。この例外を捕まえる catch を足して、`gold … = が無い` と出す。できあがりはこうなる。
 
 ```text
 hp は 30

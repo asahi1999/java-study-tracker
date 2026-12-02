@@ -9,7 +9,7 @@ order: 40
 concepts: [multi-catch, finally, try-with-resources]
 minutes: 3
 source: class
-reviewed: false
+reviewed: true
 ---
 
 ## 説明
@@ -26,7 +26,7 @@ try の後ろに、catch をいくつも並べられる。例外が起きると�
 例外もクラスで、第5章の `extends` と同じ親子がある。
 
 - `Exception` … ほとんど全部の例外の親。`catch (Exception e)` は、どの例外も捕まえる
-- `RuntimeException` … `Exception` の子。`NumberFormatException`・`ArithmeticException`・`ArrayIndexOutOfBoundsException` は、どれも `RuntimeException` の子
+- `RuntimeException` … `Exception` の子。`NumberFormatException`・`ArithmeticException`・`ArrayIndexOutOfBoundsException` は、どれも `RuntimeException` の子（子の子も含めて、ここでは子と呼ぶ）
 
 親の型の catch は、子の型の例外も捕まえる。
 

@@ -14,7 +14,7 @@ choices:
   - "読む 10\n足した\n読む 2O\n壊れている\n合計 10\n"
   - "読む 10\n足した\n読む 2O\n壊れている\n読む 5\n足した\n合計 15\n"
   - "読む 10\n足した\n読む 2O\n壊れている\n足した\n読む 5\n足した\n合計 15\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

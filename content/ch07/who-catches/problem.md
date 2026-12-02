@@ -15,7 +15,7 @@ choices:
   - "足した 10\nロードできない\n足した 5\n合計 15\nおわり\n"
   - "足した 10\n合計 10\nおわり\n"
   - "足した 10\nロードできない\nおわり\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

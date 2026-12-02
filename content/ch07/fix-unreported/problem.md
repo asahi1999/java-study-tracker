@@ -21,7 +21,7 @@ judge:
 expectError:
   kind: compile
   dex: unreported-exception
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
