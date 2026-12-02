@@ -16,7 +16,7 @@ judge:
 expectError:
   kind: compile
   dex: cannot-find-symbol
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

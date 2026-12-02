@@ -21,7 +21,7 @@ allowExtra:
     reason: ひな形の main は、学習者がこれから書く Chest を使う（ひな形のままはコンパイルエラーの問題）
   - api: Chest#label
     reason: 同じ。label は学習者がこれから書くメソッド
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

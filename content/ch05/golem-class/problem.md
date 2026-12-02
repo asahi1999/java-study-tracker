@@ -19,7 +19,7 @@ expectError:
 allowExtra:
   - api: Golem
     reason: ひな形の main は、学習者がこれから書く Golem を使う（ひな形のままはコンパイルエラーの問題）
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

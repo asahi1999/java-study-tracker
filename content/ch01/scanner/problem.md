@@ -10,7 +10,7 @@ concepts: [scanner]
 minutes: 2
 source: compact
 stdin: "ユウ\n7 こんぼう\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 説明
@@ -28,6 +28,6 @@ Scanner sc = new Scanner(System.in);
 
 この画面では、入力は問題が渡す。コードの下の「入力」に出る。手で打つ欄は無い。
 
-`Scanner` は `main` の中で1回だけ作る。`void main()` の形では、そのまま使える。手元で `public class` の形で書くときは、ファイルの先頭に `import java.util.Scanner;` が要る。
+`Scanner` は `main` の中で1回だけ作る。`void main()` の形では、`import` を書かずにそのまま使える（第4章で習う `public class` の形では、ファイルの先頭に `import java.util.Scanner;` が要る）。
 
-下のコードの `sc.next()` を `sc.nextInt()` に変えてみる。`こんぼう` は整数ではないので、`InputMismatchException`（入力の形が合わない）で止まる。
+下のコードの `String weapon = sc.next();` を `int weapon = sc.nextInt();` に変えてみる。`こんぼう` は整数ではないので、`InputMismatchException`（入力の形が合わない）で止まる。

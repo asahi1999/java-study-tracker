@@ -20,7 +20,7 @@ judge:
       stdin: "7 4\n"
     - name: 幅 13・高さ 5
       stdin: "13 5\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

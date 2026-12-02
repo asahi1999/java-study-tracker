@@ -22,6 +22,8 @@ step ch01.int-division 1 b97f94386b0c
 step ch01.level-up 1 84097bd2eac0
 step ch01.modulo 1 a0af267f29b0
 step ch01.printf 1 cb46faf99ff1
+step ch01.read-attack 1 d2b98182add9
+step ch01.scanner 1 d39ed6c9900d
 step ch01.status-frame 1 c4f1ef44a74a
 step ch01.status-line 1 8883755a19dd
 step ch01.string-methods 1 06e0c39aff89
@@ -38,6 +40,7 @@ step ch02.loops 1 14982e68e7d6
 step ch02.nested 1 2321003641a2
 step ch02.pick-tile 1 46747a817d68
 step ch02.room-door 1 92305b8e1545
+step ch02.room-size 1 25b3fd9eee5b
 step ch02.switch-ternary 1 5fdd51c72311
 step ch02.torch-row 1 e26da6cafe56
 step ch02.walled-room 1 dedb8efef826
@@ -45,6 +48,7 @@ step ch02.which-branch 1 c8660536d487
 step ch03.after-walk 1 ea97d4a8fd4e
 step ch03.arrays 1 ecacca68da09
 step ch03.can-move 1 f170944f4fe4
+step ch03.count-walls 1 87b30da260f9
 step ch03.draw-map 1 7dafe5199f5a
 step ch03.fix-missing-return 1 c6bf2247b6ce
 step ch03.fix-out-of-range 1 26c15ada5fdf
@@ -60,6 +64,7 @@ step ch03.string-builder 1 76d92bf4ef41
 step ch03.walked-path 1 a2e4f3e06740
 step ch04.attack-method 1 57becbfe1fa2
 step ch04.battle-log 1 fcae768a1eb1
+step ch04.chest-class 1 28d55d05efb9
 step ch04.classes 1 de4b71097ebb
 step ch04.constructor 1 68ac8c394344
 step ch04.constructor-body 1 a2f1bf63c6d3
@@ -84,6 +89,7 @@ step ch05.directions 1 b681ddbce30f
 step ch05.extends 1 0ddca00d6d02
 step ch05.fix-class-cast 1 5759e7d9096f
 step ch05.fix-missing-method 1 8008530f0714
+step ch05.golem-class 1 f27718a36f5e
 step ch05.monster-map 1 d9d6209e706e
 step ch05.on-map 1 199b0ddf7994
 step ch05.patrol 1 256b3b0397f3
