@@ -91,6 +91,10 @@
   name: キャスト
   chapter: 1
   oneLine: (double) などで値の型を変える
+- id: scanner
+  name: Scanner
+  chapter: 1
+  oneLine: 入力を読む（nextLine・nextInt・next）
 # 第2章
 - id: compare
   name: 比べる記号
