@@ -34,6 +34,7 @@ describe('content-verify（JDK・teavm-javac）', () => {
       'test-vectors double.json',
       'test-vectors normalize.json・json-escape.json',
       'test-vectors scanner.json',
+      'test-vectors state.json',
     ]);
     expect(report.ok).toBe(true);
   });

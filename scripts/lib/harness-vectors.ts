@@ -6,12 +6,14 @@ import path from 'node:path';
 
 import { generateJqCases } from '../../src/domain/java/harness.ts';
 import { toJavaStringLiteral } from '../../src/domain/java/javaString.ts';
-import type { SourceFile } from '../../src/domain/java/types.ts';
+import { buildJqCheckFile, readLocalOutput } from '../../src/domain/java/jqCheckFile.ts';
+import type { SourceFile, SourceKind } from '../../src/domain/java/types.ts';
+import type { RunJob } from '../../src/runtime/java/JavaRunner.ts';
 import { loadHarness } from './harness-files.ts';
-import { compileWithJdk, runWithJdk } from './jdk.ts';
+import { compileWithJdk, runJqCheckSource, runWithJdk } from './jdk.ts';
 import { JAVA_DIR } from './paths.ts';
 import { runTeavmIsolated } from './teavm-run.ts';
-import type { Engine } from './verify.ts';
+import { checkAllPass, type Engine, ENGINE_LABEL, runOnEngine } from './verify.ts';
 
 export type VectorReport = { id: string; ok: boolean; problems: string[] };
 
@@ -327,6 +329,57 @@ export async function verifyDoubleVectors(engines: Engine[]): Promise<VectorRepo
             keep(outputs.get('jdk') ?? ''),
             keep(teavm),
           );
+    return { id, ok: problems.length === 0, problems };
+  } catch (e) {
+    return { id, ok: false, problems: [(e as Error).message] };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 実行の単位ごとの状態（state.json。設計書 5-3、コードレビュー 2〜4a H-1）
+
+export type StateVector = {
+  name: string;
+  source: SourceKind;
+  code: string;
+  stdin: string;
+  cases: { name: string; stdin: string; expected: string }[];
+  tests?: string;
+};
+
+export function stateJob(v: StateVector): RunJob {
+  return {
+    stepId: 'test-vectors.state',
+    rev: 1,
+    source: v.source,
+    learnerFiles: [{ path: 'Main.java', content: v.code }],
+    givenFiles: [],
+    testsJava: v.tests ?? null,
+    stdin: v.stdin,
+    stages: [{ n: 1, cases: v.cases }],
+    timeoutMs: 3000,
+  };
+}
+
+/** static を使う正しいコードが、JDK・teavm・手元の JqCheck.java（JDK）の全部で、全部の松明をともすか */
+export async function verifyStateVectors(engines: Engine[]): Promise<VectorReport> {
+  const id = 'test-vectors state.json';
+  try {
+    const { cases } = loadVectors<{ cases: StateVector[] }>('state.json');
+    const problems: string[] = [];
+    for (const v of cases) {
+      const job = stateJob(v);
+      for (const engine of engines) {
+        const why = checkAllPass(await runOnEngine(engine, job));
+        if (why) problems.push(`「${v.name}」（${ENGINE_LABEL[engine]}）: ${why}`);
+      }
+      const file = buildJqCheckFile(job, loadHarness('jdk'));
+      const local = await runJqCheckSource(file.source);
+      const reading = readLocalOutput(local.text, file, job.stepId, job.rev);
+      const result = reading.kind === 'result' ? reading.result : null;
+      const why = result ? checkAllPass(result) : `読めない（${reading.kind}）`;
+      if (why) problems.push(`「${v.name}」（JqCheck.java）: ${why}`);
+    }
     return { id, ok: problems.length === 0, problems };
   } catch (e) {
     return { id, ok: false, problems: [(e as Error).message] };

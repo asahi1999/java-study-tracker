@@ -167,4 +167,23 @@ describe('JqCheck.java を JDK で動かす（設計書 5-6）', () => {
     if (r.kind !== 'result' || r.result.kind !== 'judged') throw new Error(text);
     expect(r.result).toMatchObject({ passed: 3, total: 3 });
   });
+
+  it('static なフィールド・static な Scanner も、ケースごとに新しく作る（コードレビュー 2〜4a H-1）', () => {
+    const code = [
+      'static Scanner sc = new Scanner(System.in);',
+      'static int calls = 0;',
+      '',
+      'void main() {',
+      '    calls++;',
+      '    String name = sc.nextLine();',
+      '    int n = sc.nextInt();',
+      '    System.out.println(name + ": " + n * 2 * calls);',
+      '}',
+      '',
+    ].join('\n');
+    const { file, text } = runLocally(compactJob(code));
+    const r = readLocalOutput(text, file, 'ch01.local-check', 3);
+    if (r.kind !== 'result' || r.result.kind !== 'judged') throw new Error(text);
+    expect(r.result).toMatchObject({ passed: 2, total: 2, displayOutput: '勇者: 6\n' });
+  });
 });

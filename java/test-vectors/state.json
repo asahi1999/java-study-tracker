@@ -1,0 +1,91 @@
+{
+  "description": "実行の単位ごとに状態が新しくなること（03-design.md 5-3「ケースと static の状態」、コードレビュー 2〜4a H-1）。どれも「java Main.java」で1回ずつ動かすと全部のケースに合う正しいコード。JDK・teavm・手元の JqCheck.java の全部で、全部の松明がともること",
+  "cases": [
+    {
+      "name": "static なフィールドを数える（class）",
+      "source": "class",
+      "code": "public class Main {\n    static int count = 0;\n\n    public static void main(String[] args) {\n        count++;\n        System.out.println(count);\n    }\n}\n",
+      "stdin": "",
+      "cases": [
+        {
+          "name": "1回目",
+          "stdin": "",
+          "expected": "1\n"
+        },
+        {
+          "name": "2回目",
+          "stdin": "",
+          "expected": "1\n"
+        }
+      ]
+    },
+    {
+      "name": "static な Scanner（class）",
+      "source": "class",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static Scanner sc = new Scanner(System.in);\n\n    public static void main(String[] args) {\n        int n = sc.nextInt();\n        System.out.println(n * 2);\n    }\n}\n",
+      "stdin": "3\n",
+      "cases": [
+        {
+          "name": "3",
+          "stdin": "3\n",
+          "expected": "6\n"
+        },
+        {
+          "name": "10",
+          "stdin": "10\n",
+          "expected": "20\n"
+        }
+      ]
+    },
+    {
+      "name": "static final のリストに足す（class）",
+      "source": "class",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static final List<String> LOG = new ArrayList<>();\n\n    public static void main(String[] args) {\n        LOG.add(\"start\");\n        System.out.println(LOG.size());\n    }\n}\n",
+      "stdin": "",
+      "cases": [
+        {
+          "name": "1回目",
+          "stdin": "",
+          "expected": "1\n"
+        },
+        {
+          "name": "2回目",
+          "stdin": "",
+          "expected": "1\n"
+        }
+      ]
+    },
+    {
+      "name": "static なフィールドと static な Scanner（compact）",
+      "source": "compact",
+      "code": "static Scanner sc = new Scanner(System.in);\nstatic int total = 0;\n\nvoid main() {\n    total += sc.nextInt();\n    System.out.println(total);\n}\n",
+      "stdin": "4\n",
+      "cases": [
+        {
+          "name": "4",
+          "stdin": "4\n",
+          "expected": "4\n"
+        },
+        {
+          "name": "7",
+          "stdin": "7\n",
+          "expected": "7\n"
+        }
+      ]
+    },
+    {
+      "name": "そのまま実行で static を変えたあとのテスト関数（class）",
+      "source": "class",
+      "code": "public class Main {\n    static int calls = 0;\n\n    static int next() {\n        calls++;\n        return calls;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(next());\n    }\n}\n",
+      "stdin": "",
+      "cases": [
+        {
+          "name": "main",
+          "stdin": "",
+          "expected": "1\n"
+        }
+      ],
+      "tests": "final class JqProblemTests extends JqTests {\n    @Override\n    void run(int stage) {\n        check(\"next() の1回目は 1\", () -> Main.next(), 1);\n    }\n}\n"
+    }
+  ]
+}

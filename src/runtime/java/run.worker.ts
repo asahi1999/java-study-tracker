@@ -1,7 +1,8 @@
 // run.worker（実行ごとに新規。設計書 4-2）: app.wasm を読み込んで main を呼び、出力をまとめて送る。
+// 判定（JqRun）は、実行の単位ごとにインスタンスを作り直す（runUnits。コードレビュー 2〜4a H-1）。
 // 時間切れ・出力の上限では、メインスレッドがこの Worker を terminate() する
 import type { RunIn, RunOut } from './core/messages.ts';
-import { runApp } from './core/run.ts';
+import { runUnits } from './core/run.ts';
 import type { TeavmRuntimeModule } from './core/teavmApi.ts';
 
 type WorkerScope = {
@@ -18,7 +19,7 @@ scope.onmessage = (event) => {
   void (async () => {
     try {
       const runtime = (await import(/* @vite-ignore */ msg.runtimeJs)) as TeavmRuntimeModule;
-      const handle = await runApp(
+      const handle = await runUnits(
         runtime.load,
         msg.wasm,
         {
