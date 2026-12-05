@@ -1,0 +1,9 @@
+Log[hero=ケン, monster=スライム, score=40]
+Log[hero=ミナ, monster=ゴブリン, score=80]
+Log[hero=ユウ, monster=コウモリ, score=60]
+Log[hero=ユウ, monster=スライム, score=30]
+--
+80 ミナ
+60 ユウ
+40 ケン
+30 ユウ

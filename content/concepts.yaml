@@ -357,3 +357,45 @@
   name: 検査例外と非検査例外
   chapter: 7
   oneLine: 捕まえるか throws を書かないと、コンパイルエラーになる例外がある
+
+# 第8章
+- id: lambda
+  name: ラムダ式
+  chapter: 8
+  oneLine: x -> 式 の形で、する事を値としてメソッドに渡す
+- id: functional-interface
+  name: Predicate・Function など
+  chapter: 8
+  oneLine: ラムダを入れておく型。調べる・変える・使う・作る
+- id: list-lambda
+  name: forEach と removeIf
+  chapter: 8
+  oneLine: List の全部に同じ事をする。条件に合う物を消す
+- id: method-ref
+  name: メソッド参照
+  chapter: 8
+  oneLine: Log::hero のように、メソッドを1つ呼ぶだけのラムダを短く書く
+- id: comparator
+  name: Comparator
+  chapter: 8
+  oneLine: 並べ方を作る。comparing・reversed・thenComparing
+- id: stream
+  name: Stream
+  chapter: 8
+  oneLine: filter・map・sorted・limit をつなげて、流れ作業で絞って変える
+- id: stream-result
+  name: Stream の最後の作業
+  chapter: 8
+  oneLine: toList・count・joining・sum で、流れから結果を1つ作る
+- id: int-stream
+  name: IntStream.range
+  chapter: 8
+  oneLine: 0 から、n の1つ手前までの int を順に流す
+- id: optional
+  name: Optional
+  chapter: 8
+  oneLine: 無いかもしれない値の入れ物。orElse で無いときの代わりを決める
+- id: grouping-by
+  name: groupingBy
+  chapter: 8
+  oneLine: キーごとにまとめて、数える・足す。TreeMap::new で順を決める

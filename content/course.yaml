@@ -238,7 +238,12 @@ chapters:
     dungeon: { version: v0.8, adds: 冒険の記録のランキングと棒グラフ }
     plannedMinutes: 168
     askStage: ラムダ・メソッド参照・Comparator・Stream・Optional まで
-    parts: []
+    parts:
+      - { n: 1, title: ラムダで渡す }
+      - { n: 2, title: 点数で並べる }
+      - { n: 3, title: 上位3件のランキング }
+      - { n: 4, title: 合計と探しもの }
+      - { n: 5, title: 魔物ごとの棒グラフ }
     allow:
       keywords: [lambda, '::']
       apis:
