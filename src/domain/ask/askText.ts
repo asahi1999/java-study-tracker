@@ -194,8 +194,24 @@ export function buildAskText(input: AskInput): string {
 // 問題を報告（10-3）
 
 export const ISSUE_NEW_URL = 'https://github.com/asahi1999/java-study-tracker/issues/new';
-/** URL に入れる本文の上限（長い URL は開けないことがあるため。正確な上限は確かめていない） */
+/**
+ * URL に入れる本文の上限。エンコードしたあとの長さ（%E3%81%82 で9文字）で数える（日本語で URL が9倍になるため。
+ * コードレビュー 2〜4a M-4）。長い URL は開けないことがあるため。正確な上限は確かめていない
+ */
 export const REPORT_BODY_LIMIT = 6_000;
+
+/** エンコードしたあとの長さが limit 以下になる先頭（コードポイントの途中では切らない） */
+export function encodedPrefix(text: string, limit: number): string {
+  let used = 0;
+  let end = 0;
+  for (const ch of text) {
+    const len = encodeURIComponent(ch).length;
+    if (used + len > limit) break;
+    used += len;
+    end += ch.length;
+  }
+  return text.slice(0, end);
+}
 
 export type ReportInput = {
   stepId: string;
@@ -233,9 +249,11 @@ export function reportUrl(report: { title: string; body: string }): {
   url: string;
   truncated: boolean;
 } {
-  const truncated = report.body.length > REPORT_BODY_LIMIT;
+  const head = encodedPrefix(report.body, REPORT_BODY_LIMIT);
+  const truncated = head.length < report.body.length;
+  // コピーできたかは、URL を作ったあとで分かるので、言い切らない（L-8）
   const body = truncated
-    ? `${report.body.slice(0, REPORT_BODY_LIMIT)}\n\n…（長いので、ここまで。全文はクリップボードに入れました。上の続きに貼ってください）\n`
+    ? `${head}\n\n…（長いので、ここまで。全文はアプリがクリップボードに入れています。入っていれば、上の続きに貼ってください）\n`
     : report.body;
   const url = `${ISSUE_NEW_URL}?title=${encodeURIComponent(report.title)}&body=${encodeURIComponent(body)}`;
   return { url, truncated };

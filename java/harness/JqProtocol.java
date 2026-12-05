@@ -11,7 +11,7 @@ final class JqProtocol {
 
     static void hello() {
         emit(new Obj().str("t", "hello").num("v", 2).str("step", JqCases.STEP).num("rev", JqCases.REV)
-                .str("source", JqCases.SOURCE));
+                .str("source", JqCases.SOURCE).str("code", JqCases.CODE));
     }
 
     static void stage(int stage, int passed, int total) {

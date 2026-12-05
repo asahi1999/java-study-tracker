@@ -41,7 +41,7 @@ describe('設定（F-SET・F-DATA）', () => {
       clearedAt: '2026-12-01T00:00:00.000Z',
     });
     const { user } = await renderApp('/settings');
-    await user.click(await screen.findByRole('button', { name: /エクスポート/ }));
+    await user.click(await screen.findByRole('button', { name: /^エクスポート/ }));
     await waitFor(() => expect(downloaded()).toHaveLength(1));
     const [text, fileName] = downloaded()[0];
     expect(fileName).toMatch(/^java-study-tracker-v2-/);

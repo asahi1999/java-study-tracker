@@ -52,6 +52,10 @@ describe('extractImports・blankTopLevelPublic', () => {
       'import java.util.*; // import x;\nString s = "import y;";\nimport static java.lang.Math.max;\n';
     const r = extractImports(src);
     expect(r.imports).toEqual(['import java.util.*;', 'import static java.lang.Math.max;']);
+    expect(r.positions).toEqual([
+      { line: 1, column: 1 },
+      { line: 3, column: 1 },
+    ]);
     expect(r.rest.length).toBe(src.length);
     expect(r.rest.split('\n')[0]).toBe(`${' '.repeat(19)} // import x;`);
     expect(r.rest).toContain('"import y;"');
@@ -318,5 +322,98 @@ describe('readLocalOutput（貼られた出力。設計書 5-4・5-6）', () => 
   it('判定の行もコンパイルエラーも無い → nothing', () => {
     expect(readLocalOutput('Hello\n', f, 'ch00.sample', 2)).toEqual({ kind: 'nothing' });
     expect(readLocalOutput('', f, 'ch00.sample', 2)).toEqual({ kind: 'nothing' });
+  });
+
+  it('2回分を続けて貼ると、最後の1回分だけを読む（コードレビュー 2〜4a M-8）', () => {
+    const passedRun = [
+      hello(),
+      asIs,
+      `${RS}@@jq {"t":"case","stage":1,"i":1,"name":"一覧","ok":true,"actual":"[1]\\n","error":null}`,
+      `${RS}@@jq {"t":"stage","stage":1,"passed":1,"total":1}`,
+      done(1, 1),
+    ];
+    const r = readLocalOutput([...passedRun, ...passedRun].join('\n'), f, 'ch00.sample', 2);
+    if (r.kind !== 'result' || r.result.kind !== 'judged') throw new Error(r.kind);
+    expect(r.result.stages[0].cases).toHaveLength(1);
+    // 合格した出力のあとに、途中で止めた出力を貼った → 合格にしない
+    expect(readLocalOutput([...passedRun, hello(), asIs].join('\n'), f, 'ch00.sample', 2)).toEqual({
+      kind: 'unfinished',
+      check: 'same',
+    });
+    // 合格した出力のあとに、コンパイルエラーの出力 → コンパイルエラー
+    const compile = 'JqCheck.java:5: error: cannot find symbol\n    x\n    ^\n';
+    expect(readLocalOutput([...passedRun, compile].join('\n'), f, 'ch00.sample', 2).kind).toBe(
+      'compile-error',
+    );
+  });
+
+  it('hello と done の問題が違えば、混ざっている（M-8）', () => {
+    expect(
+      readLocalOutput([hello('ch02.other'), done(1, 1)].join('\n'), f, 'ch00.sample', 2),
+    ).toEqual({
+      kind: 'mixed',
+    });
+  });
+
+  it('行の頭の空白と、@@jq の前の1文字（化けた U+001E）は許す（L-9）', () => {
+    const text = [`  ▲${hello().slice(1)}`, ` ▲${done(1, 1).slice(1)}`].join('\n');
+    expect(readLocalOutput(text, f, 'ch00.sample', 2)).toMatchObject({ kind: 'result' });
+  });
+
+  it('学習者の import の書き間違い（1行目に移したもの）は、元の行と列に戻す（M-1）', () => {
+    const file = buildJqCheckFile(
+      job({
+        learnerFiles: [
+          {
+            path: 'Main.java',
+            content: '// メモ\nimport java.util.Scaner;\nvoid main() {\n}\n',
+          },
+        ],
+      }),
+      harness,
+    );
+    const line1 = file.source.split('\n')[0];
+    const col = line1.indexOf('Scaner') + 1;
+    const text = `JqCheck.java:1: error: cannot find symbol\n${line1}\n${' '.repeat(col - 1)}^\n`;
+    const r = readLocalOutput(text, file, 'ch00.sample', 2);
+    if (r.kind !== 'compile-error') throw new Error(r.kind);
+    expect(r.result.diagnostics[0]).toMatchObject({
+      origin: 'learner',
+      file: 'Main.java',
+      line: 2,
+      column: 'import java.util.'.length + 1,
+    });
+  });
+
+  it('1行目の import module のエラー・クラスファイルの版の違いは、古い JDK（M-2）', () => {
+    const text = `JqCheck.java:1: error: class, interface, enum, or record expected\nimport module java.base;\n^\n`;
+    expect(readLocalOutput(text, f, 'ch00.sample', 2)).toEqual({ kind: 'old-jdk' });
+    expect(
+      readLocalOutput(
+        'error: Could not find or load main class JqCheck.java\n',
+        f,
+        'ch00.sample',
+        2,
+      ),
+    ).toEqual({ kind: 'old-jdk' });
+  });
+
+  it('今のコードと違うコードで作った JqCheck.java の結果なら staleCode（L-11）', () => {
+    const withCode = (code: string) =>
+      `${RS}@@jq {"t":"hello","v":2,"step":"ch00.sample","rev":2,"source":"compact","code":"${code}"}`;
+    const same = readLocalOutput(
+      [withCode(f.codeHash), done(1, 1)].join('\n'),
+      f,
+      'ch00.sample',
+      2,
+    );
+    expect(same).toMatchObject({ kind: 'result', staleCode: false });
+    const other = readLocalOutput(
+      [withCode('00000000'), done(1, 1)].join('\n'),
+      f,
+      'ch00.sample',
+      2,
+    );
+    expect(other).toMatchObject({ kind: 'result', staleCode: true });
   });
 });

@@ -5,7 +5,8 @@
 //   --content <dir>: 教材のフォルダ（既定は content/。テストで使う）
 // 確かめること: 使ってよい文法（6-10）・ブラウザで使わない書き方（prohibited.ts）、Solution・alt・Starter・wrong の
 // 落ち方、expected の作成、JDK と teavm の一致、Solution を JDK で2回動かして同じか、teavm での時間が timeoutMs の 1/3 以下か、
-// predict・card の出力、errors.yaml の fixture、ハーネスの共通テストデータ（Scanner・正規化・エスケープ・double）
+// predict・card の出力、errors.yaml の fixture、ハーネスの共通テストデータ（Scanner・正規化・エスケープ・double・
+// 実行の単位ごとの状態（static を使う正しいコードが JDK・teavm・JqCheck.java で通る））
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -28,6 +29,7 @@ import {
 import {
   verifyDoubleVectors,
   verifyScannerVectors,
+  verifyStateVectors,
   verifyTextVectors,
 } from './lib/harness-vectors.ts';
 import { CONTENT_DIR } from './lib/paths.ts';
@@ -143,7 +145,6 @@ function staticChecks(ctx: Ctx, p: LoadedProblem): { problems: string[]; warning
       );
   }
   if (f.runtime === 'browser') {
-    const caseCount = f.judge?.cases?.length ?? 1;
     const files: [string, string | null][] = [
       ...learnerFiles,
       ['Tests.java', p.tests],
@@ -152,7 +153,7 @@ function staticChecks(ctx: Ctx, p: LoadedProblem): { problems: string[]; warning
     ];
     for (const [name, code] of files) {
       if (code === null) continue;
-      for (const hit of findProhibited(code, { caseCount })) {
+      for (const hit of findProhibited(code)) {
         problems.push(
           `${name} ${hit.line}行目: ブラウザで使わない書き方（${hit.label}。代わり: ${hit.instead}）`,
         );
@@ -502,6 +503,11 @@ export async function verifyContent(opts: VerifyOptions): Promise<VerifyReport> 
             id: 'test-vectors double.json',
             files: [],
             run: () => verifyDoubleVectors(ctx.engines),
+          },
+          {
+            id: 'test-vectors state.json',
+            files: [],
+            run: () => verifyStateVectors(ctx.engines),
           },
         ];
   const tasks: Task[] = [

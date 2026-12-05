@@ -24,7 +24,7 @@ import type { Draft } from '@/db/v2/types';
 import { finishReview } from '@/db/v2/welcome';
 import type { ResultWhere } from '@/domain/ask/askText';
 import { dexHitsOf } from '@/domain/java/diagnostics';
-import { findProhibited, type ProhibitedHit } from '@/domain/java/prohibited';
+import { findOutputHazards, findProhibited, type ProhibitedHit } from '@/domain/java/prohibited';
 import type { DexChange } from '@/domain/progress/dex';
 import { courseSteps } from '@/domain/progress/nextStep';
 import { useAutoSave } from '@/hooks/useAutoSave';
@@ -39,7 +39,14 @@ import { HintList } from './HintList';
 import { STEP_TYPE_LABELS } from './labels';
 import { type AcceptedReading, LocalRunDialog } from './LocalRunDialog';
 import { ReportButton } from './ReportButton';
-import { ErrorPanel, failedCases, failedChecks, FailureList, InputBlock } from './ResultParts';
+import {
+  AsIsErrorNote,
+  ErrorPanel,
+  failedCases,
+  failedChecks,
+  FailureList,
+  InputBlock,
+} from './ResultParts';
 import { ReviewDoneActions } from './ReviewBanner';
 import { attemptOf, liveMessage, outputOf, runStatusText, torchesOf } from './runSummary';
 import type { SaveState } from './StepTopBar';
@@ -81,7 +88,8 @@ function emptyOutputText(result: RunResult | null, canRunInBrowser: boolean): st
   if (!result)
     return canRunInBrowser
       ? 'まだ実行していません。▶ 実行 で動かすと、ここに出力が出ます。'
-      : 'まだ結果がありません。「手元で実行」の出力を貼ると、ここに出力が出ます。';
+      : // 手元で実行の案内は結果の列の上に出しているので、ここでは繰り返さない（コードレビュー 2〜4a U-5）
+        'まだ結果がありません。';
   if (result.kind === 'compile-error') return 'コンパイルで止まったので、出力はありません。';
   if (result.kind === 'precheck') return '実行の前に止めたので、出力はありません。';
   return '実行できなかったので、出力はありません。';
@@ -238,7 +246,14 @@ export function WriteStep({
     setLocalNote(null);
     setElapsed(performance.now() - started);
     setAnnounce(liveMessage(r, torchesOf(r, cases)));
-    setNotices(step.runtime === 'browser' ? findProhibited(code, { caseCount: cases.length }) : []);
+    // コードから見つけにくいもの（println(配列) など）は、出力から見る（コードレビュー 2〜4a M-5）
+    const outputs =
+      r.kind === 'judged'
+        ? [r.asIs?.actual ?? '', ...r.stages.flatMap((s) => s.cases.map((c) => c.actual))]
+        : [];
+    setNotices(
+      step.runtime === 'browser' ? [...findProhibited(code), ...findOutputHazards(outputs)] : [],
+    );
     const attempt = attemptOf(r, cases.length);
     if (!attempt) return;
     if (!isCleared(r)) setFailCount((n) => n + 1);
@@ -285,7 +300,10 @@ export function WriteStep({
     setLocalNote(
       reading.kind === 'result' && reading.check === 'old-rev'
         ? '古い版の JqCheck.java の結果です。'
-        : null,
+        : reading.kind === 'result' && reading.staleCode
+          ? // 今のコードと違うコードで作った JqCheck.java（行がずれることがある。コードレビュー 2〜4a L-11）
+            'エディタのコードを変える前の JqCheck.java の結果かもしれません（行がずれることがあります）。'
+          : null,
     );
     setAnnounce(`手元の結果: ${liveMessage(r, torchesOf(r, cases))}`);
     if (!isCleared(r)) setFailCount((n) => n + 1);
@@ -387,6 +405,9 @@ export function WriteStep({
   // クリアの表示は、最後の実行が合格のときだけ（M2）
   const passedNow = result !== null && isCleared(result);
   const hasFolds = (step.starter?.folds.length ?? 0) > 0;
+  const glowAsk = failCount >= 2 && !passedNow;
+  // そのまま実行（main）が例外で止まったか（テスト関数の問題では失敗の一覧に出ない。コードレビュー 2〜4a M-7）
+  const asIsError = result?.kind === 'judged' ? (result.asIs?.error ?? null) : null;
 
   const errorPanel =
     result && result.kind !== 'judged' ? (
@@ -415,7 +436,7 @@ export function WriteStep({
         <HelperButtons
           onAsk={openAsk}
           onLocal={canRunInBrowser ? openLocal : undefined}
-          glowAsk={failCount >= 2 && !passedNow}
+          glowAsk={glowAsk}
         />
         <div className="flex-1" />
         <ReportButton step={step} getCode={() => codeRef.current} result={result} />
@@ -583,8 +604,9 @@ export function WriteStep({
               render={step.render}
               target={target}
               emptyText={emptyOutputText(result, canRunInBrowser)}
-              localNote={notices.length === 0 && where === 'browser'}
+              localNote={notices.length === 0 && where === 'browser' && asIsError === null}
             />
+            {asIsError && <AsIsErrorNote error={asIsError} errors={errors} />}
             {notices.length > 0 && (
               <p role="note" className="mt-2 text-xs text-ink-dim">
                 この書き方はブラウザと本物で結果が変わることがあります（
@@ -598,6 +620,16 @@ export function WriteStep({
             source={cases}
             errors={errors}
           />
+          {/* 光らせたときは、結果の列にも出す（問題文の列はスクロールしないと見えないことがある。U-1） */}
+          {glowAsk && (
+            <button
+              type="button"
+              onClick={openAsk}
+              className={`${buttonClass('secondary', 'md')} justify-self-start`}
+            >
+              行き詰まったら質問文を作る
+            </button>
+          )}
           {passedNow && (
             <ClearPanel
               message={review ? 'ウォームアップの1問が終わりました。' : 'テストが全部通りました。'}

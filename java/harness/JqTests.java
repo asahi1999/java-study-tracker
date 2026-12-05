@@ -46,7 +46,8 @@ abstract class JqTests {
             report(name, false, JqText.show(expected), null, t);
             return;
         }
-        report(name, Objects.deepEquals(value, expected), JqText.show(expected), JqText.show(value), null);
+        String[] shown = JqText.showPair(expected, value);
+        report(name, Objects.deepEquals(value, expected), shown[0], shown[1], null);
     }
 
     /** 小数が誤差 tolerance 以内で等しいか */

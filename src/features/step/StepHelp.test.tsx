@@ -224,6 +224,9 @@ describe('質問文を作る（設計書 10章、F-ASK）', () => {
     await user.click(screen.getByRole('button', { name: /^実行/ }));
     await waitFor(() => expect(ask).toHaveAttribute('aria-describedby', 'ask-glow-note'));
     expect(screen.getByText(/行き詰まったら、質問文を作って/)).toBeInTheDocument();
+    // 結果の列にも出す（コードレビュー 2〜4a U-1）
+    await user.click(screen.getByRole('button', { name: '行き詰まったら質問文を作る' }));
+    expect(screen.getByRole('dialog', { name: '質問文を作る' })).toBeInTheDocument();
   });
 
   it('エラーの説明の「質問文を作る」からも開ける', async () => {
@@ -246,7 +249,9 @@ describe('質問文を作る（設計書 10章、F-ASK）', () => {
     await screen.findByRole('heading', { level: 1, name: '見本の修理' });
     await user.click(screen.getByRole('button', { name: /^実行/ }));
     const panel = (await screen.findByRole('heading', { name: 'エラーの説明' })).closest('section');
-    await user.click(within(panel as HTMLElement).getByRole('button', { name: '質問文を作る' }));
+    await user.click(
+      within(panel as HTMLElement).getByRole('button', { name: 'このエラーで質問文を作る' }),
+    );
     const text = (screen.getByRole('textbox', { name: '質問文' }) as HTMLTextAreaElement).value;
     expect(text).toContain('3行目 5文字目: unclosed string literal');
   });

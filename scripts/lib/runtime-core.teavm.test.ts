@@ -41,7 +41,8 @@ async function runTeavm(j: RunJob): Promise<RunResult & { stderrRaw?: string }> 
       }),
     };
   }
-  const raw = await runWasmInWorker(compiled.wasm, j.timeoutMs);
+  // ブラウザと同じく、単位ごとにインスタンスを作り直す（runUnits）
+  const raw = await runWasmInWorker(compiled.wasm, j.timeoutMs, undefined, undefined, true);
   return { ...buildRunResult(raw, j.timeoutMs), stderrRaw: raw.stderr };
 }
 
@@ -216,6 +217,86 @@ describe('JDK と teavm の両方（content-verify と同じ経路）', () => {
         passed: 1,
         total: 1,
       });
+    }
+  });
+});
+
+describe('実行の単位ごとに状態を新しくする（コードレビュー 2〜4a H-1）', () => {
+  const classJob = (body: string, patch: Partial<RunJob>) =>
+    job(`public class Main {\n${body}}\n`, { source: 'class', ...patch });
+
+  it('static なフィールド: そのまま実行のあとのケースも 1 から数える（JDK・teavm）', async () => {
+    const j = classJob(
+      '    static int count = 0;\n    public static void main(String[] args) {\n        count++;\n        System.out.println(count);\n    }\n',
+      { stages: [{ n: 1, cases: [{ name: 'ケース', stdin: '', expected: '1\n' }] }] },
+    );
+    for (const engine of ['jdk', 'teavm'] as const) {
+      expect(await runOnEngine(engine, j), engine).toMatchObject({
+        kind: 'judged',
+        passed: 1,
+        total: 1,
+        displayOutput: '1\n',
+      });
+    }
+  });
+
+  it('static な Scanner: ケースごとの入力を読む（JDK・teavm）', async () => {
+    const j = classJob(
+      '    static java.util.Scanner sc = new java.util.Scanner(System.in);\n    public static void main(String[] args) {\n        System.out.println(sc.nextInt() * 2);\n    }\n',
+      {
+        stdin: '3\n',
+        stages: [
+          {
+            n: 1,
+            cases: [
+              { name: '3', stdin: '3\n', expected: '6\n' },
+              { name: '5', stdin: '5\n', expected: '10\n' },
+            ],
+          },
+        ],
+      },
+    );
+    for (const engine of ['jdk', 'teavm'] as const) {
+      expect(await runOnEngine(engine, j), engine).toMatchObject({
+        kind: 'judged',
+        passed: 2,
+        total: 2,
+        displayOutput: '6\n',
+      });
+    }
+  });
+
+  it('テスト関数: 型だけが違う値は、型を付けて見せる（コードレビュー 2〜4a L-2）', async () => {
+    const j = job('long five() {\n    return 5;\n}\n\nvoid main() {\n}\n', {
+      stages: [{ n: 1, cases: [] }],
+      testsJava:
+        'final class JqProblemTests extends JqTests {\n    @Override\n    void run(int stage) {\n        Main m = new Main();\n        check("five", () -> m.five(), 5);\n    }\n}\n',
+    });
+    for (const engine of ['jdk', 'teavm'] as const) {
+      const r = await runOnEngine(engine, j);
+      if (r.kind !== 'judged') throw new Error(`${engine}: ${r.kind}`);
+      expect(r.stages[0].checks[0], engine).toMatchObject({
+        ok: false,
+        expected: '5（int）',
+        actual: '5（long）',
+      });
+    }
+  });
+
+  it('出力の上限は単位ごとに数える（そのまま実行と2件のケースで合わせて 2,000 行を超えても止めない）', async () => {
+    const j = job('void main() {\n    for (int i = 0; i < 900; i++) System.out.println(i);\n}\n', {
+      stages: [
+        {
+          n: 1,
+          cases: [
+            { name: 'a', stdin: '', expected: null },
+            { name: 'b', stdin: '', expected: null },
+          ],
+        },
+      ],
+    });
+    for (const engine of ['jdk', 'teavm'] as const) {
+      expect((await runOnEngine(engine, j)).kind, engine).toBe('judged');
     }
   });
 });

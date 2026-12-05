@@ -5,7 +5,9 @@ import jqProtocol from '../../../java/harness/JqProtocol.java?raw';
 import jqRun from '../../../java/harness/JqRun.java?raw';
 import jqTests from '../../../java/harness/JqTests.java?raw';
 import jqText from '../../../java/harness/JqText.java?raw';
+import jqIsolate from '../../../java/harness-browser/JqIsolate.java?raw';
 import stdinBridge from '../../../java/harness-browser/StdinBridge.java?raw';
+import jqIsolateJdk from '../../../java/harness-jdk/JqIsolate.java?raw';
 import stdinBridgeJdk from '../../../java/harness-jdk/StdinBridge.java?raw';
 import type { HarnessSources } from '../../domain/java/harness.ts';
 
@@ -19,10 +21,18 @@ const common = [
 ];
 
 export const browserHarness: HarnessSources = {
-  files: [...common, { path: 'StdinBridge.java', content: stdinBridge }],
+  files: [
+    ...common,
+    { path: 'JqIsolate.java', content: jqIsolate },
+    { path: 'StdinBridge.java', content: stdinBridge },
+  ],
 };
 
-/** 手元で実行する JqCheck.java に入れる（JDK 版の StdinBridge。設計書 5-6） */
+/** 手元で実行する JqCheck.java に入れる（JDK 版の JqIsolate・StdinBridge。設計書 5-6） */
 export const jdkHarness: HarnessSources = {
-  files: [...common, { path: 'StdinBridge.java', content: stdinBridgeJdk }],
+  files: [
+    ...common,
+    { path: 'JqIsolate.java', content: jqIsolateJdk },
+    { path: 'StdinBridge.java', content: stdinBridgeJdk },
+  ],
 };

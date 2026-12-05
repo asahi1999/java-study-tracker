@@ -5,7 +5,15 @@
 export type CaseError = { type: string; line: number | null; file: string | null };
 
 export type JqEvent =
-  | { t: 'hello'; v: number; step: string; rev: number; source: string }
+  | {
+      t: 'hello';
+      v: number;
+      step: string;
+      rev: number;
+      source: string;
+      /** 学習者のコードの短いハッシュ（JqCheck.java だけ。古い JqCheck.java の結果か見分ける。コードレビュー 2〜4a L-11） */
+      code?: string;
+    }
   | {
       t: 'case';
       stage: number;
@@ -27,7 +35,9 @@ export type JqEvent =
     }
   | { t: 'stage'; stage: number; passed: number; total: number }
   | { t: 'done'; step: string; rev: number; passed: number; total: number }
-  | { t: 'limit'; reason: 'output' };
+  | { t: 'limit'; reason: 'output' }
+  /** 実行の単位の終わり（コードレビュー 2〜4a H-1）。carry は次の単位に渡す数。最後の単位は null */
+  | { t: 'unit'; k: number; carry: string | null };
 
 export type CaseEvent = Extract<JqEvent, { t: 'case' }>;
 export type CheckEvent = Extract<JqEvent, { t: 'check' }>;
@@ -60,6 +70,8 @@ function isKnown(value: unknown): value is JqEvent {
       return typeof v.step === 'string' && isNum(v.rev) && isNum(v.passed) && isNum(v.total);
     case 'limit':
       return true;
+    case 'unit':
+      return isNum(v.k) && (typeof v.carry === 'string' || v.carry === null);
     default:
       return false;
   }
@@ -80,7 +92,12 @@ export function parseProtocol(text: string, options: ParseOptions = {}): ParsedO
     let line = text.slice(pos, lineEnd);
     if (line.endsWith('\r')) line = line.slice(0, -1);
     const hasRs = line.startsWith(RS);
-    const body = hasRs ? line.slice(1) : line;
+    let body = hasRs ? line.slice(1) : line;
+    // 貼り付け: 行の頭の空白と、@@jq の前の1文字（U+001E が別の記号に化けた端末）までは許す（コードレビュー 2〜4a L-9）
+    if (!options.requireRs && !body.startsWith(MARK)) {
+      const m = /^\s*[^\s@]?(@@jq .*)$/.exec(body);
+      if (m) body = m[1];
+    }
     if (body.startsWith(MARK) && (hasRs || !options.requireRs)) {
       let parsed: unknown;
       try {
@@ -184,14 +201,27 @@ export function isPassed(summary: ProtocolSummary): boolean {
   return d !== null && d.total >= 1 && d.passed === d.total;
 }
 
-/** 貼られた出力の問題 ID の確かめ（設計書 5-4）。hello・done の step が今の問題と違えば別の問題 */
+/**
+ * 最後の hello から後ろだけ（1回分の実行）。貼られた出力に2回分が続いていても、混ぜて数えない（コードレビュー 2〜4a M-8）
+ */
+export function lastRun(events: JqEvent[]): JqEvent[] {
+  for (let i = events.length - 1; i >= 0; i--) if (events[i].t === 'hello') return events.slice(i);
+  return events;
+}
+
+/**
+ * 貼られた出力の問題 ID の確かめ（設計書 5-4）。hello・done の step が今の問題と違えば別の問題。
+ * hello と done の step・rev が食い違えば、2回分の出力が混ざっている（M-8）
+ */
 export function checkStep(
   summary: ProtocolSummary,
   stepId: string,
   rev: number,
-): 'same' | 'old-rev' | 'other-step' | 'unknown' {
-  const step = summary.done?.step ?? summary.hello?.step;
-  const r = summary.done?.rev ?? summary.hello?.rev;
+): 'same' | 'old-rev' | 'other-step' | 'mixed' | 'unknown' {
+  const { hello, done } = summary;
+  if (hello && done && (hello.step !== done.step || hello.rev !== done.rev)) return 'mixed';
+  const step = done?.step ?? hello?.step;
+  const r = done?.rev ?? hello?.rev;
   if (step === undefined) return 'unknown';
   if (step !== stepId) return 'other-step';
   return r === rev ? 'same' : 'old-rev';

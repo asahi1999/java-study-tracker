@@ -100,7 +100,7 @@ function LearnerError({
         )}
         {onAsk && (
           <button type="button" onClick={onAsk} className={askClass}>
-            質問文を作る
+            このエラーで質問文を作る
           </button>
         )}
       </div>
@@ -201,6 +201,27 @@ function ErrorLine({ error, errors }: { error: RuntimeErrorInfo; errors: ErrorEn
       {simpleTypeName(error.type)}
       {error.line ? ` ${error.line}行目` : ''}
       {dex ? `（${dex.summary}）` : ''} で止まりました
+    </p>
+  );
+}
+
+/**
+ * そのまま実行（main）が例外で止まったときの1行（出力欄の下。テスト関数の問題では失敗の一覧に出ないため。
+ * コードレビュー 2〜4a M-7）
+ */
+export function AsIsErrorNote({
+  error,
+  errors,
+}: {
+  error: RuntimeErrorInfo;
+  errors: ErrorEntry[];
+}) {
+  const dex = matchExceptionDex(error.type, errors);
+  return (
+    <p role="note" className="mt-2 text-sm text-ember">
+      main が{error.line ? ` ${error.line}行目で` : ''}止まりました（
+      {simpleTypeName(error.type)}
+      {dex ? `: ${dex.summary}` : ''}）。手元で動かすと、この例外のメッセージが出ます。
     </p>
   );
 }

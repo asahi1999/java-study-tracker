@@ -23,7 +23,7 @@ import {
   type HarnessSources,
   hasMainWithArgs,
 } from './harness.ts';
-import { checkStep, type JqEvent, parseProtocol, summarize } from './protocol.ts';
+import { checkStep, type JqEvent, lastRun, parseProtocol, summarize } from './protocol.ts';
 import { maskCommentsAndStrings } from './strip.ts';
 
 export const JQ_CHECK_FILE = 'JqCheck.java';
@@ -43,8 +43,22 @@ export type JqCheckSegment = {
   to: number;
 };
 
+/** 1行目にまとめた学習者の import が、元はどこにあったか（コードレビュー 2〜4a M-1） */
+export type MovedImport = {
+  /** 1行目の列（1始まり、両端を含む） */
+  from: number;
+  to: number;
+  /** 元の行・列（1始まり） */
+  line: number;
+  column: number;
+};
+
 export type JqCheckFile = {
   source: string;
+  /** 1行目に移した学習者の import */
+  learnerImports: MovedImport[];
+  /** 学習者のコードの短いハッシュ（hello に入る。貼られた出力が今のコードのものか見分ける。L-11） */
+  codeHash: string;
   /** 学習者のコードの行数 */
   learnerLines: number;
   /** 学習者の1行目の前に足した文字数（compact は「final class Main { 」の分） */
@@ -54,19 +68,40 @@ export type JqCheckFile = {
 
 const IMPORT_RE = /(^|[^\w$.])import\s[^;{}]*;/g;
 
-/** import 文を取り出し、元の場所は同じ長さの空白にする（行と列を変えない） */
-export function extractImports(src: string): { imports: string[]; rest: string } {
+/** import 文を取り出し、元の場所は同じ長さの空白にする（行と列を変えない）。positions は元の行・列（1始まり） */
+export function extractImports(src: string): {
+  imports: string[];
+  positions: { line: number; column: number }[];
+  rest: string;
+} {
   const masked = maskCommentsAndStrings(src);
   const chars = src.split('');
   const imports: string[] = [];
+  const positions: { line: number; column: number }[] = [];
   IMPORT_RE.lastIndex = 0;
   for (let m = IMPORT_RE.exec(masked); m !== null; m = IMPORT_RE.exec(masked)) {
     const start = m.index + m[1].length;
     const end = m.index + m[0].length;
     imports.push(src.slice(start, end).replace(/\s+/g, ' '));
+    const before = src.slice(0, start);
+    positions.push({
+      line: before.split('\n').length,
+      column: start - before.lastIndexOf('\n'),
+    });
     for (let i = start; i < end; i++) if (chars[i] !== '\n' && chars[i] !== '\r') chars[i] = ' ';
   }
-  return { imports, rest: chars.join('') };
+  return { imports, positions, rest: chars.join('') };
+}
+
+/** 短いハッシュ（FNV-1a 32bit の16進。改行の違いは無視） */
+export function codeHash(code: string): string {
+  let h = 0x811c9dc5;
+  const text = code.replace(/\r\n/g, '\n');
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
 }
 
 /** 一番外（{ } の外）の public を空白にする（1つのファイルに並べるため。行と列は変えない） */
@@ -108,10 +143,15 @@ export function buildJqCheckFile(job: RunJob, harness: HarnessSources): JqCheckF
   });
 
   const imports: string[] = [JQ_CHECK_MODULE_IMPORT];
-  const add = (imp: string) => {
-    if (!imports.includes(imp)) imports.push(imp);
+  const learnerImports: MovedImport[] = [];
+  let column = JQ_CHECK_MODULE_IMPORT.length + 2;
+  const add = (imp: string, from?: { line: number; column: number }) => {
+    if (imports.includes(imp)) return;
+    imports.push(imp);
+    if (from) learnerImports.push({ from: column, to: column + imp.length - 1, ...from });
+    column += imp.length + 1;
   };
-  for (const imp of learner.imports) add(imp);
+  learner.imports.forEach((imp, i) => add(imp, learner.positions[i]));
   for (const o of others) for (const imp of o.imports) add(imp);
 
   const lines: string[] = [imports.join(' '), JQ_CHECK_ENTRY];
@@ -143,12 +183,15 @@ export function buildJqCheckFile(job: RunJob, harness: HarnessSources): JqCheckF
       learnerFileNames: [JQ_CHECK_FILE],
       stages: job.stages,
       hasTests: job.testsJava !== null,
+      codeHash: codeHash(code),
     }),
   );
   push('harness', 'JqEntry.java', generateJqEntry(job.source, compact && hasMainWithArgs(code)));
 
   return {
     source: `${lines.join('\n')}\n`,
+    learnerImports,
+    codeHash: codeHash(code),
     learnerLines: lineCount(withoutTrailingNewline(code)),
     learnerFirstLineShift: compact ? JQ_CHECK_COMPACT_OPEN.length : 0,
     segments,
@@ -164,6 +207,17 @@ export type JqCheckPosition = {
 
 /** JqCheck.java の行・列（1始まり。列が分からなければ 0）を、元のファイルの位置に直す */
 export function locateInJqCheck(file: JqCheckFile, line: number, column = 0): JqCheckPosition {
+  // 1行目にまとめた学習者の import は、元の行に戻す（M-1）
+  if (line === 1 && column > 0) {
+    const imp = file.learnerImports.find((i) => column >= i.from && column <= i.to);
+    if (imp)
+      return {
+        origin: 'learner',
+        file: 'Main.java',
+        line: imp.line,
+        column: imp.column + (column - imp.from),
+      };
+  }
   const learnerEnd = JQ_CHECK_LEARNER_START + file.learnerLines - 1;
   if (line >= JQ_CHECK_LEARNER_START && line <= learnerEnd) {
     const l = line - (JQ_CHECK_LEARNER_START - 1);
@@ -234,7 +288,13 @@ export type LocalReading =
       /** old-rev = 古い版の問題で作った JqCheck.java の結果 */
       check: 'same' | 'old-rev';
       rev: number;
+      /** 今のエディタのコードと違うコードで作った JqCheck.java の結果（行がずれることがある。L-11） */
+      staleCode: boolean;
     }
+  /** 2回分の出力が混ざっている（hello と done の問題・版が違う。M-8） */
+  | { kind: 'mixed' }
+  /** JDK 25 より古い JDK で動かしたらしい（M-2） */
+  | { kind: 'old-jdk' }
   /** 別の問題の JqCheck.java の出力。記録しない */
   | { kind: 'other-step'; step: string }
   /** コンパイルエラー（問題 ID が入らないので、表示と図鑑の発見だけにする） */
@@ -294,14 +354,23 @@ export function readLocalOutput(
   stepId: string,
   rev: number,
 ): LocalReading {
-  const parsed = parseProtocol(text);
-  const summary = summarize(parsed.events);
+  const normalized = text.replace(/\r\n/g, '\n');
+  // 2回分の出力が続いていたら、最後の1回分だけを読む（M-8）。最後の hello のあとにコンパイルエラーがあれば、
+  // そのあとでもう一度動かしてコンパイルエラーになったもの
+  const helloAt = lastHelloIndex(normalized);
+  const after = helloAt < 0 ? normalized : normalized.slice(helloAt);
+  const laterCompile = helloAt >= 0 && parseJavacText(after).some((d) => d.severity === 'error');
+  const parsed = parseProtocol(laterCompile ? '' : after);
+  const summary = summarize(lastRun(parsed.events));
   const check = checkStep(summary, stepId, rev);
+  if (check === 'mixed') return { kind: 'mixed' };
   if (check === 'other-step') {
     return { kind: 'other-step', step: summary.done?.step ?? summary.hello?.step ?? '' };
   }
   if (check === 'unknown') {
-    const raw = parseJavacText(text).filter((d) => d.severity === 'error');
+    const compileText = laterCompile ? after : normalized;
+    if (looksLikeOldJdk(compileText, file)) return { kind: 'old-jdk' };
+    const raw = parseJavacText(compileText).filter((d) => d.severity === 'error');
     if (raw.length === 0) return { kind: 'nothing' };
     const diagnostics: Diagnostic[] = raw.map((d) => {
       const pos = locateInJqCheck(file, d.line, d.column);
@@ -316,6 +385,7 @@ export function readLocalOutput(
     });
     return { kind: 'compile-error', result: { kind: 'compile-error', diagnostics } };
   }
+  const staleCode = summary.hello?.code !== undefined && summary.hello.code !== file.codeHash;
   const pastedRev = summary.done?.rev ?? summary.hello?.rev ?? rev;
   const stages: StageResult[] = summary.stages.map((s) => ({
     stage: s.stage,
@@ -330,6 +400,7 @@ export function readLocalOutput(
       kind: 'result',
       check,
       rev: pastedRev,
+      staleCode,
       result: {
         kind: 'judged',
         stages,
@@ -347,8 +418,37 @@ export function readLocalOutput(
       kind: 'result',
       check,
       rev: pastedRev,
+      staleCode,
       result: { kind: 'output-limit', partialOutput: summary.asIs?.actual ?? '' },
     };
   }
   return { kind: 'unfinished', check };
+}
+
+/** 最後の hello の判定の行が始まる位置（無ければ -1） */
+function lastHelloIndex(text: string): number {
+  const re = /^[^\S\n]*[^\s@]?@@jq \{"t":"hello"/gm;
+  let last = -1;
+  for (let m = re.exec(text); m !== null; m = re.exec(text)) last = m.index;
+  return last;
+}
+
+/**
+ * JDK 25 より古い JDK で動かしたらしいか（M-2）。1行目の import module java.base; は JDK 25 から。
+ * 学習者の import の外の1行目のエラー（JDK 21 は文法のエラー、23・24 はプレビューのエラー）、クラスファイルの版の違い、
+ * ソースファイルのまま実行が無い JDK（8）
+ */
+function looksLikeOldJdk(text: string, file: JqCheckFile): boolean {
+  if (
+    /class file has wrong version|UnsupportedClassVersionError|Could not find or load main class JqCheck|メイン・クラスJqCheck\.javaを検出/.test(
+      text,
+    )
+  )
+    return true;
+  return parseJavacText(text).some(
+    (d) =>
+      d.severity === 'error' &&
+      d.line === 1 &&
+      !file.learnerImports.some((i) => d.column >= i.from && d.column <= i.to),
+  );
 }

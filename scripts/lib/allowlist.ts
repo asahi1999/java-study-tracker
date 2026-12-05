@@ -120,10 +120,17 @@ export type AllowContext = {
 export function findNotAllowed(source: string, ctx: AllowContext): AllowHit[] {
   const raw = unescapeUnicode(source);
   // import・package の文の中身は見ない（import のキーワードだけ数える）
-  const masked = maskCommentsAndStrings(raw).replace(
-    /\b(import|package)(\s[^;{}]*);/g,
-    (_all, kw: string, rest: string) => `${kw}${rest.replace(/[^\n]/g, ' ')};`,
-  );
+  const blank = (text: string) => text.replace(/[^\n]/g, ' ');
+  const stripped = maskCommentsAndStrings(raw);
+  // import static は、そのクラスの名前を書かずにメソッドを呼べるので、キーワードとして数える（コードレビュー 2〜4a M-6）
+  const staticImports = [...stripped.matchAll(/\bimport\s+static\b/g)].map((m) => m.index ?? 0);
+  const masked = stripped
+    .replace(
+      /\b(import|package)(\s[^;{}]*);/g,
+      (_all, kw: string, rest: string) => `${kw}${blank(rest)};`,
+    )
+    // パッケージ名つきの名前（java.util.Arrays・new java.util.ArrayList）は、最後の型の名前で見る（M-6）
+    .replace(/(?<![\w$.])(?:[a-z][\w$]*\s*\.\s*)+(?=[A-Z])/g, blank);
   const keywords = new Set(ctx.allow.keywords);
   const apis = new Set(ctx.allow.apis);
   const declared = declaredNames(masked);
@@ -157,6 +164,7 @@ export function findNotAllowed(source: string, ctx: AllowContext): AllowHit[] {
   for (const [kw, pattern] of Object.entries(CONTEXTUAL)) {
     for (const m of masked.matchAll(pattern)) need(kw, m.index ?? 0, keywords.has(kw));
   }
+  for (const i of staticImports) need('import static', i, keywords.has('import static'));
 
   // 記号
   for (const m of masked.matchAll(/->/g)) {
@@ -167,7 +175,10 @@ export function findNotAllowed(source: string, ctx: AllowContext): AllowHit[] {
       before.lastIndexOf('{'),
       before.lastIndexOf('}'),
     );
-    const isCase = /^\s*(?:case\b|default\b)/.test(masked.slice(start + 1, i));
+    // case の直後の1つだけを矢印とみなす（case 1 -> run(() -> 1) の2つ目はラムダ。M-6）
+    const head = masked.slice(start + 1, i);
+    const open = (head.match(/\(/g) ?? []).length - (head.match(/\)/g) ?? []).length;
+    const isCase = /^\s*(?:case\b|default\b)/.test(head) && !head.includes('->') && open <= 0;
     if (isCase) need('->', i, keywords.has('->'));
     else need('lambda', i, keywords.has('lambda'));
   }
@@ -213,6 +224,13 @@ export function findNotAllowed(source: string, ctx: AllowContext): AllowHit[] {
     } else {
       need(`.${m[1]}()`, i, declared.has(m[1]) || instanceNames.has(m[1]));
     }
+  }
+
+  // 全部大文字の型の生成（new URI(…)・new UUID(…)。M-6）
+  for (const m of masked.matchAll(/\bnew\s+([A-Z][A-Z0-9_]*)\s*[(<]/g)) {
+    const name = m[1];
+    if (declared.has(name)) continue;
+    need(name, m.index ?? 0, typeNames.has(name) || apis.has(name) || apis.has(`new ${name}`));
   }
 
   // 型として使った名前（. の後ろではない、大文字始まりで小文字を含む名前）

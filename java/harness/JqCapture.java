@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
  * System.out・System.err を横取りし、本当の出力とケースごとのバッファの両方に書く（設計書 5-2）。
  * 途中で止まっても（時間切れなど）、それまでの出力は本当の出力に出ている。
  * 出力の上限（標準出力と標準エラーの合計 10万文字 または 2,000行。判定の行は数えない）を超えたら、
- * limit の判定の行を出して終える（設計書 4-4）。
+ * limit の判定の行を出して終える（設計書 4-4）。数えるのは実行の単位（JqRun）ごと。
  */
 final class JqCapture {
     static final int MAX_CHARS = 100_000;
@@ -21,7 +21,9 @@ final class JqCapture {
 
     private JqCapture() {}
 
+    /** 1回だけ横取りする（JDK では単位ごとにクラスを読み直すので、単位ごとに1回になる） */
     static void install() {
+        if (realOut != null) return;
         realOut = System.out;
         realErr = System.err;
         System.setOut(new PrintStream(new Tee(realOut, true), true, StandardCharsets.UTF_8));

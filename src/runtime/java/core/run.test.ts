@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { classifyError, runApp, type RunSink } from './run.ts';
+import { classifyError, runApp, type RunSink, runUnits } from './run.ts';
 import type { TeavmConsoleImports, TeavmLoad, TeavmLoadOptions } from './teavmApi.ts';
 
 /** teavm の load の偽物。main で「出力して終了する」などの動きを書く */
 function fakeLoad(
-  main: (io: TeavmConsoleImports['teavmConsole'], options: TeavmLoadOptions) => void,
+  main: (
+    io: TeavmConsoleImports['teavmConsole'],
+    options: TeavmLoadOptions,
+    args: string[],
+  ) => void,
 ): TeavmLoad {
   return (async (_wasm: unknown, options?: TeavmLoadOptions) => {
     const imports = {
@@ -15,7 +19,9 @@ function fakeLoad(
       } as TeavmConsoleImports['teavmConsole'],
     };
     options?.installImports?.(imports);
-    return { exports: { main: () => main(imports.teavmConsole, options ?? {}) } };
+    return {
+      exports: { main: (args: string[]) => main(imports.teavmConsole, options ?? {}, args) },
+    };
   }) as TeavmLoad;
 }
 
@@ -88,6 +94,81 @@ describe('runApp', () => {
       { bindExit: (r) => (report = r) },
     );
     expect(events).toEqual(['started', 'exit:3']);
+  });
+});
+
+describe('runUnits（単位ごとにインスタンスを作り直す。コードレビュー 2〜4a H-1）', () => {
+  const unitLine = (k: number, carry: string | null) =>
+    `\n\u001e@@jq ${JSON.stringify({ t: 'unit', k, carry })}\n`;
+  const exit = (options: TeavmLoadOptions, code: number) => {
+    options.onExit?.(code);
+    throw Object.assign(new Error('exit'), { name: 'TeaVMExitError' });
+  };
+
+  it('unit の carry を次の単位の引数に渡し、最後の単位（carry: null）で exit を1回だけ知らせる', async () => {
+    const { s, events } = sink();
+    const calls: string[][] = [];
+    let loads = 0;
+    const load = fakeLoad((io, options, args) => {
+      calls.push(args);
+      const k = Number(args[1]);
+      write(io.putcharStdout, `u${k}\n`);
+      write(io.putcharStderr, unitLine(k, k < 2 ? `c${k}` : null));
+      exit(options, 0);
+    });
+    await runUnits(
+      ((wasm: never, o: never) => {
+        loads++;
+        return load(wasm, o);
+      }) as TeavmLoad,
+      new ArrayBuffer(0),
+      s,
+    );
+    await vi.waitFor(() => expect(events.at(-1)).toBe('exit:0'));
+    expect(calls).toEqual([
+      ['--unit', '0', ''],
+      ['--unit', '1', 'c0'],
+      ['--unit', '2', 'c1'],
+    ]);
+    expect(loads).toBe(3);
+    expect(events.filter((e) => e === 'started')).toHaveLength(1);
+    expect(events.filter((e) => e.startsWith('exit'))).toHaveLength(1);
+    expect(events.filter((e) => e.startsWith('stdout')).join('')).toBe(
+      'stdout:u0\nstdout:u1\nstdout:u2\n',
+    );
+  });
+
+  it('unit を出さずに終わったら（学習者の System.exit）、そこで終わる', async () => {
+    const { s, events } = sink();
+    const calls: string[][] = [];
+    await runUnits(
+      fakeLoad((_io, options, args) => {
+        calls.push(args);
+        exit(options, 0);
+      }),
+      new ArrayBuffer(0),
+      s,
+    );
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls).toHaveLength(1);
+    expect(events).toEqual(['started', 'exit:0']);
+  });
+
+  it('途中の単位が落ちたら crash を知らせて、次は動かさない', async () => {
+    const { s, events } = sink();
+    const calls: string[][] = [];
+    await runUnits(
+      fakeLoad((io, options, args) => {
+        calls.push(args);
+        if (args[1] === '1') throw new RangeError('deep');
+        write(io.putcharStderr, unitLine(0, 'c0'));
+        exit(options, 0);
+      }),
+      new ArrayBuffer(0),
+      s,
+    );
+    await vi.waitFor(() => expect(events.at(-1)).toBe('crash:stack-overflow'));
+    expect(calls).toHaveLength(2);
   });
 });
 

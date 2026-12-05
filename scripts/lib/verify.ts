@@ -1,6 +1,7 @@
 // content-verify の部品: JDK と teavm-javac で RunJob を動かし、期待する落ち方と比べる（設計書 6-9）
 import type { ErrorEntry } from '../../src/content/schema.ts';
 import type { HarnessSources } from '../../src/domain/java/harness.ts';
+import { DEFAULT_TO_STRING_RE } from '../../src/domain/java/prohibited.ts';
 import { assembleJob } from '../../src/runtime/java/core/assemble.ts';
 import { buildRunResult, mapDiagnostics } from '../../src/runtime/java/core/result.ts';
 import type { Diagnostic, RunJob, RunResult } from '../../src/runtime/java/JavaRunner.ts';
@@ -207,7 +208,6 @@ export function checkSpeed(result: RunResult, timeoutMs: number): string | null 
 }
 
 /** 既定の toString に見える文字列（Hero@1b6d3586）。設計書 6-9 */
-export const DEFAULT_TO_STRING_RE = /\b[A-Z]\w*@[0-9a-f]{5,}\b/;
 
 export function findDefaultToString(result: RunResult): string | null {
   for (const [name, text] of caseOutputs(result)) {

@@ -44,7 +44,36 @@ final class JqText {
         if (v instanceof double[]) return java.util.Arrays.toString((double[]) v);
         if (v instanceof boolean[]) return java.util.Arrays.toString((boolean[]) v);
         if (v instanceof char[]) return java.util.Arrays.toString((char[]) v);
+        if (v instanceof byte[]) return java.util.Arrays.toString((byte[]) v);
+        if (v instanceof short[]) return java.util.Arrays.toString((short[]) v);
+        if (v instanceof float[]) return java.util.Arrays.toString((float[]) v);
         if (v instanceof Object[]) return java.util.Arrays.deepToString((Object[]) v);
         return String.valueOf(v);
+    }
+
+    /**
+     * 期待と実際の型が違うのに表示が同じとき（long の 5 と int の 5 など）は、型を付けて見分けられるようにする
+     * （コードレビュー 2〜4a L-2）。型の名前は数・文字・真偽値だけ（それ以外はそのまま）
+     */
+    static String[] showPair(Object expected, Object actual) {
+        String e = show(expected);
+        String a = show(actual);
+        if (expected != null && actual != null && e.equals(a) && expected.getClass() != actual.getClass()) {
+            e = e + "（" + primitiveName(expected) + "）";
+            a = a + "（" + primitiveName(actual) + "）";
+        }
+        return new String[] {e, a};
+    }
+
+    private static String primitiveName(Object v) {
+        if (v instanceof Integer) return "int";
+        if (v instanceof Long) return "long";
+        if (v instanceof Double) return "double";
+        if (v instanceof Float) return "float";
+        if (v instanceof Short) return "short";
+        if (v instanceof Byte) return "byte";
+        if (v instanceof Character) return "char";
+        if (v instanceof Boolean) return "boolean";
+        return v.getClass().getSimpleName();
     }
 }

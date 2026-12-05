@@ -2,6 +2,7 @@
 // 終わりは teavm の onExit だけで知らせる。main() が戻っただけでは終わりにしない
 // （Thread.sleep などで途中で JS に戻ることがあるため。設計書 4-3）。
 
+import { parseProtocol } from '../../../domain/java/protocol.ts';
 import type { CrashKind } from './messages.ts';
 import { createOutputBuffer, type OutputBufferOptions, type Stream } from './output.ts';
 import type { TeavmApp, TeavmLoad } from './teavmApi.ts';
@@ -19,6 +20,8 @@ export type RunAppOptions = {
   /** Node では teavm が onExit ではなく process.exit を呼ぶので、そこから終わりを知らせる口を渡す */
   bindExit?: (reportExit: (code: number) => void) => void;
   buffer?: Partial<Omit<OutputBufferOptions, 'onFlush' | 'onLimit'>>;
+  /** main に渡す引数（既定は無し） */
+  args?: string[];
 };
 
 export type RunHandle = {
@@ -103,10 +106,82 @@ export async function runApp(
   // main が途中で JS に戻ったあと（Thread.sleep など）の出力も送れるように、時間でも送る
   timer = setInterval(() => buffer.flush(), 50);
   try {
-    app.exports.main([]);
+    app.exports.main(options.args ?? []);
     buffer.flush();
   } catch (error) {
     handle.reportError(error);
   }
   return handle;
+}
+
+/** k 番目の単位の判定の行 unit を、その単位の標準エラーから探す */
+function findUnit(stderr: string, k: number): { carry: string | null } | null {
+  for (const e of parseProtocol(stderr, { requireRs: true }).events) {
+    if (e.t === 'unit' && e.k === k) return e;
+  }
+  return null;
+}
+
+/**
+ * 判定（JqRun）を、実行の単位ごとに新しい Wasm のインスタンスで動かす（コードレビュー 2〜4a H-1）。
+ * static なフィールド・static な Scanner・出力の上限の数えは、単位ごとに初めから。
+ * 単位が判定の行 unit を出して System.exit(0) で終わったら、carry を渡して次の単位を動かす。
+ * unit が無いまま終わった（学習者の System.exit・出力の上限）・落ちた・最後の単位なら、そこで終わりを知らせる。
+ * started は最初の単位のときだけ送る（時間切れは全部の単位で1つ。読み込み直しの時間も含む）
+ */
+export async function runUnits(
+  load: TeavmLoad,
+  wasm: ArrayBuffer | Int8Array | Uint8Array,
+  sink: RunSink,
+  options: Omit<RunAppOptions, 'args'> = {},
+): Promise<RunHandle> {
+  let current: RunHandle | null = null;
+  let started = false;
+  let ended = false;
+  const end = (f: () => void) => {
+    if (ended) return;
+    ended = true;
+    f();
+  };
+  const start = async (k: number, carry: string): Promise<void> => {
+    let stderr = '';
+    current = await runApp(
+      load,
+      wasm,
+      {
+        started: () => {
+          if (started) return;
+          started = true;
+          sink.started();
+        },
+        output: (stream, text) => {
+          if (stream === 'stderr') stderr += text;
+          sink.output(stream, text);
+        },
+        exit: (code) => {
+          const unit = code === 0 ? findUnit(stderr, k) : null;
+          const next = unit?.carry;
+          if (typeof next !== 'string') {
+            end(() => sink.exit(code));
+            return;
+          }
+          // 今の単位の main が JS に戻ってから次を始める
+          setTimeout(() => {
+            if (ended) return;
+            start(k + 1, next).catch((e: unknown) =>
+              end(() => sink.crash('unknown', String((e as Error)?.message ?? e))),
+            );
+          }, 0);
+        },
+        limit: () => end(() => sink.limit()),
+        crash: (kind, message) => end(() => sink.crash(kind, message)),
+      },
+      { ...options, args: ['--unit', String(k), carry] },
+    );
+  };
+  await start(0, '');
+  return {
+    reportError: (error) => current?.reportError(error),
+    reportExit: (code) => current?.reportExit(code),
+  };
 }

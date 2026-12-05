@@ -59,12 +59,15 @@ export function runWasmInWorker(
   timeoutMs: number,
   dir = TEAVM_ASSET_DIR,
   hardLimitMs = 60_000,
+  /** 判定（JqRun）なら true。単位ごとにインスタンスを作り直す（runUnits） */
+  units = false,
 ): Promise<RawRun> {
   return new Promise((resolve) => {
     const worker = new Worker(new URL('./teavm-node-worker.ts', import.meta.url), {
       workerData: {
         runtimeJs: pathToFileURL(teavmAssetPath('runtimeJs', dir)).href,
         deobfuscator: teavmAssetPath('deobfuscator', dir),
+        units,
       },
     });
     let stdout = '';

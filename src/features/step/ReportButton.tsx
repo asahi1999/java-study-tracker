@@ -20,29 +20,37 @@ export function ReportButton({ step, getCode, result = null }: Props) {
   const [message, setMessage] = useState('');
 
   const report = async () => {
-    const r = buildReport({
-      stepId: step.id,
-      rev: step.rev,
-      title: step.title,
-      contentVersion: content.course.version,
-      browser: navigator.userAgent,
-      code: getCode ? getCode() : null,
-      result,
-    });
-    const { url, truncated } = reportUrl(r);
-    if (truncated) {
-      const copied = await copyText(r.body);
+    try {
+      const r = buildReport({
+        stepId: step.id,
+        rev: step.rev,
+        title: step.title,
+        contentVersion: content.course.version,
+        browser: navigator.userAgent,
+        code: getCode ? getCode() : null,
+        result,
+      });
+      const { url, truncated } = reportUrl(r);
+      // コピーを始めてから、待たずにタブを開く（押した直後に開かないと止めるブラウザがある。コードレビュー 2〜4a L-7）
+      const copying = truncated ? copyText(r.body) : null;
+      openInNewTab(url);
+      if (!copying) {
+        setMessage(
+          'GitHub の Issue の画面を開きました。中身を確かめて、送るかどうかを決めてください。',
+        );
+        return;
+      }
       setMessage(
-        copied
+        (await copying)
           ? '本文が長いので、URL には先頭だけを入れました。全文はクリップボードに入れました。貼ってください。'
           : '本文が長いので、URL には先頭だけを入れました（全文はコピーできませんでした）。',
       );
-    } else {
+    } catch {
+      // 何も起きないままにしない（M-4）
       setMessage(
-        'GitHub の Issue の画面を開きました。中身を確かめて、送るかどうかを決めてください。',
+        '報告の画面を開けませんでした。もう一度押すか、質問文を作って内容を控えてください。',
       );
     }
-    openInNewTab(url);
   };
 
   return (

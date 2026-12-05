@@ -20,6 +20,8 @@ export type CasesSpec = {
   stages: JqStage[];
   /** テスト関数（Tests.java の JqProblemTests）があるか（judge.mode: tests・both） */
   hasTests?: boolean;
+  /** 学習者のコードの短いハッシュ（hello に入れる。手元の JqCheck.java だけ。コードレビュー 2〜4a L-11） */
+  codeHash?: string;
 };
 
 export function generateJqCases(spec: CasesSpec): string {
@@ -45,12 +47,14 @@ export function generateJqCases(spec: CasesSpec): string {
     `    static final int REV = ${spec.rev};`,
     `    static final String SOURCE = ${toJavaStringLiteral(spec.source)};`,
     `    static final String STDIN = ${toJavaStringLiteral(spec.stdin)};`,
+    `    static final String CODE = ${toJavaStringLiteral(spec.codeHash ?? '')};`,
     `    static final String[] FILES = ${list(spec.learnerFileNames.map(toJavaStringLiteral))};`,
     `    static final int STAGES = ${stageCount};`,
     `    static final int[] CASE_STAGE = ${list(stageOf.map(String))};`,
     `    static final String[] CASE_NAME = ${list(names)};`,
     `    static final String[] CASE_STDIN = ${list(inputs)};`,
     `    static final String[] CASE_EXPECTED = ${list(expected)};`,
+    `    static final boolean HAS_TESTS = ${spec.hasTests ? 'true' : 'false'};`,
     '',
     '    // テスト関数（judge.mode: tests・both）。{通った数, 全部の数}',
     '    static int[] tests(int stage) {',

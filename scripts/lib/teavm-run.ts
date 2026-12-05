@@ -69,7 +69,15 @@ async function main() {
     if (!compiled.ok) {
       result = { kind: 'compile-error', diagnostics: compiled.diagnostics };
     } else {
-      result = { kind: 'run', run: await runWasmInWorker(compiled.wasm, job.timeoutMs), compileMs };
+      const mainClass = job.mainClass ?? 'JqRun';
+      const run = await runWasmInWorker(
+        compiled.wasm,
+        job.timeoutMs,
+        undefined,
+        undefined,
+        mainClass === 'JqRun',
+      );
+      result = { kind: 'run', run, compileMs };
     }
   } catch (e) {
     const message =

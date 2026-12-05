@@ -140,7 +140,7 @@ void main() {
 - 使えるメソッド: `next` `nextInt` `nextLong` `nextDouble` `nextBoolean` `nextLine` `hasNext` `hasNextInt` `hasNextLine` `close`（これ以外はブラウザでコンパイルエラー）
 - 入力は問題が渡す。学習者は入力しない。入力の最後は改行で終える（`"3\n"`）
 - **入力を読む問題はケースを2つ以上**にし、ケースごとに違う入力を渡す（入力によらず同じ文字を出す答えを落とすため）
-- `Scanner` は `main` の中で作る（`static` にしない。02-requirements.md 8-3）。`new Scanner(System.in)` を2回作ると、2つ目には何も残らない（JDK と同じ）
+- `Scanner` は `main` の中で作るのが基本（02-requirements.md 8-3）。ただし判定はケースごとに状態を新しくするので、`static` な `Scanner`・`static` なフィールドを書いた正しいコードも通る（設計書 5-3。コードレビュー 2〜4a H-1）。`new Scanner(System.in)` を2回作ると、2つ目には何も残らない（JDK と同じ）
 - `wrong` でよく使う落ち方: 入力の順番を間違える → `// expect: exception java.util.InputMismatchException`、読む回数が多い → `// expect: exception java.util.NoSuchElementException`
 - 図鑑: `InputMismatchException` は `number-format`（errors.yaml）に当たる
 
@@ -200,25 +200,24 @@ npm run content:lock                                      # 公開したら ids.
 
 teavm-javac と JDK で結果が違う、または動かないもの。content-verify が `src/domain/java/prohibited.ts` で見つけて落とす（`runtime: browser` の問題の Starter・Solution・alt・Program・Example・given・Tests）。学習者のコードに当たったときは、画面の出力の下に注意が出る。
 
-| 使わない                                                                      | 代わり                                     |
-| ----------------------------------------------------------------------------- | ------------------------------------------ |
-| `HashMap`・`HashSet`・`Map.of`・`Set.of`・`Map.ofEntries`（表示の順番が違う） | `TreeMap`・`LinkedHashMap`・`TreeSet`      |
-| `Random`・`Math.random`・`ThreadLocalRandom`                                  | 決まった配列・文字列                       |
-| `getMessage`・`printStackTrace`・例外を直接 `println`（メッセージが null）    | `getClass().getSimpleName()`               |
-| `String.format`・`printf` の `%e`                                             | `%.2f`                                     |
-| `Files`・`FileReader`・`FileWriter`・`Path`                                   | 手元課題（第7章）                          |
-| `System.in`（`new Scanner(System.in)` 以外）                                  | `Scanner`                                  |
-| 現在時刻（`System.currentTimeMillis`・`LocalDate.now` など）                  | 決まった日付                               |
-| `System.getProperty`・`getenv`・`Runtime`・`Class.forName`・リフレクション    | —                                          |
-| `hashCode()` の値や既定の `toString`（`Hero@1b6d3586`）を表示                 | `toString` を上書き                        |
-| `Thread`・`Thread.sleep`・`System.exit`                                       | —                                          |
-| `IO.println` など `IO` クラス                                                 | `System.out.println`                       |
-| 拡張 `for` の中で、そのリストを `remove`                                      | `removeIf`、新しいリスト                   |
-| 結果を使わないキャスト `(Integer) o`                                          | 結果を必ず使う                             |
-| `static` な `Scanner`・`static` なフィールドに頼る書き方（ケース2つ以上）     | `main` の中で作る。そういう問題はケース1つ |
-| Java 22 以降で入った API                                                      | —                                          |
-| 文字列・文字の8進のエスケープ（`"\036"`・`'\0'`）                             | `\u001e` などの `\u` の形                  |
-| 極端に小さい小数の表示（`Double.MIN_VALUE`・`1e-310` など）                   | `printf` の `%.2f` など                    |
+| 使わない                                                                                                                                                                  | 代わり                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `HashMap`・`HashSet`・`ConcurrentHashMap`・`Map.of`・`Set.of`・`Map.ofEntries`・`Map.copyOf`・`Set.copyOf`・`Collectors.toSet`・`toMap`・`groupingBy`（表示の順番が違う） | `TreeMap`・`LinkedHashMap`・`TreeSet` |
+| `Random`・`Math.random`・`ThreadLocalRandom`・`SplittableRandom`・`StrictMath.random`・`Collections.shuffle`                                                              | 決まった配列・文字列                  |
+| `getMessage`・`printStackTrace`・例外を文字にする（`println(e)`・`e + ""`・`e.toString()`・`String.valueOf(e)`・`printf("%s", e)`。メッセージが違う）                     | `getClass().getSimpleName()`          |
+| `String.format`・`printf` の `%e`・`%g`・`%a`                                                                                                                             | `%.2f`                                |
+| `Files`・`FileReader`・`FileWriter`・`Path`                                                                                                                               | 手元課題（第7章）                     |
+| `System.in`（`new Scanner(System.in)` 以外）                                                                                                                              | `Scanner`                             |
+| 現在時刻（`System.currentTimeMillis`・`LocalDate.now` など）                                                                                                              | 決まった日付                          |
+| `System.getProperty`・`getenv`・`Runtime`・`Class.forName`・リフレクション                                                                                                | —                                     |
+| `hashCode()` の値や既定の `toString`（`Hero@1b6d3586`）を表示                                                                                                             | `toString` を上書き                   |
+| `Thread`・`Thread.sleep`・`System.exit`                                                                                                                                   | —                                     |
+| `IO.println` など `IO` クラス                                                                                                                                             | `System.out.println`                  |
+| 拡張 `for` の中で、そのリストを `remove`                                                                                                                                  | `removeIf`、新しいリスト              |
+| 結果を使わないキャスト `(Integer) o`                                                                                                                                      | 結果を必ず使う                        |
+| Java 22 以降で入った API                                                                                                                                                  | —                                     |
+| 文字列・文字の8進のエスケープ（`"\036"`・`'\0'`）                                                                                                                         | `\u001e` などの `\u` の形             |
+| 極端に小さい小数の表示（`Double.MIN_VALUE`・`1e-310` など）                                                                                                               | `printf` の `%.2f` など               |
 
 ほかの決まり
 
@@ -227,8 +226,8 @@ teavm-javac と JDK で結果が違う、または動かないもの。content-v
   - 検査の出力の形: キーワード（`int`）、static の呼び出し（`Math.max`）、インスタンスのメソッド（`.repeat()`。`allowExtra` には `String#repeat` と書く）、型の名前（`Scanner`）、記号（`->` `lambda` `?:` `[]` `[][]` `for-each` `<>` `::` `try-with-resources`）
   - 自分で宣言した名前（クラス・メソッド・レコードの部品）と given の名前はいつでも使える
 - `double` の `println` は、普通の値（`0.1 + 0.2`・`1.0 / 3` など）なら JDK と teavm で同じ（`java/test-vectors/double.json`）。`printf` に限らなくてよい
-- 判定のケースは同じ実行の中で順に動く。学習者の `main` は「そのまま実行」とケースの数だけ呼ばれるので、標準エラーに書いたものも回数分出る
-- 出力の上限（2,000行・10万文字）は、そのまま実行と全部のケースの合計。**出力の行数 ×（ケースの数＋1）が 2,000 行を超えないように**する（超えると Solution が「出力の上限」で落ちる）
+- 判定は「そのまま実行」・ケース1件ずつ・テスト関数（段階ごと）を、それぞれ新しい状態で動かす（設計書 5-3）。`static` なフィールドは前のケースの値を持ち越さない。学習者の `main` は「そのまま実行」とケースの数だけ呼ばれるので、標準エラーに書いたものも回数分出る
+- 出力の上限（2,000行・10万文字）は、そのまま実行・ケース1件・テスト関数の段階ごと（設計書 5-3 の単位ごと）。1回の出力が 2,000 行を超えないようにする（超えると Solution が「出力の上限」で落ちる）
 
 ## 6-2. 手元課題（content/projects/pNN。設計書 6-6・6-7）
 

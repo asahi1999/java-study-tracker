@@ -160,3 +160,28 @@ export async function runWithJdk(
   const end: RawRun['end'] = r.timedOut ? { kind: 'timeout' } : { kind: 'exit', code: r.code ?? 1 };
   return { stdout: r.stdout, stderr: r.stderr, end, ms: r.ms };
 }
+
+/**
+ * 手元で実行する1ファイル（JqCheck.java。設計書 5-6）を、JDK の「ソースファイルのまま実行」で動かす。
+ * 学習者がターミナルで見る文字（標準出力のあとに標準エラー）を返す
+ */
+export async function runJqCheckSource(
+  source: string,
+  lang: JdkLang = 'en',
+  timeoutMs = 60_000,
+): Promise<{ text: string; code: number | null; timedOut: boolean }> {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'jq-check-'));
+  try {
+    await writeFile(path.join(dir, 'JqCheck.java'), source, 'utf8');
+    const args = [
+      ...LANG_FLAGS[lang],
+      '-Dstdout.encoding=UTF-8',
+      '-Dstderr.encoding=UTF-8',
+      'JqCheck.java',
+    ];
+    const r = await runProcess('java', args, { cwd: dir, timeoutMs });
+    return { text: r.stdout + r.stderr, code: r.code, timedOut: r.timedOut };
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
