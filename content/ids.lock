@@ -148,6 +148,15 @@ stage p01.status 1 c7fd25303c0d
 stage p02.floor 1 b6a75e4eac41
 stage p02.room 1 0efea5ec2911
 stage p02.walls 1 b07a605abf93
+stage p06.bag 1 6662716808bb
+stage p06.count 1 43a679d1a8b2
+stage p06.dex 1 70673960008c
+stage p07.broken 1 9e3ef0001760
+stage p07.load 1 a68468794a90
+stage p07.save 1 9ac551e72d57
+stage p08.chart 1 85fd891dffc5
+stage p08.parse 1 988dacd1d8bd
+stage p08.ranking 1 a761232c46ab
 concept abstract
 concept arithmetic
 concept array
