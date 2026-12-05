@@ -141,6 +141,13 @@ step ch08.sort-ranking 1 ef06ecc29fcc
 step ch08.stream-steps 1 440c05a84fff
 step ch08.streams 1 f17e2f9a7295
 step ch08.top3 1 5ecc7667cdc5
+stage p00.setup 1 f411efb754b7
+stage p01.damage 1 3f744d018d66
+stage p01.hp-bar 1 c069b58e32da
+stage p01.status 1 c7fd25303c0d
+stage p02.floor 1 b6a75e4eac41
+stage p02.room 1 0efea5ec2911
+stage p02.walls 1 b07a605abf93
 concept abstract
 concept arithmetic
 concept array

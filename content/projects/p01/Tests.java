@@ -6,11 +6,11 @@ final class JqProblemTests extends JqTests {
             case 1 -> checkOutput("ステータスの6行", "", () -> new Status().main(),
                     "==== ステータス ====\n名前: アサヒ\nLv: 3\nHP: 24 / 30\n攻撃: 7\n次のレベルまで: 35\n");
             case 2 -> {
-                checkOutput("HP 21 / 30", "21 30\n", () -> new HpBar().main(), "HP [=======---] 21/30\n");
-                checkOutput("HP 5 / 30（切り捨て）", "5 30\n", () -> new HpBar().main(), "HP [=---------] 5/30\n");
-                checkOutput("HP 0 / 30", "0 30\n", () -> new HpBar().main(), "HP [----------] 0/30\n");
-                checkOutput("HP が最大より大きい", "40 30\n", () -> new HpBar().main(), "HP [==========] 30/30\n");
-                checkOutput("HP が 0 より小さい", "-3 12\n", () -> new HpBar().main(), "HP [----------] 0/12\n");
+                checkOutput("入力 21 30", "21 30\n", () -> new HpBar().main(), "HP [=======---] 21/30\n");
+                checkOutput("入力 5 30（切り捨て）", "5 30\n", () -> new HpBar().main(), "HP [=---------] 5/30\n");
+                checkOutput("入力 0 30", "0 30\n", () -> new HpBar().main(), "HP [----------] 0/30\n");
+                checkOutput("入力 40 30（最大より大きい）", "40 30\n", () -> new HpBar().main(), "HP [==========] 30/30\n");
+                checkOutput("入力 -3 12（0 より小さい）", "-3 12\n", () -> new HpBar().main(), "HP [----------] 0/12\n");
             }
             case 3 -> {
                 checkOutput("攻撃力 10", "10\n", () -> new Damage().main(),

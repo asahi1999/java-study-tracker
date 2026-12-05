@@ -5,7 +5,7 @@ void main() {
 
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
-            if (y == 0 && x > 0 && x < width - 1 && x % 3 == 0) {
+            if (y == 0 && x % 3 == 2 && x < width - 1) {
                 System.out.print("*");
             } else if (y == height - 1 && x == width / 2) {
                 System.out.print("+");

@@ -377,6 +377,10 @@ public class Check {
 
     static void printBlock(String label, Object value) {
         if (!(value instanceof String s)) return;
+        if (s.isEmpty()) {
+            System.out.println("      " + label + ": （何も出ていません）");
+            return;
+        }
         if (!s.contains("\n") || s.indexOf('\n') == s.length() - 1) {
             System.out.println("      " + label + ": " + s.strip());
             return;
