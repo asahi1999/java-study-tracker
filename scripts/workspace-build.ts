@@ -3,7 +3,16 @@
 // 使い方: node scripts/workspace-build.ts [--all] [--content <dir>] [--out <dir>] [--dir <dir>]
 //   --all: reviewed: false の課題も含める（開発用）
 //   --dir: zip にせず、展開したフォルダをそこに書く（workspace-verify・手元での確認用）
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,6 +35,27 @@ export type WorkspaceBuild = {
   files: WorkspaceFile[];
 };
 
+/** spring の課題の spring/ フォルダ（Spring Boot のプロジェクトのひな形。. で始まるものも含む）を読む */
+export function readSkeleton(dir: string): WorkspaceFile[] {
+  const out: WorkspaceFile[] = [];
+  const walk = (sub: string) => {
+    for (const name of readdirSync(path.join(dir, sub)).sort()) {
+      const rel = sub ? `${sub}/${name}` : name;
+      const full = path.join(dir, rel);
+      if (statSync(full).isDirectory()) walk(rel);
+      else
+        out.push({
+          path: rel,
+          content: readFileSync(full, 'utf8'),
+          // Maven Wrapper の起動スクリプトは実行できるようにする
+          ...(name === 'mvnw' ? { mode: 0o755 } : {}),
+        });
+    }
+  };
+  if (existsSync(dir)) walk('');
+  return out;
+}
+
 export function buildWorkspace(options: {
   contentDir: string;
   all: boolean;
@@ -44,10 +74,23 @@ export function buildWorkspace(options: {
     .map(toProjectContent)
     .sort((a, b) => a.chapter - b.chapter);
   const contentVersion = content.course.version;
+  const skeletons: Record<string, WorkspaceFile[]> = {};
+  for (const p of projects) {
+    if (p.source !== 'spring') continue;
+    skeletons[p.id] = readSkeleton(path.join(options.contentDir, 'projects', p.id, 'spring'));
+    if (skeletons[p.id].length === 0)
+      throw new Error(`${p.id}: spring/ フォルダが無い（source: spring）`);
+  }
   return {
     projects,
     contentVersion,
-    files: workspaceFiles(projects, loadHarness('jdk'), readCheckTemplate(), contentVersion),
+    files: workspaceFiles(
+      projects,
+      loadHarness('jdk'),
+      readCheckTemplate(),
+      contentVersion,
+      skeletons,
+    ),
   };
 }
 
@@ -56,6 +99,7 @@ export function writeFolder(files: WorkspaceFile[], dir: string): void {
     const target = path.join(dir, f.path);
     mkdirSync(path.dirname(target), { recursive: true });
     writeFileSync(target, f.content, 'utf8');
+    if (f.mode !== undefined) chmodSync(target, f.mode);
   }
 }
 

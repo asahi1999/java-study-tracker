@@ -122,3 +122,83 @@ describe('workspaceFiles と zip', () => {
     expect(strFromU8(back['java-quest/ch02/Room.java'])).toBe('void main() {}\n');
   });
 });
+
+describe('spring の課題（p09）', () => {
+  const spring: ProjectContent = {
+    ...project,
+    id: 'p09',
+    chapter: 9,
+    source: 'spring',
+    mainFile: 'HelloController.java',
+    learnerFiles: ['HelloController.java', 'ScoreServiceTest.java'],
+    stages: [{ ...project.stages[0], file: 'HelloController.java', stepId: 'p09.floor' }],
+    starter: [
+      { path: 'HelloController.java', content: 'class HelloController {}\n' },
+      { path: 'ScoreServiceTest.java', content: 'class ScoreServiceTest {}\n' },
+    ],
+    given: [{ path: 'App.java', content: 'class App {}\n' }],
+    tests: [
+      'class JqStagesTest {',
+      '    // @@CONFIG-BEGIN',
+      '    static final String PROJECT = "x";',
+      '    // @@CONFIG-END',
+      '}',
+      '',
+    ].join('\n'),
+  };
+  const skeleton = [
+    { path: 'pom.xml', content: '<project/>\n' },
+    { path: 'mvnw', content: '#!/bin/sh\n', mode: 0o755 },
+    { path: '.mvn/wrapper/maven-wrapper.properties', content: 'x=1\n' },
+  ];
+  const files = workspaceFiles([spring], loadHarness('jdk'), readCheckTemplate(), 'v', {
+    p09: skeleton,
+  });
+
+  it('dungeon-web にプロジェクトを置き、Check.java と .jq は置かない', () => {
+    const paths = files.map((f) => f.path);
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        'ch09/dungeon-web/pom.xml',
+        'ch09/dungeon-web/mvnw',
+        'ch09/dungeon-web/.mvn/wrapper/maven-wrapper.properties',
+        'ch09/dungeon-web/src/main/java/com/example/dungeon/HelloController.java',
+        'ch09/dungeon-web/src/main/java/com/example/dungeon/App.java',
+        'ch09/dungeon-web/src/test/java/com/example/dungeon/ScoreServiceTest.java',
+        'ch09/dungeon-web/src/test/java/com/example/dungeon/JqStagesTest.java',
+        'ch09/.vscode/tasks.json',
+      ]),
+    );
+    expect(paths.some((p) => p.startsWith('ch09/.jq/') || p === 'ch09/Check.java')).toBe(false);
+    const judge = files.find((f) => f.path.endsWith('JqStagesTest.java'))?.content ?? '';
+    expect(judge).toContain('static final String PROJECT = "p09";');
+  });
+
+  it('既定のビルドタスクが dungeon-web で sh mvnw test', () => {
+    const tasks = JSON.parse(files.find((f) => f.path === 'ch09/.vscode/tasks.json')!.content) as {
+      tasks: { command: string; args: string[]; options: { cwd: string } }[];
+    };
+    expect(tasks.tasks[0]).toMatchObject({
+      command: 'sh',
+      args: ['mvnw', 'test'],
+      options: { cwd: '${workspaceFolder}/dungeon-web' },
+    });
+  });
+
+  it('zip の mvnw に実行の権限（0755）が付く', () => {
+    const zip = zipFiles(files, '');
+    // 中央ディレクトリの外部属性（上位16ビットが Unix の mode）を探す
+    const name = Buffer.from('ch09/dungeon-web/mvnw');
+    const buf = Buffer.from(zip);
+    let found = -1;
+    for (let i = 0; i < buf.length - 46; i++) {
+      if (buf.readUInt32LE(i) !== 0x02014b50) continue;
+      const len = buf.readUInt16LE(i + 28);
+      if (buf.subarray(i + 46, i + 46 + len).equals(name)) {
+        found = (buf.readUInt32LE(i + 38) >>> 16) & 0o777;
+        break;
+      }
+    }
+    expect(found).toBe(0o755);
+  });
+});

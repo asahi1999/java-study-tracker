@@ -1,0 +1,67 @@
+# 手元課題 p09（Spring Boot）の検証（設計書 12-1）。Maven と依存のダウンロードがあって重いので、
+# p09 と作業フォルダの組み立てが変わったときだけ動かす。ひな形のまま → 段階1が FAIL、
+# 模範解答 → 全段階 PASS と正しいクリアコード（sh mvnw test の判定 JqStagesTest）
+name: 手元課題 p09（Spring Boot）
+
+on:
+  push:
+    paths:
+      - 'content/projects/p09/**'
+      - 'content/course.yaml'
+      - 'scripts/workspace-build.ts'
+      - 'scripts/workspace-verify.ts'
+      - 'scripts/lib/workspace.ts'
+      - 'src/domain/project/**'
+      - '.github/workflows/content-spring.yml'
+  pull_request:
+    paths:
+      - 'content/projects/p09/**'
+      - 'content/course.yaml'
+      - 'scripts/workspace-build.ts'
+      - 'scripts/workspace-verify.ts'
+      - 'scripts/lib/workspace.ts'
+      - 'src/domain/project/**'
+      - '.github/workflows/content-spring.yml'
+
+concurrency:
+  group: content-spring-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  p09:
+    name: sh mvnw test（JDK 25）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version-file: java/JDK_VERSION
+
+      - name: Java の版
+        run: java -version
+
+      - name: 依存パッケージのインストール
+        run: npm ci
+
+      # Maven 本体（Maven Wrapper が取る）と依存の jar を持ち越す
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: p09-maven-${{ hashFiles('content/projects/p09/spring/pom.xml', 'content/projects/p09/spring/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: p09-maven-
+
+      - name: 手元課題 p09 の検証
+        run: npm run workspace:verify -- --only p09

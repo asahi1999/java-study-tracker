@@ -403,3 +403,19 @@
   name: groupingBy
   chapter: 8
   oneLine: キーごとにまとめて、数える・足す。TreeMap::new で順を決める
+- id: spring-boot
+  name: Spring Boot のプロジェクト
+  chapter: 9
+  oneLine: ./mvnw spring-boot:run で起動する。@SpringBootApplication が入口
+- id: rest-controller
+  name: '@RestController'
+  chapter: 9
+  oneLine: '@GetMapping・@PostMapping で URL とメソッドをつなぐ。record は JSON になる'
+- id: service-di
+  name: '@Service とコンストラクタ注入'
+  chapter: 9
+  oneLine: 仕事は Service に。Spring が1つだけ new して、コンストラクタに渡す
+- id: junit
+  name: JUnit 5 のテスト
+  chapter: 9
+  oneLine: '@Test のメソッドで、assertEquals(期待, 実際) を確かめる'

@@ -297,7 +297,11 @@ chapters:
     dungeon: { version: v1.0, adds: ランキング API と、ブラウザで遊べるダンジョン }
     plannedMinutes: 312
     askStage: Spring Boot の入門（RestController・Service・JUnit 5 のテスト1本）まで
-    parts: []
+    parts:
+      - { n: 1, title: Spring Boot を動かす }
+      - { n: 2, title: URL とメソッド }
+      - { n: 3, title: 層に分ける }
+      - { n: 4, title: 注入とテスト }
     allow:
       keywords: [annotation]
       apis: []
