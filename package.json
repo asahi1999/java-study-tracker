@@ -1,8 +1,8 @@
 {
   "name": "java-study-tracker",
   "private": true,
-  "version": "1.0.0",
-  "description": "ブラウザで Java を書いて動かし、出力の文字でダンジョンを描いて学ぶアプリ",
+  "version": "2.0.0",
+  "description": "Java ダンジョン工房: ブラウザで Java を書いて動かし、出力の文字でダンジョンを描きながら Java を学ぶ PWA",
   "type": "module",
   "engines": {
     "node": ">=24.15.0"
