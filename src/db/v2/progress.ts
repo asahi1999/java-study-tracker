@@ -72,9 +72,17 @@ function cleared(p: Progress, step: StepRef, now: string): Progress {
   };
 }
 
+/** 記録したあとの progress と、この記録で初めてクリアになったか（レベルの増分を出すのに使う） */
+export type Recorded = Progress & { firstClear: boolean };
+
 /** 説明カードの「わかった」（試行は残さない） */
-export function markCleared(step: StepRef, now: string): Promise<Progress> {
-  return update(step, (p) => cleared(p, step, now));
+export async function markCleared(step: StepRef, now: string): Promise<Recorded> {
+  let firstClear = false;
+  const next = await update(step, (p) => {
+    firstClear = p.status !== 'cleared';
+    return cleared(p, step, now);
+  });
+  return { ...next, firstClear };
 }
 
 export type AttemptInput = {
@@ -91,7 +99,7 @@ export async function recordAttempt(
   step: StepRef,
   input: AttemptInput,
   now: string,
-): Promise<Progress> {
+): Promise<Recorded> {
   return v2db.transaction('rw', v2db.progress, v2db.attempts, async () => {
     await v2db.attempts.add({
       id: crypto.randomUUID(),
@@ -113,6 +121,28 @@ export async function recordAttempt(
     };
     if (input.result === 'pass') next = cleared(next, step, now);
     await v2db.progress.put(next);
-    return next;
+    return { ...next, firstClear: current.status !== 'cleared' && next.status === 'cleared' };
+  });
+}
+
+/** 作品に飾る出力の上限（設計書 3-2） */
+const SHOWCASE_OUTPUT_MAX = 20 * 1024;
+
+/**
+ * 作品に飾る問題（showcase）を初めてクリアしたときの、自分のコードと出力を残す（F-WORK-1）。
+ * すでに残っていれば上書きしない（「そのときの自分のコード」）
+ */
+export async function saveShowcase(
+  stepId: string,
+  code: Record<string, string>,
+  output: string,
+): Promise<void> {
+  await v2db.transaction('rw', v2db.progress, async () => {
+    const p = await v2db.progress.get(stepId);
+    if (!p || p.status !== 'cleared' || p.showcase) return;
+    await v2db.progress.put({
+      ...p,
+      showcase: { code, output: output.slice(0, SHOWCASE_OUTPUT_MAX) },
+    });
   });
 }

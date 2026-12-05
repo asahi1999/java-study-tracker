@@ -47,6 +47,8 @@ export function toSummary(p: LoadedProblem): StepSummary {
     easy: f.easy,
     goal: f.goal ?? null,
     render: f.render,
+    concepts: f.concepts ?? [],
+    showcase: f.showcase,
   };
 }
 
@@ -63,8 +65,6 @@ export function toStepContent(p: LoadedProblem): StepContent {
     .filter((h): h is string => h !== undefined);
   return {
     ...toSummary(p),
-    concepts: f.concepts ?? [],
-    showcase: f.showcase,
     source: f.source ?? null,
     runtime: f.runtime,
     tiles: f.tiles ?? {},

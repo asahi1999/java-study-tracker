@@ -1,6 +1,6 @@
 // ステップ画面（#/step/:stepId）。教材と書きかけを読んでから、種類ごとの画面を出す
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 
 import { useServices } from '@/app/services';
 import { useRunnerStatus } from '@/app/useRunnerStatus';
@@ -11,9 +11,11 @@ import { getDraft } from '@/db/v2/drafts';
 import { markOpened } from '@/db/v2/progress';
 import type { Draft, Progress } from '@/db/v2/types';
 import { placeOf } from '@/domain/progress/nextStep';
+import { useSessionStore } from '@/stores/sessionStore';
 
 import { CardStep } from './CardStep';
 import { PredictStep } from './PredictStep';
+import { ReviewBanner } from './ReviewBanner';
 import { type SaveState, StepTopBar } from './StepTopBar';
 import { UnsupportedBanner } from './UnsupportedBanner';
 import { WriteStep } from './WriteStep';
@@ -23,7 +25,7 @@ type Loaded =
   | { status: 'missing' }
   | { status: 'ready'; step: StepContent; draft: Draft | undefined; progress: Progress };
 
-function StepView({ stepId }: { stepId: string }) {
+function StepView({ stepId, review }: { stepId: string; review: boolean }) {
   const { content, runner, now } = useServices();
   const { status: runnerStatus } = useRunnerStatus(runner);
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
@@ -48,6 +50,12 @@ function StepView({ stepId }: { stepId: string }) {
       cancelled = true;
     };
   }, [content, stepId, now]);
+
+  // 学習時間をこのステップの progress.activeSeconds にも足す（設計書 9-8）
+  useEffect(() => {
+    useSessionStore.getState().setOpenStepId(stepId);
+    return () => useSessionStore.getState().setOpenStepId(null);
+  }, [stepId]);
 
   useEffect(() => {
     if (loaded.status !== 'ready') return;
@@ -82,7 +90,12 @@ function StepView({ stepId }: { stepId: string }) {
   const canRun = runnerStatus !== 'unsupported' && step.runtime === 'browser';
   return (
     <div className="flex min-h-screen flex-col lg:h-screen">
-      <StepTopBar step={step} place={place} save={isWriteType(step.type) ? save : null} />
+      <StepTopBar
+        step={step}
+        place={place}
+        save={isWriteType(step.type) && !review ? save : null}
+      />
+      {review && <ReviewBanner />}
       {runnerStatus === 'unsupported' && step.type !== 'quiz' && <UnsupportedBanner />}
       {isWriteType(step.type) ? (
         <WriteStep
@@ -91,11 +104,12 @@ function StepView({ stepId }: { stepId: string }) {
           initialHints={progress.maxHint}
           initiallyCleared={progress.status === 'cleared'}
           onSaveState={onSaveState}
+          review={review}
         />
       ) : step.type === 'card' ? (
         <CardStep step={step} canRun={canRun} />
       ) : step.type === 'predict' || step.type === 'quiz' ? (
-        <PredictStep step={step} canRun={canRun} initialHints={progress.maxHint} />
+        <PredictStep step={step} canRun={canRun} initialHints={progress.maxHint} review={review} />
       ) : (
         <p className="p-8 text-sm">この種類のステップ（{step.type}）はまだ開けません。</p>
       )}
@@ -105,6 +119,9 @@ function StepView({ stepId }: { stepId: string }) {
 
 export function StepPage() {
   const { stepId = '' } = useParams();
+  // ?review=1 は、おかえりの宝箱の易しい解き直し（設計書 9-5）
+  const [params] = useSearchParams();
+  const review = params.get('review') === '1';
   // 別のステップに移ったら、エディタや結果を作り直す
-  return <StepView key={stepId} stepId={stepId} />;
+  return <StepView key={`${stepId}-${review}`} stepId={stepId} review={review} />;
 }

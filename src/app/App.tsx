@@ -5,7 +5,9 @@ import { HashRouter } from 'react-router-dom';
 import { TileSprites } from '@/components/tiles/TileSprites';
 import { LoadingScreen } from '@/components/ui/LoadingScreen';
 import { createGeneratedContent } from '@/content/loader';
+import type { Gift } from '@/content/schema';
 import { saveJavaSupport } from '@/db/v2/meta';
+import { useSettings } from '@/hooks/useSettings';
 import { browserHarness } from '@/runtime/java/harnessSources';
 import { createUnsupportedRunner, isWasmGcSupported } from '@/runtime/java/support';
 import { createTeavmRunner } from '@/runtime/java/teavmRunner';
@@ -15,6 +17,7 @@ import { type AppServices, ServicesProvider } from './services';
 import { Toaster } from './Toaster';
 import { useApplyTheme } from './useApplyTheme';
 import { useBoot } from './useBoot';
+import { useStudyClock } from './useStudyClock';
 
 function createServices(): { services: AppServices; supported: boolean } {
   const supported = isWasmGcSupported();
@@ -37,9 +40,17 @@ function createServices(): { services: AppServices; supported: boolean } {
   };
 }
 
+/** おみやげの見た目（meta.settings.skins）でタイルを描く（F-WORK-2） */
+function SkinnedTileSprites({ gifts }: { gifts: Gift[] }) {
+  const { skins } = useSettings();
+  const spriteOf = Object.fromEntries(gifts.map((g) => [g.id, g.sprite]));
+  return <TileSprites skins={skins} spriteOf={spriteOf} />;
+}
+
 export function AppShell({ services, supported }: { services: AppServices; supported: boolean }) {
   const boot = useBoot(services, supported);
   useApplyTheme();
+  useStudyClock(boot.status === 'ready');
 
   if (boot.status === 'loading') {
     return (
@@ -61,7 +72,7 @@ export function AppShell({ services, supported }: { services: AppServices; suppo
   }
   return (
     <ServicesProvider services={services}>
-      <TileSprites />
+      <SkinnedTileSprites gifts={services.content.course.gifts} />
       {/* GitHub Pages はサーバー側で URL を書き換えられないので、# 以降で画面を切り替える */}
       <HashRouter>
         <AppRoutes />

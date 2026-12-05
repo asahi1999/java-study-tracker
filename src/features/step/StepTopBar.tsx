@@ -2,6 +2,7 @@
 import { Link } from 'react-router-dom';
 
 import { Chip } from '@/components/game/Chip';
+import { LevelMeter } from '@/components/game/LevelMeter';
 import { PixelTorchLogo } from '@/components/game/PixelTorchLogo';
 import type { StepContent } from '@/content/schema';
 import type { StepPlace } from '@/domain/progress/nextStep';
@@ -70,6 +71,7 @@ export function StepTopBar({ step, place, save }: Props) {
             {SAVE_TEXT[save]}
           </span>
         )}
+        <LevelMeter compact />
       </div>
     </header>
   );

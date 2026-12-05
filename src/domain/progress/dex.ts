@@ -1,4 +1,5 @@
 // エラー図鑑の発見・捕獲（設計書 9-4）。抜粋の作り方と、記録をどう変えるかを決める純粋関数
+import type { ErrorEntry } from '../../content/schema.ts';
 import type { DexEntry } from '../../db/v2/types.ts';
 
 const EXCERPT_RADIUS = 3;
@@ -86,4 +87,50 @@ export function captures(
         },
       };
     });
+}
+
+/**
+ * 図鑑に出す英語の名前（05-visual-design.md 7-7）。errors.yaml に英語の名前は無いので、
+ * コンパイルエラーは javacEn の最初の正規表現から読める形に、実行時は例外の短い型名にする
+ */
+export function englishNameOf(entry: Pick<ErrorEntry, 'kind' | 'match'>): string {
+  if (entry.kind === 'runtime') {
+    return (entry.match.exception ?? []).map((t) => t.split('.').pop() ?? t).join(' / ');
+  }
+  if (entry.kind === 'limit') return 'time limit exceeded';
+  const pattern = entry.match.javacEn?.[0] ?? '';
+  return pattern
+    .replace(/^\^|\$$/g, '')
+    .replace(/\(([^()|]*)\)\?/g, '')
+    .replace(/\.\+/g, '…')
+    .replace(/\\(.)/g, '$1')
+    .trim();
+}
+
+export type DexView = { entry: ErrorEntry; record: DexEntry | null };
+
+/** 図鑑の並び: 番号の順。今のコースに無い ID の記録は出さない（設計書 3-2） */
+export function dexViews(errors: ErrorEntry[], records: DexEntry[]): DexView[] {
+  const byId = new Map(records.map((r) => [r.errorId, r]));
+  return [...errors]
+    .sort((a, b) => a.no - b.no)
+    .map((entry) => ({ entry, record: byId.get(entry.id) ?? null }));
+}
+
+/** 最近の発見・捕獲（ホームの「最近の3件」）。新しい順 */
+export function latestDex(
+  errors: ErrorEntry[],
+  records: DexEntry[],
+  n = 3,
+): (DexView & { record: DexEntry })[] {
+  const last = (r: DexEntry) => r.capturedAt ?? r.discoveredAt;
+  return dexViews(errors, records)
+    .filter((v): v is DexView & { record: DexEntry } => v.record !== null)
+    .sort((a, b) => (last(a.record) < last(b.record) ? 1 : -1))
+    .slice(0, n);
+}
+
+/** 図鑑の番号の表示（No.06） */
+export function dexNo(no: number): string {
+  return `No.${String(no).padStart(2, '0')}`;
 }

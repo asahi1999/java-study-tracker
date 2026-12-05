@@ -58,7 +58,7 @@ afterEach(() => {
   vi.useRealTimers();
   resetMatchMedia();
   useToastStore.getState().clear();
-  useSessionStore.setState({ migrationBannerClosed: false });
+  useSessionStore.setState({ migrationBannerClosed: false, openStepId: null });
   document.title = '';
   localStorage.clear();
   // テーマのテストが <html> に付けた状態を次のテストに持ち越さない

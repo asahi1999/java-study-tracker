@@ -126,6 +126,8 @@ export const PALETTE: Record<string, string> = {
   M: '#86c79f', // バー（満）
   n: '#5d9a76', // バー（満）の影
   E: '#3d3854', // バー（空）
+  R: '#b8694a', // れんが（おみやげ）
+  B: '#d0845f', // れんがの明るい面（おみやげ）
 };
 
 /** 文字のタイルの地と文字の色（数字・そのほか） */
@@ -350,6 +352,39 @@ export const SPRITES: Record<string, readonly string[]> = {
   ],
 };
 
+/**
+ * 宝箱のおみやげの見た目（gifts.yaml の sprite。設計書 6-5・9-5）。タイルの見た目だけを替える。
+ * 設定（meta.settings.skins）で選ぶと、そのタイルの symbol をこの形で描く
+ */
+export const SKIN_SPRITES: Record<string, readonly string[]> = {
+  'floor-moss': [
+    'dddddddd',
+    'ddnddddd',
+    'dnmndddd',
+    'ddnddddd',
+    'dddddndd',
+    'ddddnmnd',
+    'dddddndd',
+    'dddddddd',
+  ],
+  'wall-brick': [
+    'BBBBjBBB',
+    'RRRRjRRR',
+    'RRRRjRRR',
+    'jjjjjjjj',
+    'BjBBBBBB',
+    'RjRRRRRR',
+    'RjRRRRRR',
+    'jjjjjjjj',
+  ],
+};
+
+/** タイルの名前 → そのタイルを描く symbol（床は粒の位置が違う2枚） */
+export const TILE_SYMBOLS: Partial<Record<TileName, string[]>> = {
+  floor: ['floor-a', 'floor-b'],
+  'bar-cap': ['bar-cap-l', 'bar-cap-r'],
+};
+
 /** 図と地の組（Vitest で 3:1 以上を確かめる。05-visual-design.md 6-2） */
 export const CONTRAST_PAIRS: { tile: string; ground: string; figure: string }[] = [
   { tile: 'floor（粒 対 闇）', ground: PALETTE.k, figure: PALETTE.e },
@@ -368,6 +403,8 @@ export const CONTRAST_PAIRS: { tile: string; ground: string; figure: string }[] 
   { tile: 'pillar', ground: PALETTE.d, figure: PALETTE.q },
   { tile: 'bar（満 対 空）', ground: PALETTE.E, figure: PALETTE.M },
   { tile: 'bar-cap', ground: PALETTE.k, figure: PALETTE.p },
+  { tile: 'floor-moss（苔 対 床の地）', ground: PALETTE.d, figure: PALETTE.n },
+  { tile: 'wall-brick（れんが 対 床の地）', ground: PALETTE.d, figure: PALETTE.R },
   { tile: 'digit', ground: GLYPH_COLORS.ground, figure: GLYPH_COLORS.digit },
   { tile: 'glyph', ground: GLYPH_COLORS.ground, figure: GLYPH_COLORS.glyph },
 ];

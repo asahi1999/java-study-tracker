@@ -19,13 +19,8 @@ export function courseSteps(course: GeneratedCourse): StepSummary[] {
   return course.chapters.flatMap((ch) => ch.steps);
 }
 
-export function chooseNextStep(steps: StepSummary[], progress: ProgressLike[]): NextStep {
-  if (steps.length === 0) return { kind: 'empty' };
-  const inCourse = new Set(steps.map((s) => s.id));
-  // 今のコースに無い ID の記録は飛ばす（設計書 3-2）
-  const byId = new Map(progress.filter((p) => inCourse.has(p.stepId)).map((p) => [p.stepId, p]));
-  const isCleared = (id: string) => byId.get(id)?.status === 'cleared';
-
+/** 最後にクリアしたもの（今のコースにあるものだけ） */
+function lastClearedOf(byId: Map<string, ProgressLike>): ProgressLike | null {
   let lastCleared: ProgressLike | null = null;
   for (const p of byId.values()) {
     if (
@@ -36,6 +31,35 @@ export function chooseNextStep(steps: StepSummary[], progress: ProgressLike[]): 
       lastCleared = p;
     }
   }
+  return lastCleared;
+}
+
+function progressById(steps: StepSummary[], progress: ProgressLike[]): Map<string, ProgressLike> {
+  const inCourse = new Set(steps.map((s) => s.id));
+  // 今のコースに無い ID の記録は飛ばす（設計書 3-2）
+  return new Map(progress.filter((p) => inCourse.has(p.stepId)).map((p) => [p.stepId, p]));
+}
+
+/**
+ * 「先へ」の順（9-1 の 2）に、cleared でないステップを並べる: 最後にクリアしたステップの次から、
+ * 最後まで行ったら頭から。レベルの「次まで ◯ステップ」（9-2）にも使う
+ */
+export function courseOrderFromNext(steps: StepSummary[], progress: ProgressLike[]): StepSummary[] {
+  const byId = progressById(steps, progress);
+  const lastCleared = lastClearedOf(byId);
+  const start = lastCleared ? steps.findIndex((s) => s.id === lastCleared.stepId) + 1 : 0;
+  const out: StepSummary[] = [];
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[(start + i) % steps.length];
+    if (byId.get(step.id)?.status !== 'cleared') out.push(step);
+  }
+  return out;
+}
+
+export function chooseNextStep(steps: StepSummary[], progress: ProgressLike[]): NextStep {
+  if (steps.length === 0) return { kind: 'empty' };
+  const byId = progressById(steps, progress);
+  const lastCleared = lastClearedOf(byId);
 
   // 1. 書きかけ: trying のうち lastOpenedAt が一番新しいもの。そのあとに別のステップをクリアしていれば対象にしない
   let resume: ProgressLike | null = null;
@@ -49,11 +73,8 @@ export function chooseNextStep(steps: StepSummary[], progress: ProgressLike[]): 
   }
 
   // 2. 先へ: 最後にクリアしたステップの次から、最初の cleared でないもの。最後まで無ければ頭から
-  const start = lastCleared ? steps.findIndex((s) => s.id === lastCleared.stepId) + 1 : 0;
-  for (let i = 0; i < steps.length; i++) {
-    const step = steps[(start + i) % steps.length];
-    if (!isCleared(step.id)) return { kind: 'step', step, reason: lastCleared ? 'next' : 'first' };
-  }
+  const first = courseOrderFromNext(steps, progress)[0];
+  if (first) return { kind: 'step', step: first, reason: lastCleared ? 'next' : 'first' };
 
   // 3. 全部終わった
   return { kind: 'done' };

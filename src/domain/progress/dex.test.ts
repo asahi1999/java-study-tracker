@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DexEntry } from '../../db/v2/types.ts';
-import { captures, discoveries, excerptAround, excerptLine } from './dex.ts';
+import {
+  captures,
+  dexNo,
+  dexViews,
+  discoveries,
+  englishNameOf,
+  excerptAround,
+  excerptLine,
+  latestDex,
+} from './dex.ts';
 
 const code = Array.from({ length: 10 }, (_, i) => `line${i + 1}`).join('\n');
 
@@ -81,5 +90,68 @@ describe('discoveries・captures（設計書 9-4）', () => {
         't2',
       ),
     ).toEqual([]);
+  });
+});
+
+describe('図鑑の表示（F-DEX-2）', () => {
+  it('英語の名前を正規表現・例外の型から作る', () => {
+    expect(englishNameOf({ kind: 'compile', match: { javacEn: ["^';' expected$"] } })).toBe(
+      "';' expected",
+    );
+    expect(
+      englishNameOf({
+        kind: 'compile',
+        match: { javacEn: ['variable .+ might not have been initialized'] },
+      }),
+    ).toBe('variable … might not have been initialized');
+    expect(
+      englishNameOf({ kind: 'compile', match: { javacEn: ["^'\\)'( or ',')? expected"] } }),
+    ).toBe("')' expected");
+    expect(
+      englishNameOf({
+        kind: 'runtime',
+        match: {
+          exception: ['java.lang.NumberFormatException', 'java.util.InputMismatchException'],
+        },
+      }),
+    ).toBe('NumberFormatException / InputMismatchException');
+    expect(englishNameOf({ kind: 'limit', match: {} })).toBe('time limit exceeded');
+    expect(dexNo(6)).toBe('No.06');
+  });
+
+  it('番号の順に並べ、最近の発見・捕獲は新しい順', () => {
+    const entry = (id: string, no: number) => ({
+      id,
+      no,
+      name: id,
+      kind: 'compile' as const,
+      match: {},
+      summary: '',
+      causes: [''],
+      fix: '',
+      chapter: 0,
+      fixture: false,
+    });
+    const errors = [entry('b', 2), entry('a', 1), entry('c', 3)];
+    const rec = (errorId: string, discoveredAt: string, capturedAt: string | null = null) => ({
+      errorId,
+      discoveredAt,
+      discoveredStepId: 's',
+      discoveredExcerpt: '',
+      capturedAt,
+      capturedStepId: null,
+      capturedExcerpt: null,
+    });
+    const records = [
+      rec('a', '2026-11-01', '2026-11-05'),
+      rec('c', '2026-11-03'),
+      rec('gone', '2026-11-09'),
+    ];
+    expect(dexViews(errors, records).map((v) => [v.entry.id, v.record !== null])).toEqual([
+      ['a', true],
+      ['b', false],
+      ['c', true],
+    ]);
+    expect(latestDex(errors, records).map((v) => v.entry.id)).toEqual(['a', 'c']);
   });
 });

@@ -419,6 +419,10 @@ export type StepSummary = {
   easy: boolean;
   goal: string | null;
   render: 'text' | 'tiles';
+  /** 技カードの ID（過去のクリアから技カードを埋めるのに使う。設計書 9-3） */
+  concepts: string[];
+  /** 作品に飾る問題か（F-WORK-1） */
+  showcase: boolean;
 };
 
 export type GeneratedChapter = Omit<CourseChapter, 'project'> & {
@@ -445,8 +449,6 @@ export type GeneratedCase = { name: string; stdin: string; expected: string | nu
 
 /** chNN.json の1ステップ。Solution・wrong・alt は入れない */
 export type StepContent = StepSummary & {
-  concepts: string[];
-  showcase: boolean;
   source: 'compact' | 'class' | null;
   runtime: 'browser' | 'local';
   tiles: Record<string, string>;

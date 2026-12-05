@@ -10,6 +10,7 @@ concepts: [println]
 minutes: 1
 source: compact
 inputMode: text
+easy: true
 reviewed: true
 ---
 

@@ -12,6 +12,8 @@ import { v2db } from '@/db/v2/database';
 import { saveJavaSupport } from '@/db/v2/meta';
 import { updateSettings } from '@/db/v2/settings';
 import type { MetaJava, MetaMigration, MetaSettings } from '@/db/v2/types';
+import { ownedGifts } from '@/domain/progress/welcome';
+import { TILE_LABELS, type TileName } from '@/domain/tiles/tileTable';
 import { JavaStatusChip } from '@/features/home/JavaStatusChip';
 import { useSettings } from '@/hooks/useSettings';
 import { downloadText } from '@/lib/download';
@@ -107,7 +109,39 @@ function LookSection() {
         options={TILE_SIZES}
         onChange={(tileSize) => void updateSettings({ tileSize })}
       />
+      <SkinChoices />
     </Section>
+  );
+}
+
+/** おみやげの見た目（F-WORK-2、F-SET-5）。もらったものだけ。タイルごとに「ふつう」かおみやげを選ぶ */
+function SkinChoices() {
+  const { content } = useServices();
+  const settings = useSettings();
+  const chests = useLiveQuery(() => v2db.chests.toArray(), []);
+  const owned = ownedGifts(content.course.gifts, chests ?? []);
+  if (owned.length === 0) return null;
+  const tiles = [...new Set(owned.map((g) => g.tile))];
+  return (
+    <>
+      {tiles.map((tile) => (
+        <Choices
+          key={tile}
+          legend={`おみやげの見た目: ${TILE_LABELS[tile as TileName] ?? tile}`}
+          value={settings.skins[tile] ?? ''}
+          options={[
+            { value: '', label: 'ふつう' },
+            ...owned.filter((g) => g.tile === tile).map((g) => ({ value: g.id, label: g.name })),
+          ]}
+          onChange={(id) => {
+            const skins = { ...settings.skins };
+            if (id) skins[tile] = id;
+            else delete skins[tile];
+            void updateSettings({ skins });
+          }}
+        />
+      ))}
+    </>
   );
 }
 

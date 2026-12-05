@@ -17,6 +17,8 @@ function step(id: string, part = 1): StepSummary {
     easy: false,
     goal: null,
     render: 'text',
+    concepts: [],
+    showcase: false,
   };
 }
 

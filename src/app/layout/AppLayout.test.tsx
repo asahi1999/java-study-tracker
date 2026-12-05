@@ -7,14 +7,14 @@ import type { MetaMigration } from '@/db/v2/types';
 import { renderApp } from '../../../tests/renderApp';
 
 describe('ナビ（05-visual-design.md 7-10）', () => {
-  it('上の帯に 地図・記録・設定。いまの画面は aria-current', async () => {
+  it('上の帯に 地図・作品・図鑑・記録・設定。いまの画面は aria-current', async () => {
     const { user } = await renderApp('/map');
     const nav = await screen.findByRole('navigation', { name: 'メイン' });
     expect(
       within(nav)
         .getAllByRole('link')
         .map((a) => a.textContent),
-    ).toEqual(['地図', '記録', '設定']);
+    ).toEqual(['地図', '作品', '図鑑', '記録', '設定']);
     expect(within(nav).getByRole('link', { name: '地図' })).toHaveAttribute('aria-current', 'page');
     await user.click(within(nav).getByRole('link', { name: '設定' }));
     expect(await screen.findByRole('heading', { level: 1, name: '設定' })).toBeInTheDocument();
@@ -23,6 +23,16 @@ describe('ナビ（05-visual-design.md 7-10）', () => {
       'aria-current',
       'page',
     );
+  });
+});
+
+describe('レベル表示（05-visual-design.md 7-9）', () => {
+  it('上の帯の右に「レベル N。次のレベルまであと ◯ ステップ」', async () => {
+    await renderApp('/map');
+    // 見本の教材: カード1・予想2・予想2・穴埋め3 で 8点、次の修理3 で 11点（L2 = 10点）→ 5 ステップ
+    expect(
+      await screen.findByRole('group', { name: 'レベル 1。次のレベルまであと 5 ステップ' }),
+    ).toBeInTheDocument();
   });
 });
 

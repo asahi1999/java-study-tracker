@@ -16,6 +16,8 @@ const step = (id: string, patch: Partial<StepSummary> = {}): StepSummary => ({
   easy: false,
   goal: null,
   render: 'text',
+  concepts: [],
+  showcase: false,
   ...patch,
 });
 

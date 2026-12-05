@@ -6,10 +6,16 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { buttonClass } from '@/components/game/buttonStyles';
 import { Markdown } from '@/components/game/Markdown';
 import { v2db } from '@/db/v2/database';
-import type { Legacy, MetaMigration, Progress } from '@/db/v2/types';
+import type { Legacy, MetaMigration } from '@/db/v2/types';
 import { type LegacyView, type LegacyWeek, readLegacy } from '@/domain/migration/v1ToV2';
-import { startOfWeekMonday, toDateString } from '@/lib/date';
-import { formatDateTime, formatFullDate, formatMinutes, formatShortDate } from '@/lib/format';
+import { journalWeeks } from '@/domain/progress/week';
+import {
+  formatDateRange,
+  formatDateTime,
+  formatFullDate,
+  formatMinutes,
+  formatShortDate,
+} from '@/lib/format';
 
 type Tab = 'this' | 'legacy';
 const TABS: readonly { id: Tab; label: string }[] = [
@@ -17,36 +23,36 @@ const TABS: readonly { id: Tab; label: string }[] = [
   { id: 'legacy', label: '旧記録（v1）' },
 ];
 
-/** クリアした数を週（月曜はじまり）ごとに数える。新しい週が上 */
-export function clearsByWeek(progress: Progress[]): { weekStart: string; cleared: number }[] {
-  const counts = new Map<string, number>();
-  for (const p of progress) {
-    if (p.status !== 'cleared' || !p.clearedAt) continue;
-    const week = startOfWeekMonday(toDateString(new Date(p.clearedAt)));
-    counts.set(week, (counts.get(week) ?? 0) + 1);
-  }
-  return [...counts]
-    .map(([weekStart, cleared]) => ({ weekStart, cleared }))
-    .sort((a, b) => (a.weekStart < b.weekStart ? 1 : -1));
-}
-
 function ThisRecord() {
-  const progress = useLiveQuery(() => v2db.progress.toArray(), []);
-  const weeks = useMemo(() => clearsByWeek(progress ?? []), [progress]);
-  if (!progress) return <p className="text-sm text-ink-dim">読み込み中…</p>;
+  const data = useLiveQuery(
+    async () => ({
+      progress: await v2db.progress.toArray(),
+      sessions: await v2db.sessions.toArray(),
+      restWeeks: await v2db.restWeeks.toArray(),
+    }),
+    [],
+  );
+  const weeks = useMemo(
+    () => (data ? journalWeeks(data.sessions, data.restWeeks, data.progress) : []),
+    [data],
+  );
+  if (!data) return <p className="text-sm text-ink-dim">読み込み中…</p>;
   return (
     <div className="grid gap-4">
       <p className="text-sm text-ink-dim">
-        週（月曜から）ごとにクリアしたステップの数です。学習時間の記録は次の版で始めます。
+        週（月曜から）ごとの学習時間と、クリアしたステップの数です。時間は、画面が見えていて操作がある間だけ数えています。
       </p>
       {weeks.length === 0 ? (
-        <p className="text-sm">まだクリアしたステップはありません。最初の1つはホームから。</p>
+        <p className="text-sm">まだ記録はありません。最初の1ステップはホームから。</p>
       ) : (
         <table className="w-full max-w-md text-sm">
           <thead>
             <tr className="text-left text-xs text-ink-dim">
               <th scope="col" className="py-1 font-normal">
                 週
+              </th>
+              <th scope="col" className="py-1 text-right font-normal">
+                学習時間
               </th>
               <th scope="col" className="py-1 text-right font-normal">
                 クリア
@@ -56,7 +62,17 @@ function ThisRecord() {
           <tbody>
             {weeks.map((w) => (
               <tr key={w.weekStart} className="border-t-2 border-line">
-                <td className="py-2">{formatShortDate(w.weekStart)}〜</td>
+                <td className="py-2">{formatDateRange({ start: w.weekStart, end: w.weekEnd })}</td>
+                <td className="py-2 text-right font-mono">
+                  {w.rest && w.minutes === 0 ? (
+                    <span className="font-sans text-ink-dim">休み</span>
+                  ) : (
+                    <>
+                      {formatMinutes(w.minutes)}
+                      {w.rest && <span className="ml-2 font-sans text-xs text-ink-dim">休み</span>}
+                    </>
+                  )}
+                </td>
                 <td className="py-2 text-right font-mono">{w.cleared}</td>
               </tr>
             ))}

@@ -12,23 +12,35 @@ import { buildRunJob, LEARNER_FILE } from '@/content/runJob';
 import type { StepContent } from '@/content/schema';
 import { recordDex } from '@/db/v2/dex';
 import { saveDraft } from '@/db/v2/drafts';
-import { markTrying, recordAttempt, recordHint } from '@/db/v2/progress';
+import {
+  markTrying,
+  recordAttempt,
+  type Recorded,
+  recordHint,
+  saveShowcase,
+} from '@/db/v2/progress';
+import { type ClearRewards, rewardsAfterClear } from '@/db/v2/rewards';
 import type { Draft } from '@/db/v2/types';
+import { finishReview } from '@/db/v2/welcome';
 import type { ResultWhere } from '@/domain/ask/askText';
 import { dexHitsOf } from '@/domain/java/diagnostics';
 import { findProhibited, type ProhibitedHit } from '@/domain/java/prohibited';
+import type { DexChange } from '@/domain/progress/dex';
+import { courseSteps } from '@/domain/progress/nextStep';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import { useTileSize } from '@/hooks/useSettings';
 import { isCleared, type RunResult } from '@/runtime/java/JavaRunner';
 
 import { AskDialog } from './AskDialog';
 import { ClearPanel } from './ClearPanel';
+import { DexDiscoveries, dexToasts } from './DexDiscoveries';
 import { HelperButtons } from './HelperButtons';
 import { HintList } from './HintList';
 import { STEP_TYPE_LABELS } from './labels';
 import { type AcceptedReading, LocalRunDialog } from './LocalRunDialog';
 import { ReportButton } from './ReportButton';
 import { ErrorPanel, failedCases, failedChecks, FailureList, InputBlock } from './ResultParts';
+import { ReviewDoneActions } from './ReviewBanner';
 import { attemptOf, liveMessage, outputOf, runStatusText, torchesOf } from './runSummary';
 import type { SaveState } from './StepTopBar';
 import { TorchPanel } from './TorchPanel';
@@ -41,6 +53,8 @@ type Props = {
   /** 開いたときに、記録上クリア済みだったか */
   initiallyCleared: boolean;
   onSaveState: (s: SaveState) => void;
+  /** おかえりの宝箱の易しい解き直し（設計書 9-5）。書きかけは使わず、ひな形から。保存もしない */
+  review?: boolean;
 };
 
 const isMac =
@@ -73,7 +87,15 @@ function emptyOutputText(result: RunResult | null, canRunInBrowser: boolean): st
   return '実行できなかったので、出力はありません。';
 }
 
-export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveState }: Props) {
+export function WriteStep({
+  step,
+  draft: savedDraft,
+  initialHints,
+  initiallyCleared,
+  onSaveState,
+  review = false,
+}: Props) {
+  const draft = review ? undefined : savedDraft;
   const { runner, now, content } = useServices();
   const tileSize = useTileSize();
   const errors = content.course.errors;
@@ -117,6 +139,11 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
   // この画面で失敗かエラーになった回数（2回で「質問文を作る」を光らせる。設計書 1-3）
   const [failCount, setFailCount] = useState(0);
   const cursorRef = useRef<number | null>(draft?.cursorLine ?? null);
+  // この実行で初めて見つけたエラー（発見カード）と、見つけ済みのエラー（チップ）。設計書 9-4、7-7
+  const [dexNew, setDexNew] = useState<string[]>([]);
+  const [dexKnown, setDexKnown] = useState<string[]>([]);
+  // 初めてクリアしたときのレベルの増分と技カード
+  const [rewards, setRewards] = useState<ClearRewards | null>(null);
   // ブラウザで動かせるか。非対応のブラウザと runtime: local の問題は「手元で実行」が主ボタン（4-9）
   const canRunInBrowser = runnerState.status !== 'unsupported' && step.runtime === 'browser';
 
@@ -125,7 +152,8 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
     schedule,
     flush,
   } = useAutoSave<Draft>(async (d) => {
-    await saveDraft(d);
+    // 解き直しでは書きかけを上書きしない
+    if (!review) await saveDraft(d);
   });
   useEffect(() => {
     onSaveState(saveStatus === 'idle' ? (draft ? 'saved' : 'idle') : saveStatus);
@@ -159,9 +187,45 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
     [schedule, step, now],
   );
 
+  // 記録したあと: 図鑑の発見・捕獲を知らせ、クリアなら作品・技カード・レベルと解き直しの終わりを書く
+  const afterRecorded = useCallback(
+    async (
+      r: RunResult,
+      code: string,
+      at: string,
+      progress: Recorded | null,
+      hits: { id: string }[],
+      changes: DexChange[],
+    ) => {
+      const discovered = changes.filter((c) => c.event === 'discovered').map((c) => c.put.errorId);
+      dexToasts(changes, errors);
+      if (mountedRef.current) {
+        setDexNew(discovered);
+        setDexKnown(hits.map((h) => h.id).filter((id) => !discovered.includes(id)));
+      }
+      if (!isCleared(r)) return;
+      if (mountedRef.current) setEverCleared(true);
+      if (step.showcase) {
+        await saveShowcase(step.id, { [LEARNER_FILE]: code }, outputOf(r) ?? '');
+      }
+      if (review) await finishReview(at);
+      const firstClear = progress?.firstClear ?? false;
+      const got = await rewardsAfterClear(
+        courseSteps(content.course),
+        content.course.concepts,
+        step.id,
+        firstClear,
+      );
+      if (mountedRef.current) setRewards(got);
+    },
+    [errors, step, review, content.course],
+  );
+
   const run = useCallback(async () => {
     flush();
     setRunning(true);
+    setDexNew([]);
+    setDexKnown([]);
     setAnnounce('実行中');
     const started = performance.now();
     const code = codeRef.current;
@@ -183,7 +247,7 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
     const hits = dexHitsOf(r, errors);
     for (const h of hits) lastErrorLines.current.set(h.id, h.line);
     const at = now().toISOString();
-    await recordAttempt(
+    const progress = await recordAttempt(
       step,
       {
         ...attempt,
@@ -193,13 +257,13 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
       },
       at,
     );
-    await recordDex(
+    const changes = await recordDex(
       step,
       { hits, code, cleared: isCleared(r), lastLines: lastErrorLines.current },
       at,
     );
-    if (isCleared(r) && mountedRef.current) setEverCleared(true);
-  }, [flush, runner, step, cases, now, errors]);
+    await afterRecorded(r, code, at, progress, hits, changes);
+  }, [flush, runner, step, cases, now, errors, afterRecorded]);
 
   // 手元で実行して貼った出力（設計書 5-4・5-6）。結果は where: 'local' で記録する。
   // コンパイルエラーには問題 ID が入らないので、表示と図鑑の発見だけにし、合否（attempts）は記録しない
@@ -229,18 +293,19 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
     const hits = dexHitsOf(r, errors);
     for (const h of hits) lastErrorLines.current.set(h.id, h.line);
     const at = now().toISOString();
+    let progress: Recorded | null = null;
     if (reading.kind === 'result') {
       const attempt = attemptOf(r, cases.length);
       if (attempt) {
         // クリアの記録の rev は、貼られた出力の rev（設計書 5-4）
-        await recordAttempt(
+        progress = await recordAttempt(
           { ...step, rev: reading.rev },
           { ...attempt, where: 'local', durationMs: null, errorIds: hits.map((h) => h.id) },
           at,
         );
       }
     }
-    await recordDex(
+    const changes = await recordDex(
       step,
       {
         hits,
@@ -250,7 +315,7 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
       },
       at,
     );
-    if (isCleared(r) && mountedRef.current) setEverCleared(true);
+    await afterRecorded(r, code, at, progress, hits, changes);
   };
 
   // 「問題が新しくなりました」を閉じたら、今の rev で書きかけを保存し直す（次に開いたときは出さない。L11）
@@ -502,6 +567,7 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
               このステップはクリア済みです（記録は残っています）
             </p>
           )}
+          <DexDiscoveries newIds={dexNew} knownIds={dexKnown} errors={errors} />
           {compileError && errorPanel}
           <TorchPanel items={torches} compileError={compileError} />
           {!compileError && errorPanel}
@@ -534,9 +600,11 @@ export function WriteStep({ step, draft, initialHints, initiallyCleared, onSaveS
           />
           {passedNow && (
             <ClearPanel
-              message="テストが全部通りました。"
+              message={review ? 'ウォームアップの1問が終わりました。' : 'テストが全部通りました。'}
               commentary={step.body.commentary}
               next={next}
+              rewards={rewards}
+              actions={review ? <ReviewDoneActions /> : undefined}
             />
           )}
         </section>

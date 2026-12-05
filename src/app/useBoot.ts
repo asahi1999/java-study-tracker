@@ -1,11 +1,14 @@
 // 起動時の準備（v2）。DB を開いて meta.app を書き、対応ブラウザを判定して meta.java に残す（設計書 3-2・4-9）。
-// 続けて v1 からの移行（3-3）。移行に失敗してもアプリは動かす（ホームの帯と設定で知らせる）
+// おかえりの宝箱（9-5）と技カードの銅（9-3）を決め、続けて v1 からの移行（3-3）。移行に失敗してもアプリは動かす（ホームの帯と設定で知らせる）
 import { useEffect, useState } from 'react';
 
 import { requestPersistentStorage } from '@/db/persistence';
 import { migrateFromV1 } from '@/db/v1/migrate';
 import { v2db } from '@/db/v2/database';
 import { saveJavaSupport, touchApp } from '@/db/v2/meta';
+import { syncBronzeCards } from '@/db/v2/rewards';
+import { bootWelcome } from '@/db/v2/welcome';
+import { courseSteps } from '@/domain/progress/nextStep';
 import { formatMinutes } from '@/lib/format';
 import { useToastStore } from '@/stores/toastStore';
 
@@ -20,7 +23,10 @@ export function useBoot(services: AppServices, wasmGcSupported: boolean): BootSt
     let cancelled = false;
     (async () => {
       await v2db.open();
-      const now = services.now().toISOString();
+      const nowDate = services.now();
+      const now = nowDate.toISOString();
+      // 宝箱は lastActiveAt を今にする前に決める（設計書 9-5）
+      await bootWelcome(nowDate);
       await touchApp(now, services.content.course.version);
       await saveJavaSupport(
         wasmGcSupported ? 'ok' : 'unsupported',
@@ -29,6 +35,8 @@ export function useBoot(services: AppServices, wasmGcSupported: boolean): BootSt
       );
       // 結果は画面に影響しないので待たない（N-DATA-2）
       void requestPersistentStorage();
+      // 技カード（銅）は過去のクリアからも埋める（設計書 13章 フェーズ4b）
+      await syncBronzeCards(courseSteps(services.content.course));
       const outcome = await migrateFromV1(now);
       if (outcome.kind === 'migrated' && outcome.hasLegacy) {
         useToastStore.getState().show({

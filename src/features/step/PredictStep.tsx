@@ -10,7 +10,10 @@ import { TileOutput } from '@/components/tiles/TileOutput';
 import { buildPlainRunJob } from '@/content/runJob';
 import type { StepContent } from '@/content/schema';
 import { recordAttempt, recordHint } from '@/db/v2/progress';
+import { type ClearRewards, rewardsAfterClear } from '@/db/v2/rewards';
+import { finishReview } from '@/db/v2/welcome';
 import { samePredict } from '@/domain/judge/predict';
+import { courseSteps } from '@/domain/progress/nextStep';
 import { useTileSize } from '@/hooks/useSettings';
 import type { RunResult } from '@/runtime/java/JavaRunner';
 
@@ -20,17 +23,19 @@ import { HintList } from './HintList';
 import { STEP_TYPE_LABELS } from './labels';
 import { ReportButton } from './ReportButton';
 import { ErrorPanel, InputBlock } from './ResultParts';
+import { ReviewDoneActions } from './ReviewBanner';
+import { RewardLine } from './RewardLine';
 import { outputOf, runStatusText } from './runSummary';
 import { useNextAfter } from './useCourseProgress';
 
-type Props = { step: StepContent; canRun: boolean; initialHints: number };
+type Props = { step: StepContent; canRun: boolean; initialHints: number; review?: boolean };
 
 /** 選択肢の出力を見えるように（最後の改行は見せない） */
 function choiceText(c: string): string {
   return c.replace(/\n$/, '');
 }
 
-export function PredictStep({ step, canRun, initialHints }: Props) {
+export function PredictStep({ step, canRun, initialHints, review = false }: Props) {
   const { runner, now, content } = useServices();
   const tileSize = useTileSize();
   const next = useNextAfter(step.id);
@@ -43,6 +48,7 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
   const [running, setRunning] = useState(false);
   // 読み上げの文。領域は常に置いておき、中身だけ変える（コードレビュー 1b M6）
   const [announce, setAnnounce] = useState('');
+  const [rewards, setRewards] = useState<ClearRewards | null>(null);
   const resultHeadingRef = useRef<HTMLParagraphElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const firstChoiceRef = useRef<HTMLInputElement>(null);
@@ -91,7 +97,8 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
     );
     // 正解のときは「次のステップへ」にフォーカスが移る（EndActions）。ちがったときは結果の見出しへ
     if (!correct) focusTarget.current = 'result';
-    await recordAttempt(
+    const at = now().toISOString();
+    const progress = await recordAttempt(
       step,
       {
         result: correct ? 'pass' : 'wrong-answer',
@@ -100,8 +107,17 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
         where: 'none',
         durationMs: null,
       },
-      now().toISOString(),
+      at,
     );
+    if (!correct) return;
+    if (review) await finishReview(at);
+    const got = await rewardsAfterClear(
+      courseSteps(content.course),
+      content.course.concepts,
+      step.id,
+      progress.firstClear,
+    );
+    if (mountedRef.current) setRewards(got);
   };
 
   const retry = () => {
@@ -227,6 +243,7 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
             >
               {answered.correct ? '正解' : 'ちがいました'}
             </p>
+            {answered.correct && <RewardLine rewards={rewards} />}
             {step.type === 'predict' && (
               <div>
                 <h2 className="mb-2 text-sm font-bold">実際の出力</h2>
@@ -286,7 +303,11 @@ export function PredictStep({ step, canRun, initialHints }: Props) {
                 </button>
               </div>
             )}
-            <EndActions next={next} autoFocus={answered.correct} />
+            {review && answered.correct ? (
+              <ReviewDoneActions />
+            ) : (
+              <EndActions next={next} autoFocus={answered.correct} />
+            )}
           </div>
         )}
       </section>

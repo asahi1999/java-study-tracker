@@ -9,6 +9,8 @@ import { TileOutput } from '@/components/tiles/TileOutput';
 import { buildPlainRunJob } from '@/content/runJob';
 import type { StepContent } from '@/content/schema';
 import { markCleared } from '@/db/v2/progress';
+import { type ClearRewards, rewardsAfterClear } from '@/db/v2/rewards';
+import { courseSteps } from '@/domain/progress/nextStep';
 import { useTileSize } from '@/hooks/useSettings';
 import type { RunResult } from '@/runtime/java/JavaRunner';
 
@@ -29,6 +31,7 @@ export function CardStep({ step, canRun }: Props) {
   const [result, setResult] = useState<RunResult | null>(null);
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(false);
+  const [rewards, setRewards] = useState<ClearRewards | null>(null);
   // 読み上げの文。領域は常に置いておき、中身だけ変える（コードレビュー 1b M6）
   const [announce, setAnnounce] = useState('');
   const mountedRef = useRef(true);
@@ -61,8 +64,16 @@ export function CardStep({ step, canRun }: Props) {
   };
 
   const understood = async () => {
-    await markCleared(step, now().toISOString());
+    const at = now().toISOString();
+    const progress = await markCleared(step, at);
+    const got = await rewardsAfterClear(
+      courseSteps(content.course),
+      content.course.concepts,
+      step.id,
+      progress.firstClear,
+    );
     if (!mountedRef.current) return;
+    setRewards(got);
     setDone(true);
     setAnnounce('説明カードを読みました');
   };
@@ -144,6 +155,7 @@ export function CardStep({ step, canRun }: Props) {
             message="説明カードを読みました。"
             commentary={null}
             next={next}
+            rewards={rewards}
           />
         ) : (
           <div>

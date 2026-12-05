@@ -1,18 +1,24 @@
-// ホーム（「次の1ステップ」のカードと、移行に失敗したときの帯。F-HOME-1・2・4・6、F-DATA-4）
+// ホーム（05-visual-design.md 5-1、mockups/home.html。F-HOME-1〜6、F-BACK、F-REST、F-FC-1、F-DATA-4）。
+// 上段: 次の1ステップ | 作品。下段: 技カード | エラー図鑑 | ペース
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 
 import { useServices } from '@/app/services';
 import { useRunnerStatus } from '@/app/useRunnerStatus';
+import { buttonClass } from '@/components/game/buttonStyles';
 import { loadStep } from '@/content/loader';
 import type { StepContent } from '@/content/schema';
 import { v2db } from '@/db/v2/database';
 import { chooseNextStep, courseSteps, placeOf } from '@/domain/progress/nextStep';
+import { reviewStep } from '@/domain/progress/welcome';
 import { schedulePrefetch } from '@/runtime/java/prefetch';
 
+import { HomeCards, HomeDex, HomePace, HomeWorkCard } from './HomePanels';
 import { JavaStatusChip } from './JavaStatusChip';
 import { MigrationBanner } from './MigrationBanner';
 import { NextStepCard } from './NextStepCard';
+import { WelcomeBanner } from './Welcome';
 
 export function HomePage() {
   const { content, runner } = useServices();
@@ -48,39 +54,59 @@ export function HomePage() {
     [progress],
   );
   const place = nextId ? placeOf(content.course, nextId) : null;
+  const again = useMemo(
+    () => (next?.kind === 'done' ? reviewStep(steps, progress ?? []) : null),
+    [next, steps, progress],
+  );
 
   return (
     <div className="grid gap-6">
       <MigrationBanner />
-      <div className="max-w-[560px]">
-        {next === null ? (
-          <p role="status" className="text-sm text-ink-dim">
-            読み込み中…
-          </p>
-        ) : next.kind === 'empty' ? (
-          <section className="notch-2 border-2 border-line bg-panel p-8">
-            <h1 className="font-display text-display-m">教材がまだありません</h1>
-            <p className="mt-2 text-sm text-ink-dim">
-              公開済みのステップができたら、ここに次の1ステップが出ます。
+      <div className="grid gap-6 lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[460px_minmax(0,1fr)]">
+        <div className="grid content-start gap-3">
+          <WelcomeBanner />
+          {next === null ? (
+            <p role="status" className="text-sm text-ink-dim">
+              読み込み中…
             </p>
-          </section>
-        ) : next.kind === 'done' ? (
-          <section className="notch-2 border-2 border-torch/40 bg-panel p-8">
-            <p className="eyebrow text-torch-text">次の1ステップ</p>
-            <h1 className="mt-3 font-display text-display-l">次の章は準備中です</h1>
-            <p className="mt-2 text-sm text-ink-dim">公開中のステップは全部クリアしました。</p>
-          </section>
-        ) : step && place && step.id === nextId ? (
-          <NextStepCard step={step} place={place} draft={draft} progress={progressMap} />
-        ) : (
-          <p role="status" className="text-sm text-ink-dim">
-            読み込み中…
-          </p>
-        )}
-        {/* カードのすぐ下に置く（右下に離れて浮かないように。コードレビュー 1b の画面の確認） */}
-        <div className="mt-3 flex justify-end">
-          <JavaStatusChip status={runnerState.status} progress={runnerState.progress} />
+          ) : next.kind === 'empty' ? (
+            <section className="notch-2 border-2 border-line bg-panel p-8">
+              <h1 className="font-display text-display-m">教材がまだありません</h1>
+              <p className="mt-2 text-sm text-ink-dim">
+                公開済みのステップができたら、ここに次の1ステップが出ます。
+              </p>
+            </section>
+          ) : next.kind === 'done' ? (
+            <section className="notch-2 border-2 border-torch/40 bg-panel p-8">
+              <p className="eyebrow text-torch-text">次の1ステップ</p>
+              <h1 className="mt-3 font-display text-display-l">次の章は準備中です</h1>
+              <p className="mt-2 text-sm text-ink-dim">公開中のステップは全部クリアしました。</p>
+              {again && (
+                <Link
+                  to={`/step/${again.id}?review=1`}
+                  className={buttonClass('primary', 'lg', 'mt-6')}
+                >
+                  <span aria-hidden="true">▶</span> 解き直しを1問
+                </Link>
+              )}
+            </section>
+          ) : step && place && step.id === nextId ? (
+            <NextStepCard step={step} place={place} draft={draft} progress={progressMap} />
+          ) : (
+            <p role="status" className="text-sm text-ink-dim">
+              読み込み中…
+            </p>
+          )}
         </div>
+        <HomeWorkCard />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <HomeCards />
+        <HomeDex />
+        <HomePace />
+      </div>
+      <div className="flex justify-end">
+        <JavaStatusChip status={runnerState.status} progress={runnerState.progress} />
       </div>
     </div>
   );

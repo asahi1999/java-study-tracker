@@ -1,5 +1,5 @@
 // 次の1ステップのカード（F-HOME-1・2、05-visual-design.md 7-3、mockups/home.html）
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { buttonClass } from '@/components/game/buttonStyles';
@@ -62,6 +62,56 @@ function formatSavedAt(iso: string): string {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+type Budget = 5 | 15 | 30;
+const BUDGETS: { value: Budget; label: string }[] = [
+  { value: 5, label: '5分' },
+  { value: 15, label: '15分' },
+  { value: 30, label: '30分以上' },
+];
+
+/**
+ * 持ち時間（F-HOME-3、設計書 9-1）。押さなくてよい。5分・15分は「次の1ステップ」と同じ。
+ * 30分以上は手元課題の未クリアの段階を出す決まりだが、手元課題はフェーズ5 で入るので、今は次の1ステップ
+ */
+function TimeBudget({ minutes }: { minutes: number }) {
+  const [budget, setBudget] = useState<Budget | null>(null);
+  const text =
+    budget === 5
+      ? `このステップ（約${minutes}分）がちょうどです。`
+      : budget === 15
+        ? `このステップから。終わったら「次のステップへ」で続けて進めます。`
+        : budget === 30
+          ? '手元課題はまだ準備中です。このステップから、続けて進めましょう。'
+          : null;
+  return (
+    <div className="mt-4">
+      <div role="group" aria-label="持ち時間" className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-ink-dim">持ち時間</span>
+        {BUDGETS.map((b) => (
+          <button
+            key={b.value}
+            type="button"
+            aria-pressed={budget === b.value}
+            onClick={() => setBudget(budget === b.value ? null : b.value)}
+            className={buttonClass(
+              'ghost',
+              'sm',
+              budget === b.value ? 'bg-panel-2 font-bold' : 'text-ink-dim',
+            )}
+          >
+            {b.label}
+          </button>
+        ))}
+      </div>
+      {text && (
+        <p role="status" className="mt-2 text-xs text-ink-dim">
+          {text}
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function NextStepCard({ step, place, draft, progress }: Props) {
@@ -183,6 +233,7 @@ export function NextStepCard({ step, place, draft, progress }: Props) {
           </ol>
         </div>
       )}
+      <TimeBudget minutes={step.minutes} />
     </section>
   );
 }
