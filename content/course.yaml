@@ -213,7 +213,11 @@ chapters:
     dungeon: { version: v0.7, adds: セーブとロード（壊れた行を報告する） }
     plannedMinutes: 156
     askStage: try・catch・throw・独自の例外まで。ラムダ・Stream はまだ
-    parts: []
+    parts:
+      - { n: 1, title: 壊れた数字を捕まえる }
+      - { n: 2, title: 壊れ方で分ける }
+      - { n: 3, title: 自分で投げる }
+      - { n: 4, title: セーブデータをロードする }
     allow:
       keywords: [try, catch, finally, throw, throws, try-with-resources]
       apis:

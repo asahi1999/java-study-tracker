@@ -327,3 +327,37 @@
   name: ArrayDeque
   chapter: 6
   oneLine: 先に入れた物から順に取り出す行列
+
+# 第7章
+- id: parse-int
+  name: Integer.parseInt
+  chapter: 7
+  oneLine: 数字の文字列を int にする。数字でなければ例外
+- id: try-catch
+  name: try と catch
+  chapter: 7
+  oneLine: 例外を捕まえて、止まらずに続ける
+- id: multi-catch
+  name: catch を並べる
+  chapter: 7
+  oneLine: 例外の型ごとに、することを分ける。上の catch から順に見る
+- id: finally
+  name: finally
+  chapter: 7
+  oneLine: 例外が起きても起きなくても、最後に必ず動く
+- id: try-with-resources
+  name: try-with-resources
+  chapter: 7
+  oneLine: try の ( ) で作った物を、出るときに自動で閉じる
+- id: throw
+  name: throw と throws
+  chapter: 7
+  oneLine: 自分で例外を投げる。投げるかもしれないメソッドに throws を書く
+- id: custom-exception
+  name: 独自の例外
+  chapter: 7
+  oneLine: Exception を受けついで、自分の例外のクラスを作る
+- id: checked-exception
+  name: 検査例外と非検査例外
+  chapter: 7
+  oneLine: 捕まえるか throws を書かないと、コンパイルエラーになる例外がある
