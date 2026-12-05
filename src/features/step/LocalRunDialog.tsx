@@ -43,6 +43,10 @@ function rejectMessage(reading: LocalReading): string {
       return `別の問題（${reading.step}）の出力のようです。この問題の JqCheck.java で動かしてください。`;
     case 'unfinished':
       return '最後まで動いた出力ではないようです（終わりの判定の行がありません）。無限ループで止めたときや、途中までしか貼っていないときに出ます。';
+    case 'mixed':
+      return '2回分の出力が混ざっているようです。最後に動かした1回分だけを貼ってください。';
+    case 'old-jdk':
+      return 'JDK 25 より古い Java で動かしたようです。java -version で版を確かめ、JDK 25 で動かしてください。';
     case 'nothing':
       return '判定の行（@@jq で始まる行）も、コンパイルエラーも見つかりません。java JqCheck.java で出た文字を、まるごと貼ってください。';
     default:
@@ -143,9 +147,13 @@ function LocalRunForm({
             )}
           </li>
           <li>
-            <p>ターミナルで、保存したフォルダに移って動かします（JDK 25 が要ります）。</p>
+            <p>
+              ターミナルで、保存したフォルダに移って動かします（JDK 25 が要ります。版は java
+              -version で確かめられます）。
+            </p>
             <pre className="on-well mt-2 bg-well px-3 py-2 font-mono text-code-sm text-well-ink">
-              java {JQ_CHECK_FILE}
+              <span className="block">java -version</span>
+              <span className="block">java {JQ_CHECK_FILE}</span>
             </pre>
           </li>
           <li>

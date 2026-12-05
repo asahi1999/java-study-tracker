@@ -42,7 +42,7 @@
     },
     {
       "name": "rev だけ違う",
-      "input": "\n\u001e@@jq {\"t\":\"hello\",\"v\":2,\"step\":\"ch00.sign\",\"rev\":1,\"source\":\"compact\"}\n\n\u001e@@jq {\"t\":\"done\",\"step\":\"ch00.sign\",\"rev\":2,\"passed\":1,\"total\":1}\n",
+      "input": "\n\u001e@@jq {\"t\":\"hello\",\"v\":2,\"step\":\"ch00.sign\",\"rev\":2,\"source\":\"compact\"}\n\n\u001e@@jq {\"t\":\"done\",\"step\":\"ch00.sign\",\"rev\":2,\"passed\":1,\"total\":1}\n",
       "expect": {
         "events": 2,
         "text": "",
@@ -51,6 +51,19 @@
         "doneTotal": 1,
         "stages": [],
         "step": ["ch00.sign", 1, "old-rev"]
+      }
+    },
+    {
+      "name": "hello と done の rev が違う（2回分の出力が混ざっている。コードレビュー 2〜4a M-8）",
+      "input": "\n\u001e@@jq {\"t\":\"hello\",\"v\":2,\"step\":\"ch00.sign\",\"rev\":1,\"source\":\"compact\"}\n\n\u001e@@jq {\"t\":\"done\",\"step\":\"ch00.sign\",\"rev\":2,\"passed\":1,\"total\":1}\n",
+      "expect": {
+        "events": 2,
+        "text": "",
+        "passed": true,
+        "limit": false,
+        "doneTotal": 1,
+        "stages": [],
+        "step": ["ch00.sign", 1, "mixed"]
       }
     },
     {
