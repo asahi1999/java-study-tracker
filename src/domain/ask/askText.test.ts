@@ -6,6 +6,7 @@ import {
   type AskInput,
   buildAskText,
   buildReport,
+  encodedPrefix,
   fence,
   ISSUE_NEW_URL,
   REPORT_BODY_LIMIT,
@@ -252,11 +253,26 @@ describe('問題を報告（10-3）', () => {
     expect(u.searchParams.get('title')).toBe(report.title);
     expect(u.searchParams.get('body')).toBe(report.body);
 
-    const long = { ...report, body: 'あ'.repeat(REPORT_BODY_LIMIT + 10) };
+    const long = { ...report, body: 'x'.repeat(REPORT_BODY_LIMIT + 10) };
     const cut = reportUrl(long);
     expect(cut.truncated).toBe(true);
     const body = new URL(cut.url).searchParams.get('body') ?? '';
-    expect(body.startsWith('あ'.repeat(REPORT_BODY_LIMIT))).toBe(true);
-    expect(body).toContain('全文はクリップボードに入れました');
+    expect(body.startsWith('x'.repeat(REPORT_BODY_LIMIT))).toBe(true);
+    expect(body).toContain('クリップボードに入れています');
+  });
+
+  it('上限はエンコードしたあとの長さ。日本語は短く切る（コードレビュー 2〜4a M-4）', () => {
+    const cut = reportUrl({ ...report, body: 'あ'.repeat(5000) });
+    expect(cut.truncated).toBe(true);
+    const body = new URL(cut.url).searchParams.get('body') ?? '';
+    expect(body.startsWith('あ'.repeat(Math.floor(REPORT_BODY_LIMIT / 9)))).toBe(true);
+    expect(cut.url.length).toBeLessThan(REPORT_BODY_LIMIT + 1000);
+  });
+
+  it('サロゲートペア（絵文字）の途中で切らない（URIError にならない）', () => {
+    const r = { ...report, body: 'x'.repeat(5801) + '😀'.repeat(200) };
+    expect(() => reportUrl(r)).not.toThrow();
+    expect(encodedPrefix('a😀', 5)).toBe('a');
+    expect(encodedPrefix('a😀', 13)).toBe('a😀');
   });
 });
