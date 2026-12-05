@@ -228,3 +228,20 @@
   fix: 呼ぶところを try で囲んで catch する。または、自分のメソッドにも throws を書く
   chapter: 7
   fixture: true
+- id: effectively-final
+  no: 20
+  name: ラムダから書きかえ
+  kind: compile
+  match:
+    javacEn:
+      ['^local variables referenced from a lambda expression must be final or effectively final']
+    javacJa: ['^ラムダ式から参照されるローカル変数は、finalまたは事実上のfinalである必要があります']
+  summary: ラムダの中から使う外のローカル変数を、どこかで書きかえている
+  causes:
+    [
+      'forEach のラムダの中で、外の変数に += で足した',
+      'ラムダの後ろで、ラムダが読む変数を入れ直した',
+    ]
+  fix: 合計は mapToInt(…).sum() のように Stream で求める。外の変数は書きかえない
+  chapter: 8
+  fixture: true
