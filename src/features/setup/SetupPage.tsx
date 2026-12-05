@@ -112,7 +112,9 @@ export function SetupPage() {
             OK。出なければ Temurin 25（adoptium.net）を入れます。
           </li>
           <li>
-            <Code>code --version</Code> で VS Code を確かめます。Java
+            VS Code（無ければ code.visualstudio.com から入れます）で{' '}
+            <kbd className="kbd">Cmd+Shift+P</kbd> を押し、「Shell Command: Install &apos;code&apos;
+            command in PATH」を選びます。ターミナルで <Code>code</Code> が使えるようになります。Java
             の拡張が無くても、判定は動きます。
           </li>
           <li>
@@ -133,6 +135,8 @@ export function SetupPage() {
           </li>
           <li>
             VS Code で章のフォルダを開きます: <Code>code ~/java-quest/ch00</Code>
+            。「作成者を信頼しますか」と聞かれたら、信頼する（Yes, I trust the
+            authors）を選びます。信頼しないと判定が動きません。
           </li>
           <li>
             <Code>Hello.java</Code> を開いて <kbd className="kbd">Cmd+Shift+B</kbd>{' '}

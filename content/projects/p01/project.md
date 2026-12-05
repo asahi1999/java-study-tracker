@@ -11,7 +11,7 @@ stages:
     n: 1
     title: 名前と数値を表示
     file: Status.java
-    minutes: 20
+    minutes: 15
     mode: tests
   - id: hp-bar
     n: 2
@@ -25,7 +25,7 @@ stages:
     file: Damage.java
     minutes: 20
     mode: tests
-reviewed: false
+reviewed: true
 ---
 
 ## 段階1
@@ -71,6 +71,7 @@ HP [=======---] 21/30
 - `=` の数は `hp * 10 / maxHp`（割り算は小数を切り捨てる）。残りのマスは `-`
 - HP が最大より大きいときは、最大と同じにします。0 より小さいときは 0 にします
 - 判定は、いくつかの入力で動かして確かめます
+- `repeat` に負の数を渡すと、`IllegalArgumentException` で止まります。HP をそろえ忘れていないか見ます
 
 ## 段階2 ヒント1
 

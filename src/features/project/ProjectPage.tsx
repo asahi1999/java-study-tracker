@@ -384,7 +384,9 @@ function WorkPanel({
             <Link to="/setup" className="underline hover:text-ink">
               準備の手順
             </Link>
-            へ。前のフォルダがあるときは、名前を変えてから展開します（書いたコードを残すため）。
+            へ。章だけの zip は、展開してできた <code className="font-mono">{chapterDir}</code> を{' '}
+            <code className="font-mono">~/java-quest</code>{' '}
+            に入れます。前のフォルダがあるときは、名前を変えてから入れます（書いたコードを残すため）。
           </p>
         </li>
         <li>
