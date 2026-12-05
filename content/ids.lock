@@ -148,6 +148,15 @@ stage p01.status 1 c7fd25303c0d
 stage p02.floor 1 b6a75e4eac41
 stage p02.room 1 0efea5ec2911
 stage p02.walls 1 b07a605abf93
+stage p03.goal 1 28d6699f21f5
+stage p03.load 1 4484e352e087
+stage p03.walk 1 216075055421
+stage p04.battle 1 2c403841e943
+stage p04.hero 1 fa1090c4cc10
+stage p04.monster 1 4f684d109ca3
+stage p05.chaser 1 062b03b137fe
+stage p05.lair 1 c023b2e2a3b0
+stage p05.slime 1 81093ba557e6
 concept abstract
 concept arithmetic
 concept array
