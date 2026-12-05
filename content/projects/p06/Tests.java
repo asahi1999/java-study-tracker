@@ -76,11 +76,11 @@ final class JqProblemTests extends JqTests {
                 checkOutput("showDex: 4種のうち2種を見つけた", "",
                         () -> Explore.showDex(new java.util.TreeSet<>(java.util.List.of("コウモリ", "スライム")),
                                 java.util.List.of("スライム", "コウモリ", "ゴブリン", "ゴースト")),
-                        "== 魔物図鑑 2/4 ==\nNo.1 スライム\nNo.2 コウモリ\nNo.3 ???\nNo.4 ???\n");
+                        "== 魔物図鑑 2/4 ==\nNo.1 スライム\nNo.2 コウモリ\nNo.3 ？？？\nNo.4 ？？？\n");
                 checkOutput("showDex: まだ1種も見つけていない", "",
                         () -> Explore.showDex(new java.util.TreeSet<>(),
                                 java.util.List.of("スライム", "コウモリ", "ゴブリン")),
-                        "== 魔物図鑑 0/3 ==\nNo.1 ???\nNo.2 ???\nNo.3 ???\n");
+                        "== 魔物図鑑 0/3 ==\nNo.1 ？？？\nNo.2 ？？？\nNo.3 ？？？\n");
                 checkOutput("showDex: 全部見つけた", "",
                         () -> Explore.showDex(new java.util.TreeSet<>(java.util.List.of("ゴースト", "ゴブリン")),
                                 java.util.List.of("ゴブリン", "ゴースト")),
@@ -113,8 +113,8 @@ final class JqProblemTests extends JqTests {
                         "== 魔物図鑑 2/4 ==\n" +
                         "No.1 スライム\n" +
                         "No.2 コウモリ\n" +
-                        "No.3 ???\n" +
-                        "No.4 ???\n");
+                        "No.3 ？？？\n" +
+                        "No.4 ？？？\n");
             }
             default -> { }
         }

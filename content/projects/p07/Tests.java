@@ -30,8 +30,10 @@ final class JqProblemTests extends JqTests {
             throw new UncheckedIOException(e);
         } finally {
             try {
-                if (before != null) Files.write(REAL_SAVE, before);
-                else Files.deleteIfExists(REAL_SAVE);
+                // 中身が変わったときだけ書き戻す（変わっていなければ学習者の save.txt に触らない）
+                if (before == null) Files.deleteIfExists(REAL_SAVE);
+                else if (!Files.exists(REAL_SAVE) || !java.util.Arrays.equals(before, Files.readAllBytes(REAL_SAVE)))
+                    Files.write(REAL_SAVE, before);
                 if (Files.isDirectory(WORK)) {
                     try (var s = Files.list(WORK)) {
                         for (Path p : s.toList()) Files.deleteIfExists(p);

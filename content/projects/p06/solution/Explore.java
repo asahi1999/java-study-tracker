@@ -61,7 +61,7 @@ public class Explore {
             if (dex.contains(name)) {
                 System.out.println("No." + (i + 1) + " " + name);
             } else {
-                System.out.println("No." + (i + 1) + " ???");
+                System.out.println("No." + (i + 1) + " ？？？");
             }
         }
     }

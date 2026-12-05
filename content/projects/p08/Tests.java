@@ -4,9 +4,9 @@ final class JqProblemTests extends JqTests {
         return new Log(hero, monster, score);
     }
 
-    /** 記録の List を「点数+勇者」の並びにして比べやすくする */
+    /** 記録の List を「勇者 点数点」の並びにして比べやすくする */
     static String names(java.util.List<Log> logs) {
-        return logs.stream().map(l -> l.score() + l.hero()).toList().toString();
+        return logs.stream().map(l -> l.hero() + " " + l.score() + "点").toList().toString();
     }
 
     static java.util.List<Log> sample() {
@@ -30,19 +30,19 @@ final class JqProblemTests extends JqTests {
                         () -> Ranking.parseAll(java.util.List.of("", "")).size(), 0);
             }
             case 2 -> {
-                check("top: 点数の大きい順に3件", () -> names(Ranking.top(sample(), 3)), "[90ユウ, 80ミナ, 60ケン]");
-                check("top: n が 2 なら2件", () -> names(Ranking.top(sample(), 2)), "[90ユウ, 80ミナ]");
+                check("top: 点数の大きい順に3件", () -> names(Ranking.top(sample(), 3)), "[ユウ 90点, ミナ 80点, ケン 60点]");
+                check("top: n が 2 なら2件", () -> names(Ranking.top(sample(), 2)), "[ユウ 90点, ミナ 80点]");
                 check("top: 同じ点数なら勇者の名前の順", () -> names(Ranking.top(java.util.List.of(
                         log("ユウ", "スライム", 50), log("ミナ", "ゴブリン", 50), log("ケン", "コウモリ", 50),
-                        log("ミナ", "ゴースト", 70)), 3)), "[70ミナ, 50ケン, 50ミナ]");
+                        log("ミナ", "ゴースト", 70)), 3)), "[ミナ 70点, ケン 50点, ミナ 50点]");
                 check("top: 記録が n 件より少なければ、あるだけ", () -> names(Ranking.top(java.util.List.of(
-                        log("ケン", "スライム", 10), log("ユウ", "ゴブリン", 40)), 3)), "[40ユウ, 10ケン]");
+                        log("ケン", "スライム", 10), log("ユウ", "ゴブリン", 40)), 3)), "[ユウ 40点, ケン 10点]");
                 check("top: 渡した List は並べかえない", () -> {
                     java.util.List<Log> logs = new java.util.ArrayList<>(java.util.List.of(
                             log("ケン", "スライム", 10), log("ユウ", "ゴブリン", 40), log("ミナ", "コウモリ", 30)));
                     Ranking.top(logs, 3);
                     return names(logs);
-                }, "[10ケン, 40ユウ, 30ミナ]");
+                }, "[ケン 10点, ユウ 40点, ミナ 30点]");
                 check("best: ミナのいちばん大きい記録", () -> Ranking.best(sample(), "ミナ"),
                         java.util.Optional.of(log("ミナ", "ゴブリン", 80)));
                 check("best: ほかの勇者の記録は見ない（ケンは60点）", () -> Ranking.best(sample(), "ケン"),

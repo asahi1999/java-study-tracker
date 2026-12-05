@@ -25,7 +25,7 @@ stages:
     file: SaveGame.java
     minutes: 25
     mode: tests
-reviewed: false
+reviewed: true
 ---
 
 ## 段階1
@@ -107,6 +107,8 @@ y=1
 ```text
 3行目が壊れている: gold=20O
 ```
+
+判定は、全部の段階を毎回動かします。段階2のテストも、書きかえた `load` で動きます。段階3を書いたあとに段階2が FAIL に戻ったら、`parseLine` が壊れていない行（`name=ミナ` など）まで壊れていると判定していないか見ます。
 
 できたら、壊したままの `save.txt` で `java SaveGame.java` を動かします。報告が出て、冒険は止まりません。金貨の行は読めなかったので、はじめの 0 枚から数え直しになります。
 

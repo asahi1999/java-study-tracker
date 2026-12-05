@@ -46,7 +46,7 @@ public class Explore {
         return dex;
     }
 
-    // 図鑑を出す。all の順に番号を付け、図鑑に無い魔物は ??? と出す
+    // 図鑑を出す。all の順に番号を付け、図鑑に無い魔物は ？？？ と出す
     static void showDex(Set<String> dex, List<String> all) {
         // ここに書く
     }
