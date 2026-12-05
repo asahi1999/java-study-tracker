@@ -47,8 +47,18 @@ describe('findProhibited（02-requirements.md 8-3）', () => {
     ['hash-order', 'var m = new ConcurrentHashMap<String, Integer>();'],
     ['current-time', 'var d = new java.util.Date();'],
     ['remove-in-foreach', 'for (String s : this.items) { items.remove(s); }'],
+    ['hash-order', 'var m = logs.stream().collect(Collectors.groupingBy(Log::hero));'],
+    ['hash-order', 'var m = logs.stream().collect(Collectors.toMap(Log::hero, Log::score));'],
   ])('%s: %s', (id, line) => {
     expect(ids(`void main() {\n    ${line}\n}\n`)).toContain(id);
+  });
+
+  it('groupingBy・toMap に TreeMap・LinkedHashMap を作る式を渡していれば当たらない', () => {
+    expect(
+      ids(
+        'void main() {\n    var a = logs.stream().collect(Collectors.groupingBy(Log::hero, TreeMap::new, Collectors.counting()));\n    var b = logs.stream().collect(Collectors.toMap(Log::hero, Log::score, Integer::sum, LinkedHashMap::new));\n    var c = logs.stream().collect(Collectors.groupingBy(Log::hero, () -> new TreeMap<>(), Collectors.toList()));\n}\n',
+      ),
+    ).toEqual([]);
   });
 
   it('static なフィールド・static な Scanner は当たらない（判定は単位ごとに状態を新しくする。H-1）', () => {

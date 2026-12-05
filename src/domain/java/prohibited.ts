@@ -123,6 +123,26 @@ const unusedCast: Matcher = (masked) => {
   return out;
 };
 
+/**
+ * HashMap・HashSet などの順番に頼る書き方。
+ * groupingBy・toMap は、順番の決まる Map（TreeMap・LinkedHashMap）を作る式を渡していれば当てない
+ */
+const hashOrder: Matcher = (masked) => [
+  ...positions(
+    /\b(?:HashMap|HashSet|ConcurrentHashMap)\b|\b(?:Map|Set)\s*\.\s*(?:of|ofEntries|copyOf)\s*\(|\bCollectors\s*\.\s*(?:toSet|toUnmodifiableSet|toUnmodifiableMap)\s*\(/,
+    masked,
+  ),
+  ...positions(/\bCollectors\s*\.\s*(?:groupingBy|toMap)\s*\(/, masked).filter((at) => {
+    const statement = masked.slice(
+      at,
+      masked.indexOf(';', at) === -1 ? undefined : masked.indexOf(';', at),
+    );
+    return !/\b(?:TreeMap|LinkedHashMap)\s*(?:<[^;]*?>)?\s*::\s*new\b|\bnew\s+(?:TreeMap|LinkedHashMap)\b/.test(
+      statement,
+    );
+  }),
+];
+
 const RULES: [ProhibitedRule, Matcher][] = [
   [
     {
@@ -130,9 +150,7 @@ const RULES: [ProhibitedRule, Matcher][] = [
       label: 'HashMap・HashSet・Map.of・Set.of・Collectors.toSet などの順番',
       instead: 'TreeMap・LinkedHashMap・TreeSet',
     },
-    re(
-      /\b(?:HashMap|HashSet|ConcurrentHashMap)\b|\b(?:Map|Set)\s*\.\s*(?:of|ofEntries|copyOf)\s*\(|\bCollectors\s*\.\s*(?:toSet|toMap|groupingBy|toUnmodifiableSet|toUnmodifiableMap)\s*\(/,
-    ),
+    hashOrder,
   ],
   [
     {
