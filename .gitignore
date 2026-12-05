@@ -28,3 +28,6 @@ public/java/manifest.json
 # Playwright の出力
 test-results
 playwright-report
+
+# 手元課題の作業フォルダの zip（workspace-build）
+public/java-quest

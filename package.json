@@ -8,9 +8,9 @@
     "node": ">=24.15.0"
   },
   "scripts": {
-    "predev": "npm run content:build",
+    "predev": "npm run content:build && npm run workspace:build",
     "dev": "vite --open",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run typecheck && npm run workspace:build && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -28,6 +28,8 @@
     "content:build": "node scripts/content-build.ts",
     "content:verify": "node scripts/content-verify.ts",
     "content:lock": "node scripts/content-lock.ts",
+    "workspace:build": "node scripts/workspace-build.ts",
+    "workspace:verify": "node scripts/workspace-verify.ts",
     "teavm:verify": "node scripts/teavm-verify.ts",
     "classlib:patch": "node scripts/classlib-patch.ts",
     "classlib:verify": "node scripts/classlib-patch.ts --check"
@@ -72,6 +74,7 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-simple-import-sort": "14.0.0",
     "fake-indexeddb": "6.2.8",
+    "fflate": "0.8.3",
     "globals": "17.14.0",
     "jsdom": "31.0.1",
     "postcss": "8.5.33",
@@ -80,7 +83,9 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.2",
     "vite": "8.3.8",
+    "vite-plugin-pwa": "2.0.0",
     "vitest": "5.1.0",
+    "workbox-window": "7.4.1",
     "yaml": "2.9.1"
   }
 }

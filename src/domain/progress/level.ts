@@ -47,6 +47,8 @@ export function levelInfo(
   let gained = 0;
   let count = 0;
   for (const step of courseOrderFromNext(steps, progress)) {
+    // 手元課題の段階は数えない（9-2）
+    if (step.type === 'project') continue;
     gained += pointsFor(step.type);
     count++;
     if (gained >= need) return { level, total, ratio, toNext: { kind: 'steps', count } };

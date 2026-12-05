@@ -373,6 +373,11 @@ export const projectFrontSchema = z
             n: z.number().int().min(1),
             title: z.string().min(1),
             minutes: z.number().int().min(5).max(25),
+            /** この段階で書くファイル（learnerFiles の1つ）。無ければ mainFile */
+            file: z
+              .string()
+              .regex(/^[A-Z][\w]*\.java$/)
+              .optional(),
             mode: z.enum(['output', 'tests', 'both']),
             cases: z.array(caseSchema).default([]),
           })
@@ -394,6 +399,8 @@ export const projectFrontSchema = z
       if (ns.has(s.n)) issue(`段階の n: ${s.n} が重複`);
       ids.add(s.id);
       ns.add(s.n);
+      if (s.file && !p.learnerFiles.includes(s.file))
+        issue(`段階「${s.id}」: file は learnerFiles に入れる`);
       if ((s.mode === 'output' || s.mode === 'both') && s.cases.length === 0) {
         issue(`段階「${s.id}」: mode: ${s.mode} では cases が1件以上必要`);
       }
@@ -406,10 +413,13 @@ export type ProjectFront = z.infer<typeof projectFrontSchema>;
 // ---------------------------------------------------------------------------
 // content-build の出力（src/content/generated/*.json）の型
 
+/** コースの並びの種類。'project' は第0章の最後に入れる手元課題の段階（p00。設計書 9-1） */
+export type SummaryType = StepType | 'project';
+
 export type StepSummary = {
   id: string;
   rev: number;
-  type: StepType;
+  type: SummaryType;
   title: string;
   chapter: number;
   part: number;
@@ -430,10 +440,32 @@ export type GeneratedChapter = Omit<CourseChapter, 'project'> & {
   steps: StepSummary[]; // 公開するステップを、部品 → order の順に
 };
 
+/** 手元課題の段階の要約（course.json。ホーム・地図・見込みに使う） */
+export type ProjectStageSummary = {
+  id: string; // 'walls'
+  stepId: string; // 'p02.walls'
+  n: number;
+  title: string;
+  minutes: number;
+  /** この段階で書くファイル */
+  file: string;
+};
+
+export type ProjectSummary = {
+  id: string;
+  rev: number;
+  chapter: number;
+  title: string;
+  mainFile: string;
+  stages: ProjectStageSummary[];
+};
+
 /** course.json */
 export type GeneratedCourse = {
   version: string;
   chapters: GeneratedChapter[];
+  /** 公開する手元課題（章の順） */
+  projects: ProjectSummary[];
   concepts: Concept[];
   errors: ErrorEntry[];
   gifts: Gift[];
@@ -448,7 +480,8 @@ export type StarterContent = {
 export type GeneratedCase = { name: string; stdin: string; expected: string | null };
 
 /** chNN.json の1ステップ。Solution・wrong・alt は入れない */
-export type StepContent = StepSummary & {
+export type StepContent = Omit<StepSummary, 'type'> & {
+  type: StepType;
   source: 'compact' | 'class' | null;
   runtime: 'browser' | 'local';
   tiles: Record<string, string>;
@@ -479,8 +512,9 @@ export type StepContent = StepSummary & {
 /** chNN.json */
 export type GeneratedChapterContent = { chapter: string; steps: StepContent[] };
 
-export type ProjectStageContent = ProjectFront['stages'][number] & {
+export type ProjectStageContent = Omit<ProjectFront['stages'][number], 'file' | 'cases'> & {
   stepId: string; // 'p03.walls'
+  file: string;
   body: string;
   hints: string[];
   cases: GeneratedCase[];

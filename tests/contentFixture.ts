@@ -33,5 +33,6 @@ export async function fixtureContent(): Promise<ContentSource> {
   return {
     course: out.course,
     loadChapter: async (id) => out.chapters.find((c) => c.chapter === id) ?? null,
+    loadProjects: async () => ({ projects: [] }),
   };
 }

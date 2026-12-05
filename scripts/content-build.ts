@@ -13,6 +13,7 @@ import type {
   GeneratedCourse,
   GeneratedProjects,
   ProjectContent,
+  ProjectSummary,
   StepContent,
   StepSummary,
 } from '../src/content/schema.ts';
@@ -65,6 +66,7 @@ export function toStepContent(p: LoadedProblem): StepContent {
     .filter((h): h is string => h !== undefined);
   return {
     ...toSummary(p),
+    type: f.type,
     source: f.source ?? null,
     runtime: f.runtime,
     tiles: f.tiles ?? {},
@@ -118,6 +120,7 @@ export function toProjectContent(p: LoadedProject): ProjectContent {
     learnerFiles: front.learnerFiles,
     stages: stages.map((s) => ({
       ...s,
+      file: s.file ?? front.mainFile,
       stepId: `${front.id}.${s.id}`,
       body: p.stageBodies.get(s.id)?.body ?? '',
       hints: p.stageBodies.get(s.id)?.hints ?? [],
@@ -131,6 +134,24 @@ export function toProjectContent(p: LoadedProject): ProjectContent {
     starter: p.starter,
     given: p.given,
     tests: p.tests,
+  };
+}
+
+export function toProjectSummary(p: ProjectContent): ProjectSummary {
+  return {
+    id: p.id,
+    rev: p.rev,
+    chapter: p.chapter,
+    title: p.title,
+    mainFile: p.mainFile,
+    stages: p.stages.map((s) => ({
+      id: s.id,
+      stepId: s.stepId,
+      n: s.n,
+      title: s.title,
+      minutes: s.minutes,
+      file: s.file,
+    })),
   };
 }
 
@@ -166,18 +187,21 @@ export function buildOutput(content: LoadedContent, all: boolean): BuildOutput {
       toStepContent(published.find((p) => p.front.id === s.id) as LoadedProblem),
     ),
   }));
+  const projects = content.projects
+    .filter((p) => all || p.front.reviewed)
+    .sort((a, b) => a.front.chapter - b.front.chapter || a.front.id.localeCompare(b.front.id))
+    .map(toProjectContent);
   return {
     course: {
       version: course.version,
       chapters,
+      projects: projects.map(toProjectSummary),
       concepts: content.concepts,
       errors: content.errors,
       gifts: content.gifts,
     },
     chapters: chapterContents,
-    projects: {
-      projects: content.projects.filter((p) => all || p.front.reviewed).map(toProjectContent),
-    },
+    projects: { projects },
   };
 }
 

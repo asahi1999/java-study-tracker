@@ -818,20 +818,19 @@ function checkReferences(c: LoadedContent): void {
     }
   }
   if (c.course) {
-    const projectIds = new Set(c.projects.map((p) => p.front.id));
-    for (const ch of c.course.chapters) {
-      if (ch.project && !projectIds.has(ch.project) && c.projects.length > 0) {
-        c.issues.push({
-          file: 'course.yaml',
-          message: `${ch.id}: project「${ch.project}」が projects/ に無い`,
-        });
-      }
-    }
+    // course.yaml の project は、まだ作っていない課題も書いてよい（予定。未公開の章の plannedMinutes と同じ）。
+    // 作った課題は、その章の project と一致していること
     for (const p of c.projects) {
-      if (!c.course.chapters.some((ch) => ch.number === p.front.chapter)) {
+      const ch = c.course.chapters.find((x) => x.number === p.front.chapter);
+      if (!ch) {
         c.issues.push({
           file: `${p.rel}/project.md`,
           message: `第${p.front.chapter}章が course.yaml に無い`,
+        });
+      } else if (ch.project !== p.front.id) {
+        c.issues.push({
+          file: `${p.rel}/project.md`,
+          message: `course.yaml の ${ch.id} の project が「${ch.project ?? ''}」（${p.front.id} にする）`,
         });
       }
     }

@@ -45,5 +45,5 @@ export function makeCourse(
   chapters: GeneratedChapter[],
   patch: Partial<GeneratedCourse> = {},
 ): GeneratedCourse {
-  return { version: 'x', chapters, concepts: [], errors: [], gifts: [], ...patch };
+  return { version: 'x', chapters, projects: [], concepts: [], errors: [], gifts: [], ...patch };
 }

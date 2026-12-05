@@ -88,6 +88,10 @@ jobs:
       - name: 教材の検証
         run: npm run content:verify -- --jobs 4
 
+      # 手元課題の作業フォルダを組み立て、全課題の Check.java を JDK で動かす（設計書 6-9・12-1）
+      - name: 手元課題の検証（Check.java）
+        run: npm run workspace:verify
+
       - name: 本物の teavm-javac と JDK を使うテスト
         run: npm run test:teavm
 
