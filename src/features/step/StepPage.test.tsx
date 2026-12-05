@@ -349,6 +349,45 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     ).toBeInTheDocument();
   });
 
+  it('出力に配列をそのまま表示した文字があれば注意を出す（コードレビュー 2〜4a M-5）', async () => {
+    const runner = createFakeRunner({ respond: (job) => passedResult(job, '[I@17046283\n') });
+    const { user } = await renderApp('/step/ch00.sample-fill', runner);
+    await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' });
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
+    expect(
+      await screen.findByText(/この書き方はブラウザと本物で結果が変わることがあります（配列/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/同じ文字が出ます/)).not.toBeInTheDocument();
+  });
+
+  it('そのまま実行（main）が例外で止まったら、出力の下に出す（コードレビュー 2〜4a M-7）', async () => {
+    const runner = createFakeRunner({
+      respond: (job) => {
+        const base = passedResult(job, '');
+        if (base.kind !== 'judged' || !base.asIs) throw new Error();
+        return {
+          ...base,
+          asIs: {
+            ...base.asIs,
+            error: {
+              type: 'java.lang.ArrayIndexOutOfBoundsException',
+              line: 4,
+              file: 'Main.java',
+              message: null,
+            },
+          },
+        };
+      },
+    });
+    const { user } = await renderApp('/step/ch01.sample-tests', runner);
+    await screen.findByRole('heading', { level: 1, name: '見本のテスト関数' });
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
+    expect(
+      await screen.findByText(/main が 4行目で止まりました（ArrayIndexOutOfBoundsException/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/同じ文字が出ます/)).not.toBeInTheDocument();
+  });
+
   it('見つからないステップ', async () => {
     await renderApp('/step/ch00.nothing');
     expect(

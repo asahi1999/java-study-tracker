@@ -75,6 +75,36 @@ describe('findNotAllowed（設計書 6-10）', () => {
     );
   });
 
+  it('パッケージ名つきの呼び出し・型も、型の名前で見る（コードレビュー 2〜4a M-6）', () => {
+    const allow = { keywords: ['void', 'new', 'var', '<>', '[]'], apis: ['ArrayList#sort'] };
+    const got = tokens(
+      'void main() {\n    java.util.Arrays.sort(a);\n    var l = new java.util.ArrayList<String>();\n    java.util.List<String> x = l;\n}\n',
+      allow,
+    );
+    expect(got).toEqual(expect.arrayContaining(['Arrays.sort', 'List', 'String']));
+    expect(got).not.toContain('.sort()');
+  });
+
+  it('import static はキーワードとして数える（M-6）', () => {
+    expect(tokens('import static java.lang.Math.*;\nvoid main() {\n    max(1, 2);\n}\n')).toEqual(
+      expect.arrayContaining(['import', 'import static']),
+    );
+  });
+
+  it('case の直後の -> だけが矢印。その後ろのラムダは lambda（M-6）', () => {
+    const allow = { keywords: ['void', 'switch', 'case', '->'], apis: [] };
+    expect(
+      tokens('void main() {\n    switch (x) { case 1 -> run(() -> 1); }\n}\n', allow),
+    ).toContain('lambda');
+    expect(tokens('void main() {\n    switch (x) { case 1 -> f(); }\n}\n', allow)).not.toContain(
+      'lambda',
+    );
+  });
+
+  it('全部大文字の型の生成（new URI）も見る（M-6）', () => {
+    expect(tokens('void main() {\n    var u = new URI("x");\n}\n')).toContain('URI');
+  });
+
   it('import の文の中身は見ない（import だけ数える）', () => {
     expect(tokens('import java.util.HashMap;\nvoid main() {}\n')).toEqual(['import']);
   });
