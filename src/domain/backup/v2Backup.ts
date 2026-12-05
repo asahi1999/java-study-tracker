@@ -52,6 +52,8 @@ export const V2_TABLE_NAMES = [
   'legacy',
 ] as const satisfies readonly (keyof V2Tables)[];
 
+type V2TableName = (typeof V2_TABLE_NAMES)[number];
+
 export type V2BackupFile = {
   app: typeof BACKUP_APP_ID;
   schemaVersion: typeof V2_SCHEMA_VERSION;
@@ -216,12 +218,49 @@ const v2DataSchema = z.object({
   legacy: z.array(legacySchema).max(1),
 });
 
+/** 表ごとの主キー（src/db/v2/database.ts の & の項目） */
+const PRIMARY_KEYS = {
+  meta: 'key',
+  progress: 'stepId',
+  attempts: 'id',
+  drafts: 'stepId',
+  sessions: 'id',
+  dex: 'errorId',
+  cards: 'conceptId',
+  reviews: 'stepId',
+  restWeeks: 'weekStart',
+  chests: 'id',
+  notes: 'id',
+  legacy: 'key',
+} as const satisfies Record<V2TableName, string>;
+
+/**
+ * 主キーが重なっていないか（重なると書き込みで失敗し、何度試しても直らない。コードレビュー 2〜4a L-4）。
+ * 書く前に、どの表のどの行かを知らせる
+ */
+const v2DataUniqueSchema = v2DataSchema.superRefine((data, ctx) => {
+  for (const [table, key] of Object.entries(PRIMARY_KEYS) as [V2TableName, string][]) {
+    const seen = new Set<unknown>();
+    (data[table] as Record<string, unknown>[]).forEach((row, i) => {
+      const value = row[key];
+      if (seen.has(value)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [table, i, key],
+          message: `同じ値（${String(value)}）が2つあります`,
+        });
+      }
+      seen.add(value);
+    });
+  }
+});
+
 const v2FileSchema = z.object({
   app: z.literal(BACKUP_APP_ID),
   schemaVersion: z.literal(V2_SCHEMA_VERSION),
   exportedAt: s,
   contentVersion: s,
-  data: v2DataSchema,
+  data: v2DataUniqueSchema,
 });
 
 export type ParsedBackup =
@@ -252,6 +291,9 @@ export function parseBackupText(text: string): ParsedBackup {
   }
   if (json.schemaVersion === 1) {
     if (!('data' in json)) return { ok: false, errors: ['data：項目がありません'] };
+    // null・配列は読まない（読むと確認の画面が 0件のまま、今の旧記録を空で上書きする。L-3）
+    if (!isRecord(json.data))
+      return { ok: false, errors: ['data：v1 のデータ（オブジェクト）ではありません'] };
     return { ok: true, schemaVersion: 1, json };
   }
   if (json.schemaVersion !== V2_SCHEMA_VERSION) {

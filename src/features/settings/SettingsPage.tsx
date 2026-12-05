@@ -22,6 +22,9 @@ import { useToastStore } from '@/stores/toastStore';
 
 import { useV1Export, V1_NOT_FOUND_TEXT } from './useV1Export';
 
+/** 押せないボタンは、塗りを消して枠だけにする（押せるボタンと形で見分けられるように。コードレビュー 2〜4a U-7） */
+const DISABLED_LOOK = 'disabled:bg-transparent disabled:shadow-[inset_0_0_0_2px_rgb(var(--line))]';
+
 function Section({
   id,
   title,
@@ -150,16 +153,17 @@ function JavaSection() {
             state.status === 'downloading' ||
             state.status === 'unsupported'
           }
-          className={buttonClass('secondary', 'md')}
+          className={buttonClass('secondary', 'md', DISABLED_LOOK)}
         >
           {state.status === 'failed' ? 'もう一度ダウンロード' : '今すぐ準備する'}
         </button>
-        <button type="button" onClick={() => void recheck()} className={buttonClass('ghost', 'md')}>
-          使えるかもう一度確かめる
-        </button>
+        {/* 押せない理由は、押せないボタンのすぐ隣に出す（コードレビュー 2〜4a U-7） */}
         {state.status === 'ready' && (
           <span className="self-center text-xs text-ink-dim">準備できています</span>
         )}
+        <button type="button" onClick={() => void recheck()} className={buttonClass('ghost', 'md')}>
+          使えるかもう一度確かめる
+        </button>
       </div>
       <p role="status" className="text-xs text-ink-dim">
         {checked ?? ''}
@@ -437,7 +441,7 @@ function MigrationSection() {
             type="button"
             disabled={noV1}
             onClick={() => setConfirm(true)}
-            className={buttonClass('secondary', 'md')}
+            className={buttonClass('secondary', 'md', DISABLED_LOOK)}
           >
             v1 のデータから読み直す
           </button>

@@ -10,6 +10,7 @@ import { applyImport, exportV2, prepareImport } from './backup';
 import { v2db } from './database';
 import { getMeta } from './meta';
 import { emptyProgress, recordAttempt } from './progress';
+import type { MetaMigration } from './types';
 
 const NOW = new Date('2026-12-01T10:00:00.000Z');
 const FILL = { id: 'ch00.a', chapter: 0, type: 'fill' as const, rev: 1 };
@@ -131,5 +132,45 @@ describe('インポート', () => {
     expect((await errorsOf(blob(bad)))[0]).toMatch(/^data\.progress\[0\]\.stepId：/);
     const big = { size: 20 * 1024 * 1024 + 1, text: async () => '' } as unknown as Blob;
     expect(await errorsOf(big)).toEqual(['20MB を超えるファイルは読み込めません。']);
+  });
+
+  it('v1 形式で data が null・配列なら読まない（コードレビュー 2〜4a L-3）', async () => {
+    for (const data of [null, []]) {
+      const r = await prepareImport(blob({ app: 'java-study-tracker', schemaVersion: 1, data }));
+      expect(r.ok).toBe(false);
+    }
+  });
+
+  it('v2 で主キーが重なっていたら、書く前に落とす（L-4）', async () => {
+    const file = JSON.parse((await exportV2(NOW, 'x')).text);
+    file.data.progress = [emptyProgress(FILL), emptyProgress(FILL)];
+    const r = await prepareImport(blob(file));
+    expect(r.ok).toBe(false);
+    if (!r.ok)
+      expect(r.errors[0]).toMatch(/^data\.progress\[1\]\.stepId：同じ値（ch00\.a）が2つあります/);
+  });
+
+  it('v1 のファイルを読み込んだら移行は済み。失敗の帯は消え、自動の読み直しで上書きしない（M-3）', async () => {
+    await createV1Database(withRecords);
+    await migrateFromV1(NOW.toISOString(), { read: () => Promise.reject(new Error('開けない')) });
+    expect(await getMeta('migration')).toMatchObject({ status: 'failed' });
+    await applyImport(await prepare(withRecords), NOW.toISOString());
+    expect(await getMeta('migration')).toMatchObject({ status: 'done', hasLegacy: true });
+    // 状態が失敗のままでも（古い版で読み込んだなど）、自動の読み直しはファイルの旧記録を上書きしない
+    const failed: MetaMigration = {
+      key: 'migration',
+      status: 'failed',
+      at: '',
+      error: 'x',
+      hasLegacy: false,
+    };
+    await v2db.meta.put(failed);
+    expect(await migrateFromV1(NOW.toISOString())).toEqual({ kind: 'skipped' });
+    expect(await v2db.legacy.get('v1')).toMatchObject({ source: 'json' });
+    // 設定から読み直す（force）なら、このブラウザの v1 で置き換える
+    expect(await migrateFromV1(NOW.toISOString(), { force: true })).toMatchObject({
+      kind: 'migrated',
+    });
+    expect(await v2db.legacy.get('v1')).toMatchObject({ source: 'indexeddb' });
   });
 });
