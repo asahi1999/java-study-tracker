@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { waitForServiceWorkerControl } from '@/app/pwa';
 import { useServices } from '@/app/services';
 import { useRunnerStatus } from '@/app/useRunnerStatus';
 import { buttonClass } from '@/components/game/buttonStyles';
@@ -11,13 +12,16 @@ import { loadStep } from '@/content/loader';
 import type { StepContent } from '@/content/schema';
 import { v2db } from '@/db/v2/database';
 import { chooseNextStep, courseSteps, placeOf } from '@/domain/progress/nextStep';
+import { suggestProjectStage } from '@/domain/progress/projects';
 import { reviewStep } from '@/domain/progress/welcome';
 import { schedulePrefetch } from '@/runtime/java/prefetch';
 
 import { HomeCards, HomeDex, HomePace, HomeWorkCard } from './HomePanels';
+import { InstallCard } from './InstallCard';
 import { JavaStatusChip } from './JavaStatusChip';
 import { MigrationBanner } from './MigrationBanner';
 import { NextStepCard } from './NextStepCard';
+import { ProjectNextCard } from './ProjectNextCard';
 import { WelcomeBanner } from './Welcome';
 
 export function HomePage() {
@@ -29,7 +33,8 @@ export function HomePage() {
     () => (progress ? chooseNextStep(steps, progress) : null),
     [steps, progress],
   );
-  const nextId = next?.kind === 'step' ? next.step.id : null;
+  const nextProject = next?.kind === 'step' && next.step.type === 'project' ? next.step : null;
+  const nextId = next?.kind === 'step' && !nextProject ? next.step.id : null;
   const draft = useLiveQuery(() => (nextId ? v2db.drafts.get(nextId) : undefined), [nextId]);
   const [step, setStep] = useState<StepContent | null>(null);
 
@@ -47,13 +52,20 @@ export function HomePage() {
   }, [content, nextId]);
 
   // ホームの表示が終わってから、手が空いたときに Java の準備を始める（設計書 4-10）
-  useEffect(() => schedulePrefetch(runner), [runner]);
+  useEffect(() => schedulePrefetch(runner, window, waitForServiceWorkerControl), [runner]);
 
   const progressMap = useMemo(
     () => new Map((progress ?? []).map((p) => [p.stepId, p])),
     [progress],
   );
   const place = nextId ? placeOf(content.course, nextId) : null;
+  const suggestion = useMemo(
+    () =>
+      next?.kind === 'step'
+        ? suggestProjectStage(content.course, progress ?? [], next.step.chapter)
+        : null,
+    [content.course, next, progress],
+  );
   const again = useMemo(
     () => (next?.kind === 'done' ? reviewStep(steps, progress ?? []) : null),
     [next, steps, progress],
@@ -65,6 +77,7 @@ export function HomePage() {
       <div className="grid gap-6 lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[460px_minmax(0,1fr)]">
         <div className="grid content-start gap-3">
           <WelcomeBanner />
+          <InstallCard />
           {next === null ? (
             <p role="status" className="text-sm text-ink-dim">
               読み込み中…
@@ -90,8 +103,19 @@ export function HomePage() {
                 </Link>
               )}
             </section>
+          ) : nextProject ? (
+            <ProjectNextCard
+              step={nextProject}
+              chapter={content.course.chapters.find((c) => c.number === nextProject.chapter)}
+            />
           ) : step && place && step.id === nextId ? (
-            <NextStepCard step={step} place={place} draft={draft} progress={progressMap} />
+            <NextStepCard
+              step={step}
+              place={place}
+              draft={draft}
+              progress={progressMap}
+              project={suggestion}
+            />
           ) : (
             <p role="status" className="text-sm text-ink-dim">
               読み込み中…

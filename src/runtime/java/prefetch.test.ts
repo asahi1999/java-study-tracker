@@ -40,3 +40,26 @@ describe('schedulePrefetch（設計書 4-10）', () => {
     expect(win.requestIdleCallback).not.toHaveBeenCalled();
   });
 });
+
+describe('schedulePrefetch の beforePrepare', () => {
+  it('待つものが終わってから準備を始める', async () => {
+    const runner = createFakeRunner({ status: 'idle' });
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    let cb: (() => void) | null = null;
+    const win = {
+      requestIdleCallback: (f: () => void) => {
+        cb = f;
+        return 1;
+      },
+    } as unknown as Window;
+    schedulePrefetch(runner, win, () => gate);
+    (cb as unknown as () => void)();
+    await Promise.resolve();
+    expect(runner.prepareCount).toBe(0);
+    release();
+    await gate;
+    await Promise.resolve();
+    expect(runner.prepareCount).toBe(1);
+  });
+});

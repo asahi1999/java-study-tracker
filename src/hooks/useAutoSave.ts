@@ -51,9 +51,12 @@ export function useAutoSave<T>(save: (value: T) => Promise<void>, delayMs = 1000
       if (document.visibilityState === 'hidden') flush();
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    // アプリの更新で再読み込みする前（src/app/PwaUpdate.tsx の FLUSH_DRAFTS_EVENT）
+    window.addEventListener('jq:flush-drafts', flush);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('jq:flush-drafts', flush);
       // ほかの画面へ移動するとき
       flush();
     };

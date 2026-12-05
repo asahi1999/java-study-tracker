@@ -6,7 +6,8 @@ import { Link } from 'react-router-dom';
 
 import { useServices } from '@/app/services';
 import { v2db } from '@/db/v2/database';
-import { type MapCell, mapRows } from '@/domain/progress/mapRows';
+import { type MapCell, type MapRow, mapRows } from '@/domain/progress/mapRows';
+import { stepHref } from '@/domain/progress/nextStep';
 import { STEP_TYPE_LABELS } from '@/features/step/labels';
 
 const STATE_LABEL: Record<MapCell['state'], string> = {
@@ -69,7 +70,7 @@ export function MapPage() {
                     return (
                       <li key={cell.step.id}>
                         <Link
-                          to={`/step/${cell.step.id}`}
+                          to={stepHref(cell.step)}
                           className={cellClass(cell)}
                           title={label}
                           aria-label={label}
@@ -86,13 +87,48 @@ export function MapPage() {
                   })}
                 </ul>
               )}
+              {row.project && <ProjectCells project={row.project} />}
             </li>
           ))}
         </ol>
       )}
       <p className="text-xs text-ink-faint">
-        どのステップからでも始められます。開いただけでは、ホームの「次の1ステップ」は変わりません。
+        どのステップ・手元課題からでも始められます。開いただけでは、ホームの「次の1ステップ」は変わりません。
       </p>
+    </div>
+  );
+}
+
+/** 第1章からの手元課題の段階（p01 [1済][2 ][3 ]。設計書 1-3） */
+function ProjectCells({ project }: { project: NonNullable<MapRow['project']> }) {
+  const { summary, stages } = project;
+  return (
+    <div className="flex flex-wrap items-center gap-2 md:col-start-2">
+      <Link to={`/project/${summary.id}`} className="text-xs text-ink-dim underline hover:text-ink">
+        手元課題 {summary.id} {summary.title}
+      </Link>
+      <ul className="flex gap-1.5" aria-label={`手元課題 ${summary.id} の段階`}>
+        {stages.map((s) => {
+          // 手元課題は「次の1ステップ」に入らないので、いまここの印は付けない（済・まだ だけ）
+          const label = `段階${s.n} ${s.title}（${s.state === 'cleared' ? '済' : 'まだ'}）`;
+          return (
+            <li key={s.n}>
+              <Link
+                to={`/project/${summary.id}?stage=${s.n}`}
+                title={label}
+                aria-label={label}
+                className={`notch-2 flex h-6 min-w-8 items-center justify-center border-2 px-1 font-mono text-xs focus-visible:shadow-focus-in focus-visible:outline-none ${
+                  s.state === 'cleared'
+                    ? 'border-moss bg-moss text-well'
+                    : 'border-line-strong bg-panel hover:bg-panel-2'
+                }`}
+              >
+                <span aria-hidden="true">{s.n}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

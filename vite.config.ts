@@ -3,19 +3,86 @@ import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
 import { cspPlugin } from './scripts/lib/csp.ts';
+import { TEAVM_CACHE_NAME } from './src/runtime/java/assets.ts';
 
 // 設定画面に出すアプリのバージョン。package.json の version を正本にする
 const { version } = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
 ) as { version: string };
 
+const BASE = '/java-study-tracker/';
+
 export default defineConfig({
   // GitHub Pages では https://<ユーザー名>.github.io/java-study-tracker/ で配信されるため
-  base: '/java-study-tracker/',
-  plugins: [react(), cspPlugin()],
+  base: BASE,
+  plugins: [
+    react(),
+    cspPlugin(),
+    // PWA（設計書 11章）。アプリ本体と教材は事前キャッシュ、teavm-javac とフォントは初回の取得でキャッシュ
+    VitePWA({
+      registerType: 'prompt', // 書いている途中に勝手に再読み込みしない（F-SET-4）
+      injectRegister: false, // 登録は useRegisterSW（src/app/PwaUpdate.tsx）で、表示のあとに
+      manifest: {
+        name: 'Java ダンジョン工房',
+        short_name: 'ダンジョン工房',
+        description: 'ブラウザで Java を書いて動かし、出力の文字でダンジョンを描いて学ぶアプリ',
+        lang: 'ja',
+        start_url: BASE,
+        scope: BASE,
+        display: 'standalone',
+        background_color: '#0b0d12',
+        theme_color: '#0b0d12',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: 'icons/icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+      },
+      workbox: {
+        cacheId: 'java-study-tracker', // 同じオリジンのほかのサイトと分ける
+        clientsClaim: true, // 初回の訪問から SW の管理下にする（無いと初回の先読みがキャッシュに入らない。04-spikes.md 3章）
+        // フォント（woff2）は事前キャッシュしない（05-visual-design.md 4-3）
+        globPatterns: ['**/*.{js,css,html,svg,png,json}'],
+        globIgnores: ['java/**', 'java-quest/**'],
+        navigateFallback: 'index.html',
+        cleanupOutdatedCaches: true,
+        // urlPattern は SW に文字として書き出されるので、外の変数を使わない正規表現で書く
+        runtimeCaching: [
+          {
+            // manifest.json は版のフォルダの外にあり、中身が変わるのでネットを先に見る
+            urlPattern: /\/java-study-tracker\/java\/manifest\.json(\?.*)?$/,
+            handler: 'NetworkFirst',
+            options: { cacheName: 'java-study-tracker-java-manifest' },
+          },
+          {
+            urlPattern: /\/java-study-tracker\/java\//,
+            handler: 'CacheFirst', // フォルダ名に版があるので、中身は変わらない
+            // JS の応答に Vary が付くと、Worker の importScripts の取得と照合できないことがある（e2e で確認）
+            options: { cacheName: TEAVM_CACHE_NAME, matchOptions: { ignoreVary: true } },
+          },
+          {
+            urlPattern: /\.woff2?(\?.*)?$/,
+            handler: 'CacheFirst', // ファイル名にハッシュが付く
+            options: { cacheName: 'java-study-tracker-fonts' },
+          },
+          {
+            urlPattern: /\/java-study-tracker\/java-quest\//,
+            handler: 'NetworkFirst',
+            options: { cacheName: 'java-study-tracker-workspace' },
+          },
+        ],
+      },
+    }),
+  ],
   // 開発サーバーは決まったポートで動かす（設計書 2-2）。ポートが変わると IndexedDB の保存先が変わり、
   // 学んだ記録が見えなくなるので、使われていたら別のポートに移らずに止める
   server: { port: 5179, strictPort: true },

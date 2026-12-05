@@ -11,9 +11,13 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import App from '@/app/App';
+import { listenInstallPrompt } from '@/app/install';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('#root が見つかりません');
+
+// Chrome のインストールの確認は、画面を描く前から届くことがあるので先に受け取る
+listenInstallPrompt();
 
 createRoot(container).render(
   <StrictMode>

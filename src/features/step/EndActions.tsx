@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { buttonClass } from '@/components/game/buttonStyles';
 import type { StepSummary } from '@/content/schema';
+import { stepHref } from '@/domain/progress/nextStep';
 
 type Props = { next: StepSummary | null; autoFocus?: boolean };
 
@@ -17,7 +18,7 @@ export function EndActions({ next, autoFocus = false }: Props) {
       {next ? (
         <Link
           ref={nextRef}
-          to={`/step/${next.id}`}
+          to={stepHref(next)}
           className={buttonClass('primary', 'md', 'w-full whitespace-nowrap !px-2')}
         >
           次のステップへ（約{next.minutes}分）

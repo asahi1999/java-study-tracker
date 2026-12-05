@@ -1,6 +1,6 @@
 // ステップ画面（#/step/:stepId）。教材と書きかけを読んでから、種類ごとの画面を出す
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { useServices } from '@/app/services';
 import { useRunnerStatus } from '@/app/useRunnerStatus';
@@ -10,7 +10,7 @@ import { isWriteType, type StepContent } from '@/content/schema';
 import { getDraft } from '@/db/v2/drafts';
 import { markOpened } from '@/db/v2/progress';
 import type { Draft, Progress } from '@/db/v2/types';
-import { placeOf } from '@/domain/progress/nextStep';
+import { placeOf, projectIdOf } from '@/domain/progress/nextStep';
 import { useSessionStore } from '@/stores/sessionStore';
 
 import { CardStep } from './CardStep';
@@ -122,6 +122,9 @@ export function StepPage() {
   // ?review=1 は、おかえりの宝箱の易しい解き直し（設計書 9-5）
   const [params] = useSearchParams();
   const review = params.get('review') === '1';
+  // 手元課題の段階（p00.setup など）は手元課題の画面で開く
+  const project = projectIdOf(stepId);
+  if (project) return <Navigate to={`/project/${project}`} replace />;
   // 別のステップに移ったら、エディタや結果を作り直す
   return <StepView key={`${stepId}-${review}`} stepId={stepId} review={review} />;
 }

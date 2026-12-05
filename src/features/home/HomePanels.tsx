@@ -210,8 +210,7 @@ export function HomePace() {
         ? forecast({
             chapters: content.course.chapters,
             progress: data.progress,
-            // 手元課題の段階はフェーズ5 で入る
-            projectStages: [],
+            projectStages: (content.course.projects ?? []).flatMap((p) => p.stages),
             sessions: data.sessions,
             restWeeks: data.restWeeks,
             createdAt: data.app?.createdAt ?? null,
@@ -220,7 +219,7 @@ export function HomePace() {
         : null,
     // today は毎回作り直すので、日付（週）だけを見る
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, content.course.chapters, thisWeek],
+    [data, content.course.chapters, content.course.projects, thisWeek],
   );
   const resting = data?.restWeeks.some((r) => r.weekStart === thisWeek) ?? false;
   const toggle = () => void setRestWeek(thisWeek, !resting, now().toISOString());

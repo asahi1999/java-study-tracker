@@ -35,3 +35,22 @@ export type JavaManifest = {
     sizes: Record<string, number>;
   };
 };
+
+/**
+ * teavm-javac と jq-shim を入れる実行時のキャッシュ（Service Worker の CacheFirst。設計書 11-1・11-2）。
+ * 版を名前に入れ、版を上げたら起動時に古いものを消す（cleanupOutdatedCaches は事前キャッシュしか消さないため）
+ */
+export const TEAVM_CACHE_PREFIX = 'java-study-tracker-teavm-';
+export const TEAVM_CACHE_NAME = `${TEAVM_CACHE_PREFIX}${TEAVM_VERSION}-shim${JQ_SHIM_VERSION}`;
+
+/** オフライン用に保存するファイル（BASE_URL からの相対パス。Worker が取得するものと同じ） */
+export const OFFLINE_ASSET_PATHS: string[] = [
+  // javac 用の標準ライブラリは jq-shim の版を使う（teavm-javac の compile-classlib-teavm.bin は取得しない）
+  ...[
+    TEAVM_FILES.compilerWasm,
+    TEAVM_FILES.runtimeJs,
+    TEAVM_FILES.runtimeClasslib,
+    TEAVM_FILES.deobfuscator,
+  ].map((f) => TEAVM_DIR + f),
+  ...Object.values(JQ_SHIM_FILES).map((f) => JQ_SHIM_DIR + f),
+];

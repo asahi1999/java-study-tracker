@@ -5,14 +5,19 @@ import { MemoryRouter } from 'react-router-dom';
 
 import { AppRoutes } from '@/app/routes';
 import { type AppServices, ServicesProvider } from '@/app/services';
+import type { ContentSource } from '@/content/loader';
 import { createFakeRunner, type FakeRunner } from '@/runtime/java/fakeRunner';
 
 import { fixtureContent } from './contentFixture';
 
 export const NOW = new Date('2026-12-01T10:00:00.000Z');
 
-export async function renderApp(path: string, runner: FakeRunner = createFakeRunner()) {
-  const content = await fixtureContent();
+export async function renderApp(
+  path: string,
+  runner: FakeRunner = createFakeRunner(),
+  patchContent: (c: ContentSource) => ContentSource = (c) => c,
+) {
+  const content = patchContent(await fixtureContent());
   const services: AppServices = { runner, content, now: () => NOW };
   const user = userEvent.setup();
   const view = render(

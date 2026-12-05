@@ -230,6 +230,25 @@ teavm-javac と JDK で結果が違う、または動かないもの。content-v
 - 判定のケースは同じ実行の中で順に動く。学習者の `main` は「そのまま実行」とケースの数だけ呼ばれるので、標準エラーに書いたものも回数分出る
 - 出力の上限（2,000行・10万文字）は、そのまま実行と全部のケースの合計。**出力の行数 ×（ケースの数＋1）が 2,000 行を超えないように**する（超えると Solution が「出力の上限」で落ちる）
 
+## 6-2. 手元課題（content/projects/pNN。設計書 6-6・6-7）
+
+```
+content/projects/p02/
+  project.md            # 前書き（id・rev・chapter・title・source・mainFile・learnerFiles・stages）＋本文
+  starter/Floor.java    # 作業フォルダに入るひな形（learnerFiles の全部）
+  solution/Floor.java   # 模範解答（zip にもビルドにも入らない）
+  Tests.java            # mode: tests・both の段階があるとき（クラス名 JqProblemTests。run(int stage) で段階ごとに分ける）
+  expected/<段階>-<i>.txt  # mode: output・both の段階のケースの期待する出力（手で書かない）
+```
+
+- 段階の項目: `id`（記録は `p02.floor`。変えない）・`n`・`title`・`minutes`（5〜25）・`mode`・`cases`・`file`（その段階で書くファイル。無ければ `mainFile`）
+- 本文の見出し: `## 段階1`、`## 段階1 ヒント1`〜`3`、…、`## まとめ`
+- 第0〜2章はメソッドの宣言を使わないので、段階ごとに別のファイルにして、Tests.java の `checkOutput(名前, 入力, () -> new Floor().main(), 期待)` で確かめる（出力の比較は完全一致なので、1つのプログラムで段階ごとの違う絵には合わせられない）
+- 手元課題は JDK だけで動かす（`Files` などブラウザで使えないものも使える）
+- 確かめ方: `npm run workspace:verify`（ひな形は段階1が FAIL、模範解答は全段階 PASS と正しいクリアコード）。`expected` は `npm run workspace:verify -- --update` で作る。`--only p02` で1つだけ
+- 作業フォルダを手元で見る: `node scripts/workspace-build.ts --all --dir <フォルダ>` → 章のフォルダで `java Check.java`
+- `course.yaml` の章の `project` と、課題の `chapter` を合わせる
+
 ## 7. 公開まで（設計書 6-11）
 
 1. フォルダを作る（`reviewed: false`）

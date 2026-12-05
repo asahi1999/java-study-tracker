@@ -14,9 +14,48 @@ export type NextStep =
   | { kind: 'done' } // 公開済みのステップを全部クリアした（F-HOME-6）
   | { kind: 'empty' }; // 公開済みのステップが1つも無い
 
-/** コースの並び（章 → content-build が並べた順） */
+/** 'p02.walls' → 'p02'。手元課題の段階でなければ null */
+export function projectIdOf(stepId: string): string | null {
+  return /^(p\d{2})\./.exec(stepId)?.[1] ?? null;
+}
+
+/** ステップの行き先（手元課題の段階は手元課題の画面） */
+export function stepHref(step: Pick<StepSummary, 'id'>): string {
+  const project = projectIdOf(step.id);
+  return project ? `/project/${project}` : `/step/${step.id}`;
+}
+
+/**
+ * コースの並びに入れる手元課題の段階（第0章の手元の準備 p00 だけ。設計書 9-1）。
+ * ほかの課題は「持ち時間: 30分以上」で出す（20分の課題が「次の1ステップ」に来ないように）
+ */
+export function projectCourseSteps(course: GeneratedCourse, chapter: number): StepSummary[] {
+  if (chapter !== 0) return [];
+  return (course.projects ?? [])
+    .filter((p) => p.chapter === chapter)
+    .flatMap((p) =>
+      p.stages.map((s) => ({
+        id: s.stepId,
+        rev: p.rev,
+        type: 'project' as const,
+        title: p.stages.length === 1 ? p.title : `${p.title} ${s.title}`,
+        chapter: p.chapter,
+        part: 0,
+        order: 10_000 + s.n,
+        minutes: s.minutes,
+        optional: false,
+        easy: false,
+        goal: null,
+        render: 'text' as const,
+        concepts: [],
+        showcase: false,
+      })),
+    );
+}
+
+/** コースの並び（章 → content-build が並べた順。第0章の最後に p00 の段階） */
 export function courseSteps(course: GeneratedCourse): StepSummary[] {
-  return course.chapters.flatMap((ch) => ch.steps);
+  return course.chapters.flatMap((ch) => [...ch.steps, ...projectCourseSteps(course, ch.number)]);
 }
 
 /** 最後にクリアしたもの（今のコースにあるものだけ） */

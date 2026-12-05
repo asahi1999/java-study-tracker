@@ -12,6 +12,7 @@ import { browserHarness } from '@/runtime/java/harnessSources';
 import { createUnsupportedRunner, isWasmGcSupported } from '@/runtime/java/support';
 import { createTeavmRunner } from '@/runtime/java/teavmRunner';
 
+import { PwaUpdate } from './PwaUpdate';
 import { AppRoutes } from './routes';
 import { type AppServices, ServicesProvider } from './services';
 import { Toaster } from './Toaster';
@@ -77,6 +78,7 @@ export function AppShell({ services, supported }: { services: AppServices; suppo
       <HashRouter>
         <AppRoutes />
         <Toaster />
+        <PwaUpdate />
       </HashRouter>
     </ServicesProvider>
   );

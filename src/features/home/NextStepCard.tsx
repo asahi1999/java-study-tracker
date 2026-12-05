@@ -7,7 +7,7 @@ import { Chip } from '@/components/game/Chip';
 import { Markdown } from '@/components/game/Markdown';
 import { TileGrid } from '@/components/tiles/TileGrid';
 import { LEARNER_FILE } from '@/content/runJob';
-import type { StepContent } from '@/content/schema';
+import type { ProjectStageSummary, ProjectSummary, StepContent } from '@/content/schema';
 import type { Draft, Progress } from '@/db/v2/types';
 import type { StepPlace } from '@/domain/progress/nextStep';
 import { layoutTiles } from '@/domain/tiles/layout';
@@ -18,6 +18,13 @@ type Props = {
   place: StepPlace;
   draft: Draft | undefined;
   progress: Map<string, Progress>;
+  /** 持ち時間「30分以上」で出す手元課題の段階（無ければ次の1ステップ。設計書 9-1） */
+  project?: ProjectSuggestion | null;
+};
+
+export type ProjectSuggestion = {
+  project: Pick<ProjectSummary, 'id' | 'title'>;
+  stage: Pick<ProjectStageSummary, 'n' | 'title' | 'minutes'>;
 };
 
 /**
@@ -73,9 +80,9 @@ const BUDGETS: { value: Budget; label: string }[] = [
 
 /**
  * 持ち時間（F-HOME-3、設計書 9-1）。押さなくてよい。5分・15分は「次の1ステップ」と同じ。
- * 30分以上は手元課題の未クリアの段階を出す決まりだが、手元課題はフェーズ5 で入るので、今は次の1ステップ
+ * 30分以上は、前の章か今の章の手元課題に未クリアの段階があれば、その最初の段階を出す
  */
-function TimeBudget({ minutes }: { minutes: number }) {
+function TimeBudget({ minutes, project }: { minutes: number; project: ProjectSuggestion | null }) {
   const [budget, setBudget] = useState<Budget | null>(null);
   const text =
     budget === 5
@@ -83,7 +90,9 @@ function TimeBudget({ minutes }: { minutes: number }) {
       : budget === 15
         ? `このステップから。終わったら「次のステップへ」で続けて進めます。`
         : budget === 30
-          ? '手元課題はまだ準備中です。このステップから、続けて進めましょう。'
+          ? project
+            ? `手元課題 ${project.project.id} ${project.project.title} 段階${project.stage.n}「${project.stage.title}」（約${project.stage.minutes}分）はどうでしょう。`
+            : '今は手元課題の残りがありません。このステップから、続けて進めましょう。'
           : null;
   return (
     <div className="mt-4">
@@ -105,16 +114,22 @@ function TimeBudget({ minutes }: { minutes: number }) {
           </button>
         ))}
       </div>
-      {text && (
-        <p role="status" className="mt-2 text-xs text-ink-dim">
-          {text}
-        </p>
-      )}
+      <div role="status" className="mt-2 text-xs text-ink-dim">
+        {text && <p>{text}</p>}
+        {budget === 30 && project && (
+          <Link
+            to={`/project/${project.project.id}?stage=${project.stage.n}`}
+            className={buttonClass('secondary', 'sm', 'mt-2')}
+          >
+            手元課題を開く
+          </Link>
+        )}
+      </div>
     </div>
   );
 }
 
-export function NextStepCard({ step, place, draft, progress }: Props) {
+export function NextStepCard({ step, place, draft, progress, project = null }: Props) {
   const buttonRef = useRef<HTMLAnchorElement>(null);
   // 最初の表示で「つづける」にフォーカスを置き、Enter で押せるようにする（ページ全体で Enter を横取りしない）
   useEffect(() => {
@@ -233,7 +248,7 @@ export function NextStepCard({ step, place, draft, progress }: Props) {
           </ol>
         </div>
       )}
-      <TimeBudget minutes={step.minutes} />
+      <TimeBudget minutes={step.minutes} project={project} />
     </section>
   );
 }

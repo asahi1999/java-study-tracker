@@ -1,0 +1,24 @@
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { withProject } from '../../../tests/projectFixture';
+import { renderApp } from '../../../tests/renderApp';
+
+describe('準備の手順（F-SETUP-1）', () => {
+  it('インストール・Dock・手元の準備の3つと、手元の準備の課題へのリンク', async () => {
+    await renderApp('/setup', undefined, withProject());
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '準備の手順' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /Chrome でアプリとしてインストール/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '2. Dock に置く' })).toBeInTheDocument();
+    expect(screen.getByText(/「オプション」→「Dock に追加」/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /手元の準備/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '手元の準備（p01）を開く' })).toHaveAttribute(
+      'href',
+      '/project/p01',
+    );
+  });
+});

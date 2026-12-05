@@ -1,7 +1,9 @@
 // 設定（#/settings。設計書 1-3、F-SET-1・2・5、F-DATA-1・2・4）。カードと表だけ（05-visual-design.md 7-11）
 import { useLiveQuery } from 'dexie-react-hooks';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 
+import { clearTeavmCache, isOfflineReady } from '@/app/pwa';
 import { useServices } from '@/app/services';
 import { useRunnerStatus } from '@/app/useRunnerStatus';
 import { buttonClass } from '@/components/game/buttonStyles';
@@ -198,6 +200,7 @@ function JavaSection() {
       <p role="status" className="text-xs text-ink-dim">
         {checked ?? ''}
       </p>
+      <OfflineStatus ready={state.status === 'ready'} />
       <p className="text-sm text-ink-dim">
         対応しているのはパソコンの Chrome です（確かめた版: Chrome 158）。ほかのブラウザでは「Chrome
         で開く」の案内が出ます。
@@ -493,6 +496,68 @@ function MigrationSection() {
   );
 }
 
+/** オフライン用に保存済みか（設計書 11-2、N-OFF-2）。保存し直すときはキャッシュを消して再読み込み */
+function OfflineStatus({ ready }: { ready: boolean }) {
+  const [saved, setSaved] = useState<boolean | null | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    let timer: number | undefined;
+    // 取得が終わってからキャッシュに書き終わるまで少しかかるので、保存前のあいだは確かめ直す
+    const check = () =>
+      void isOfflineReady().then((v) => {
+        if (cancelled) return;
+        setSaved(v);
+        if (v === false) timer = window.setTimeout(check, 3000);
+      });
+    check();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [ready]);
+  if (saved === undefined || saved === null) return null;
+  const redo = async () => {
+    await clearTeavmCache();
+    window.location.reload();
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-sm">
+      <span>
+        {saved
+          ? 'オフライン用に保存済みです（ネットが無くても Java を動かせます）。'
+          : 'まだオフライン用に保存していません（準備が終わると保存されます）。'}
+      </span>
+      {saved && (
+        <button type="button" onClick={() => void redo()} className={buttonClass('ghost', 'sm')}>
+          保存し直す
+        </button>
+      )}
+    </div>
+  );
+}
+
+function GuideSection() {
+  return (
+    <Section
+      id="settings-guide"
+      title="準備とライセンス"
+      lead="インストール・Dock・手元の準備の手順と、同梱しているソフトウェア"
+    >
+      <div className="flex flex-wrap gap-2">
+        <Link to="/setup" className={buttonClass('secondary', 'md')}>
+          準備の手順
+        </Link>
+        <Link to="/licenses" className={buttonClass('ghost', 'md')}>
+          ライセンス
+        </Link>
+      </div>
+      <p className="text-xs text-ink-dim">
+        アプリの更新があるときは、画面の上に「更新があります［更新する］」が出ます。書きかけは保存してから切り替えます。
+      </p>
+    </Section>
+  );
+}
+
 export function SettingsPage() {
   useEffect(() => {
     document.title = '設定 - Java ダンジョン工房';
@@ -504,6 +569,7 @@ export function SettingsPage() {
       <JavaSection />
       <DataSection />
       <MigrationSection />
+      <GuideSection />
       <p className="text-xs text-ink-faint">版 {__APP_VERSION__}</p>
     </div>
   );

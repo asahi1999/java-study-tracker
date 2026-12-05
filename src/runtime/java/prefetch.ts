@@ -6,16 +6,23 @@ type IdleWindow = {
   cancelIdleCallback?: (id: number) => void;
 };
 
-/** 準備を予約する。戻り値で取り消せる。非対応と分かっていれば何もしない */
+/**
+ * 準備を予約する。戻り値で取り消せる。非対応と分かっていれば何もしない。
+ * beforePrepare は取得の前に待つもの（Service Worker の管理下になるまで。取得をキャッシュに入れるため。設計書 4-10）
+ */
 export function schedulePrefetch(
   runner: JavaRunner,
   win: Window & IdleWindow = window,
+  beforePrepare?: () => Promise<void>,
 ): () => void {
   if (runner.status === 'unsupported') return () => {};
+  const start = beforePrepare
+    ? () => void beforePrepare().then(() => runner.prepare())
+    : () => void runner.prepare();
   if (win.requestIdleCallback) {
-    const id = win.requestIdleCallback(() => void runner.prepare(), { timeout: 5000 });
+    const id = win.requestIdleCallback(start, { timeout: 5000 });
     return () => win.cancelIdleCallback?.(id);
   }
-  const id = win.setTimeout(() => void runner.prepare(), 1500);
+  const id = win.setTimeout(start, 1500);
   return () => win.clearTimeout(id);
 }
