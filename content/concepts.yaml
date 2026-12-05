@@ -370,7 +370,7 @@
 - id: list-lambda
   name: forEach と removeIf
   chapter: 8
-  oneLine: List の全部に同じ事をする。条件に合う物を消す
+  oneLine: List の全部に同じことをする。条件に合う物を消す
 - id: method-ref
   name: メソッド参照
   chapter: 8

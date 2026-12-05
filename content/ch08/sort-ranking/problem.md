@@ -12,7 +12,7 @@ goal: 記録がランキングの順に並ぶ
 source: class
 judge:
   mode: tests
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

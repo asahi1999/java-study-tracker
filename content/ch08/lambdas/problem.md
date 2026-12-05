@@ -14,7 +14,7 @@ allowExtra:
     reason: 説明のコードの Log は、1つ目のコードと下の例（Example.java）で宣言している record
   - api: 'Log#hero'
     reason: 同じ
-reviewed: false
+reviewed: true
 ---
 
 ## 説明
@@ -32,7 +32,7 @@ record Log(String hero, String monster, int score) {
 logs.removeIf(l -> l.score() < 30);
 ```
 
-- `l -> l.score() < 30` … 「記録 `l` を受け取って、`l.score() < 30` を返す」。`->` の左が受け取る物（引数）、右が返す値
+- `l -> l.score() < 30` … 「記録 `l` を受け取って、`l.score() < 30` を返す」。`->` の左が受け取る物（引数）、右が返す値。`forEach` に渡すラムダのように、右が値を返さず、する事だけのときもある
 - 引数の型は書かなくてよい（List の中身の型から決まる）。名前は自由に付けてよい
 - 2つ受け取るときは `(a, b) -> a + b`、何も受け取らないときは `() -> "やあ"`
 - 右に文を2つ以上書くときは `{ }` で囲む。値を返すなら `return` を書く

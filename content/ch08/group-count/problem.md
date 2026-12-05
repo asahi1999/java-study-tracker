@@ -17,7 +17,7 @@ choices:
   - "{ミナ=2, ユウ=2}\nfalse\n"
   - "{ユウ=2, ミナ=2}\nfalse\n"
   - "{ケン=0, ミナ=2, ユウ=2}\ntrue\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

@@ -12,7 +12,7 @@ source: class
 allowExtra:
   - api: 'Log#hero'
     reason: 説明のコードの Log は、下の例（Example.java）で宣言している record
-reviewed: false
+reviewed: true
 ---
 
 ## 説明
@@ -37,6 +37,7 @@ logs.sort(Comparator.comparing(Log::hero));
 - `.reversed()` … 逆の順にする。`comparingInt(Log::score).reversed()` は点数の大きい順
 - `.thenComparing(Log::monster)` … 前の並べ方で同じだった物どうしを、さらにこの値で並べる
 - `.` でつないで作る。`reversed()` は、それより前につないだ並べ方の全部を逆にする
+- `comparing` には、メソッド参照（`Log::score`）を渡す。`comparingInt(l -> l.score()).reversed()` のようにラムダで書いてつなぐと、`l` が Log だと分からず、コンパイルエラーになる
 
 `logs.sort(並べ方)` は、List そのものを並べかえる。並べ方で同じになった物は、元の順のまま残る。
 

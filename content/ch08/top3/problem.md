@@ -13,7 +13,7 @@ showcase: true
 source: class
 judge:
   mode: tests
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
@@ -46,4 +46,4 @@ reviewed: false
 ## 解説
 
 `return logs.stream().sorted(並べ方).limit(3).toList();` の形。並べ方は `Comparator.comparingInt(Log::score).reversed().thenComparing(Log::hero)`。`limit(3)` は、3件より少なければ、あるだけ通す。
-`limit` を `sorted` より先に置くと、並べる前の先頭の3件だけを並べることになる。`logs.sort` を使うと、渡された List が並べかわる（`List.of` の List なら例外で止まる）。
+`limit` を `sorted` より先に置くと、並べる前の先頭の3件だけを並べることになる。`logs.sort` を使うと、渡された List の順番まで変わる（`List.of` の List なら例外で止まる）。

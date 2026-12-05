@@ -14,7 +14,7 @@ choices:
   - "30点\n80点\n50点\n3 件\n"
   - "0点\n0点\n20点\n3 件\n"
   - "80点\n50点\n2 件\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

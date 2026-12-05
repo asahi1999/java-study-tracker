@@ -119,6 +119,22 @@ step ch07.throw-custom 1 935768092257
 step ch07.try-catch 1 3ea194d0e72b
 step ch07.two-catches 1 e95934a31847
 step ch07.who-catches 1 f6971b1db170
+step ch08.bar-chart 1 d34bb58f92ea
+step ch08.comparator 1 6923ef02f88e
+step ch08.find-best 1 a0ace1189e9d
+step ch08.fix-total 1 7df02512ea6e
+step ch08.group-count 1 bdf8afa35cfa
+step ch08.grouping 1 7dcd8a152dba
+step ch08.hero-totals 1 10b9f40c99e2
+step ch08.keep-hero 1 95af788edc97
+step ch08.lambdas 1 8a4de3e6a5b2
+step ch08.monster-list 1 bee4ee05e633
+step ch08.remove-if 1 dbf6de600a99
+step ch08.sort-order 1 890ea9730769
+step ch08.sort-ranking 1 ef06ecc29fcc
+step ch08.stream-steps 1 440c05a84fff
+step ch08.streams 1 f17e2f9a7295
+step ch08.top3 1 5ecc7667cdc5
 concept abstract
 concept arithmetic
 concept array
@@ -130,6 +146,7 @@ concept checked-exception
 concept class
 concept collections-sort
 concept comment
+concept comparator
 concept compare
 concept compile-error
 concept compound-assign
@@ -148,28 +165,35 @@ concept finally
 concept for
 concept for-each
 concept formatted
+concept functional-interface
 concept generics
+concept grouping-by
 concept if
 concept instance-method
 concept instanceof-pattern
 concept int-division
+concept int-stream
 concept integer-compare
 concept interface
+concept lambda
 concept length
 concept linked-hash-map
 concept list
+concept list-lambda
 concept logic
 concept main
 concept main-method
 concept map
 concept math-max-min
 concept method
+concept method-ref
 concept modulo
 concept multi-catch
 concept nested-loop
 concept new-object
 concept null-value
 concept object-equals
+concept optional
 concept overload
 concept override
 concept parse-int
@@ -187,6 +211,8 @@ concept semicolon
 concept set
 concept split
 concept static
+concept stream
+concept stream-result
 concept string
 concept string-builder
 concept string-equals
@@ -210,6 +236,7 @@ error arithmetic
 error array-index
 error cannot-find-symbol
 error class-cast
+error effectively-final
 error else-without-if
 error incompatible-types
 error infinite-loop

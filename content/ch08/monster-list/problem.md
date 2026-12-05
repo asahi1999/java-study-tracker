@@ -20,7 +20,7 @@ judge:
       stdin: "ミナ\n"
     - name: ケン
       stdin: "ケン\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

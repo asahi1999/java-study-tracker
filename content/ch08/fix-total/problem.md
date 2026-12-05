@@ -21,7 +21,7 @@ judge:
 expectError:
   kind: compile
   dex: effectively-final
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

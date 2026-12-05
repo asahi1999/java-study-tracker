@@ -14,7 +14,7 @@ allowExtra:
     reason: Collectors.counting の値の型。この説明で初めて出す
   - api: Log
     reason: 説明のコードの Log は、下の例（Example.java）で宣言している record
-reviewed: false
+reviewed: true
 ---
 
 ## 説明

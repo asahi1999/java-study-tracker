@@ -14,7 +14,7 @@ allowExtra:
     reason: 説明のコードの Log は、下の例（Example.java）で宣言している record
   - api: Log
     reason: 同じ
-reviewed: false
+reviewed: true
 ---
 
 ## 説明

@@ -20,7 +20,7 @@ judge:
       stdin: "ユウ\n"
     - name: 記録の無いリク
       stdin: "リク\n"
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

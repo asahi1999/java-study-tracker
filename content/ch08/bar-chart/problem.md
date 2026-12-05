@@ -16,7 +16,7 @@ judge:
   mode: output
   cases:
     - name: 8件の記録
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
