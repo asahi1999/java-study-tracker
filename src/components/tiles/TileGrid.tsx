@@ -2,6 +2,7 @@
 // 読み上げは格子全体の aria-label だけ（各マスは読まない）
 import { memo } from 'react';
 
+import { type Tint, TINT_COLORS } from '@/domain/tiles/frames';
 import type { TileCell, TileGrid as Grid } from '@/domain/tiles/layout';
 import { describeGrid } from '@/domain/tiles/layout';
 import { GLYPH_COLORS } from '@/domain/tiles/tileTable';
@@ -18,9 +19,11 @@ type Props = {
   size: number;
   label?: string;
   className?: string;
+  /** マスに重ねる色（後続 F-TILE-3。出力の @@jq color の指示） */
+  tints?: readonly Tint[];
 };
 
-export const TileGrid = memo(function TileGrid({ grid, size, label, className }: Props) {
+export const TileGrid = memo(function TileGrid({ grid, size, label, className, tints }: Props) {
   const w = grid.cols * 8;
   const h = grid.rows * 8;
   const torches = grid.cells.filter((c) => c.tile === 'torch');
@@ -67,6 +70,21 @@ export const TileGrid = memo(function TileGrid({ grid, size, label, className }:
           />
         ),
       )}
+      {/* 色の指示（格子の外は描かない） */}
+      {tints
+        ?.filter((t) => t.x < grid.cols && t.y < grid.rows)
+        .map((t, i) => (
+          <rect
+            key={`tint-${i}`}
+            x={t.x * 8}
+            y={t.y * 8}
+            width={8}
+            height={8}
+            fill={TINT_COLORS[t.color]}
+            opacity={0.45}
+            pointerEvents="none"
+          />
+        ))}
       {/* 松明の光（飾り。横3マス×縦2.5マス） */}
       {torches.map((c) => (
         <ellipse

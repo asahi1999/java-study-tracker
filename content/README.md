@@ -72,6 +72,14 @@ reviewed: false # 必須。true のものだけ公開される
 - 絵（`draw`）は、最初のケースの `stdin` を前書きの `stdin` と同じにする。期待する出力は 80桁×40行まで
 - `judge.mode`: `output`（出力の比較。`cases` が1件以上）、`tests`（テスト関数だけ。`cases` は書かない）、`both`（両方）
 
+### タイルの魔物・色・コマ送り（`render: tiles` の問題）
+
+- 魔物: 前書きに `tiles: { S: slime, C: chaser }` と書くと、出力の英大文字がその魔物のタイルになる（`slime` `bat` `skeleton` `chaser` `ghost` `dragon` `npc`）。書いていない英大文字は文字のまま
+- 色とコマ送り: 出力の中の、行の頭が `@@jq ` の行は、タイルの表示への指示として読み、絵からは取り除く（「文字」表示と判定は出力そのまま。手元の JDK でもそのまま文字で出る）
+  - `@@jq frame` … ここまでを1コマにする。画面に［前のコマ］［再生］［次のコマ］が出る（再生は押したときだけ）
+  - `@@jq color <x> <y> <色>` … そのコマの x 列 y 行（0 始まり）のマスに色を重ねる。色は `red` `blue` `green` `yellow` `purple` `white`
+- `Thread.sleep` で動かす代わりに `@@jq frame` で区切る（`Thread.sleep` はブラウザで使わない書き方。6章）
+
 ### 本文の見出し（これ以外の見出しはエラー）
 
 | 見出し       | card | predict・quiz | fill・fix・implement・draw               | parsons        |
