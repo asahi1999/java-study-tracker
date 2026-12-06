@@ -2,6 +2,8 @@
 // scripts/（Node で直接動かす）と画面の両方が読むので、型を取り除くだけで動く書き方にする。
 import { z } from 'zod';
 
+import { isWriteType, SOURCE_REQUIRED_TYPES, STEP_TYPES, type StepType } from './stepTypes.ts';
+
 // ---------------------------------------------------------------------------
 // 共通
 
@@ -11,36 +13,14 @@ export const CHAPTER_ID_RE = /^ch\d{2}$/;
 export const PROJECT_ID_RE = /^p\d{2}$/;
 export const CONTENT_VERSION_RE = /^\d{4}\.\d{2}\.\d{2}-\d+$/;
 
-export const STEP_TYPES = [
-  'card',
-  'predict',
-  'quiz',
-  'fill',
-  'fix',
-  'implement',
-  'draw',
-  'parsons',
-] as const;
-export type StepType = (typeof STEP_TYPES)[number];
-
-/** エディタで書いて実行する種類（judge が必須） */
-export const WRITE_TYPES = [
-  'fill',
-  'fix',
-  'implement',
-  'draw',
-] as const satisfies readonly StepType[];
-/** source（compact | class）が必須の種類。card は Example.java があるときだけ必須（content-build が見る） */
-export const SOURCE_REQUIRED_TYPES = [
-  'predict',
-  'fill',
-  'fix',
-  'implement',
-  'draw',
-  'parsons',
-] as const satisfies readonly StepType[];
-
-export const isWriteType = (t: StepType): boolean => (WRITE_TYPES as readonly string[]).includes(t);
+// ステップの種類は Zod を使わない別のファイルに置く（ステップ画面が Zod ごと最初の JS に入らないように。最終レビュー M-1）
+export {
+  isWriteType,
+  SOURCE_REQUIRED_TYPES,
+  STEP_TYPES,
+  type StepType,
+  WRITE_TYPES,
+} from './stepTypes.ts';
 
 /** タイルの名前（設計書 8-2） */
 export const TILE_NAMES = [

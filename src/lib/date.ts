@@ -1,4 +1,4 @@
-import { addDays, differenceInCalendarDays, format, isValid, parse, startOfWeek } from 'date-fns';
+import { addDays, differenceInCalendarDays, format, isValid, startOfWeek } from 'date-fns';
 
 // このアプリでは日付を「YYYY-MM-DD」の文字列で持つ。
 // この形式は文字列のまま大小を比べられる（'2026-12-31' < '2027-01-01'）ので、
@@ -22,7 +22,16 @@ export function todayString(now: Date = new Date()): string {
 
 /** YYYY-MM-DD を、ローカル時刻でその日の0時を指す Date にする */
 export function parseDateString(value: string): Date {
-  return parse(value, DATE_FORMAT, new Date(2000, 0, 1));
+  // date-fns の parse は書式の解析器ごと最初の JS に入って重いので、決まった形だけを自分で読む（最終レビュー M-1）。
+  // 実在しない日付（2026-02-30 など）は parse と同じく Invalid Date
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return new Date(NaN);
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(y, mo - 1, d);
+  if (date.getFullYear() !== y || date.getMonth() !== mo - 1 || date.getDate() !== d) {
+    return new Date(NaN);
+  }
+  return date;
 }
 
 /** 実在する日付を表す YYYY-MM-DD かどうか（'2026-02-30' や '2026-2-3' は false） */

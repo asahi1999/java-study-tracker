@@ -3,9 +3,8 @@
 import { useEffect, useState } from 'react';
 
 import { requestPersistentStorage } from '@/db/persistence';
-import { migrateFromV1 } from '@/db/v1/migrate';
 import { v2db } from '@/db/v2/database';
-import { saveJavaSupport, touchApp } from '@/db/v2/meta';
+import { getMeta, saveJavaSupport, touchApp } from '@/db/v2/meta';
 import { syncBronzeCards } from '@/db/v2/rewards';
 import { bootWelcome } from '@/db/v2/welcome';
 import { courseSteps } from '@/domain/progress/nextStep';
@@ -37,6 +36,10 @@ export function useBoot(services: AppServices, wasmGcSupported: boolean): BootSt
       void requestPersistentStorage();
       // 技カード（銅）は過去のクリアからも埋める（設計書 13章 フェーズ4b）
       await syncBronzeCards(courseSteps(services.content.course));
+      // 移行が済んでいれば、移行の処理（Zod の検査を含む）は読み込まない（最終レビュー M-1）
+      const migration = await getMeta('migration');
+      if (migration?.status === 'done' || migration?.status === 'not-found') return;
+      const { migrateFromV1 } = await import('@/db/v1/migrate');
       const outcome = await migrateFromV1(now);
       if (outcome.kind === 'migrated' && outcome.hasLegacy) {
         useToastStore.getState().show({

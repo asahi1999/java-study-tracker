@@ -87,6 +87,9 @@ export default defineConfig({
   // 学んだ記録が見えなくなるので、使われていたら別のポートに移らずに止める
   server: { port: 5179, strictPort: true },
   build: {
+    // ホーム以外の画面は遅延読み込み（src/app/routes.tsx）。最初に読む JS は gzip で約235KB（N-PERF-2 の 250KB 以下）。
+    // 最初のチャンクは React・Dexie・Markdown をまとめているので圧縮前で 500KB を少し超える。警告の線をそこに合わせる
+    chunkSizeWarningLimit: 700,
     // 小さいフォントを data: URI にしない（CSP の font-src 'self' で止められるため。設計書 11-4）
     assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
   },
