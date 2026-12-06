@@ -89,4 +89,142 @@ describe('readCheckOutput', () => {
     ).toBe('unfinished');
     expect(readCheckOutput('hello', p02).kind).toBe('nothing');
   });
+  it('CRLF と LF が混ざった出力・CR だけの改行も読む（Windows）', () => {
+    const lines = partial.split('\n');
+    const mixed = lines
+      .map((l, i) => l + (i % 3 === 0 ? '\r\n' : i % 3 === 1 ? '\n' : '\r'))
+      .join('');
+    expect(readCheckOutput(mixed, p02)).toMatchObject({
+      kind: 'result',
+      passed: 1,
+      stages: [{ ok: true }, { ok: false }, { ok: false }],
+    });
+  });
+
+  it('JQ-COMPILE にパスが付いていても、ファイル名だけにする（Windows のパス）', () => {
+    const text = [
+      'JQ-CHECK 2 p02 rev1 content x',
+      "JQ-COMPILE C:\\Users\\learner\\java-quest\\ch02\\Room.java:12: ';' expected",
+      'クリアコード: なし',
+    ].join('\r\n');
+    expect(readCheckOutput(text, p02)).toEqual({
+      kind: 'compile-error',
+      errors: [{ file: 'Room.java', line: 12, message: "';' expected" }],
+    });
+  });
+});
+
+// ./mvnw test のコンパイルエラー（Maven 3.10.2・maven-compiler-plugin 3.16.0・JDK 25 で、わざと壊したコードから取った形。
+// パスは見本に置き換えた）
+const p09 = { id: 'p09', rev: 1, stageCount: 6, maven: true };
+const BASE = '/home/learner/java-quest/ch09/dungeon-web';
+const mavenSemicolon = [
+  '[INFO] --- compiler:3.16.0:compile (default-compile) @ dungeon-web ---',
+  '[INFO] Recompiling the module because of changed source code.',
+  '[INFO] Compiling 8 source files with javac [debug parameters release 25] to target/classes',
+  '[INFO] -------------------------------------------------------------',
+  '[ERROR] COMPILATION ERROR : ',
+  '[INFO] -------------------------------------------------------------',
+  `[ERROR] ${BASE}/src/main/java/com/example/dungeon/Hero.java:[5,22] ';'がありません`,
+  '[INFO] 1 error',
+  '[INFO] -------------------------------------------------------------',
+  '[INFO] ------------------------------------------------------------------------',
+  '[ERROR] BUILD FAILURE',
+  '[INFO] ------------------------------------------------------------------------',
+  '[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.16.0:compile (default-compile) on project dungeon-web: Compilation failure',
+  `[ERROR] ${BASE}/src/main/java/com/example/dungeon/Hero.java:[5,22] ';'がありません`,
+  '[ERROR] -> [Help 1]',
+  '[ERROR] ',
+  '[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.',
+].join('\n');
+const mavenSymbols = [
+  '[ERROR] COMPILATION ERROR : ',
+  '[INFO] -------------------------------------------------------------',
+  `[ERROR] ${BASE}/src/main/java/com/example/dungeon/Hero.java:[5,16] cannot find symbol`,
+  '  symbol:   variable hpp',
+  '  location: class com.example.dungeon.Hero',
+  `[ERROR] ${BASE}/src/main/java/com/example/dungeon/Hero.java:[7,25] cannot find symbol`,
+  '  symbol:   variable nam',
+  '  location: class com.example.dungeon.Hero',
+  '[INFO] 2 errors ',
+  '[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.16.0:compile (default-compile) on project dungeon-web: Compilation failure: Compilation failure: ',
+  `[ERROR] ${BASE}/src/main/java/com/example/dungeon/Hero.java:[5,16] cannot find symbol`,
+  '[ERROR]   symbol:   variable hpp',
+  '[ERROR]   location: class com.example.dungeon.Hero',
+  `[ERROR] ${BASE}/src/main/java/com/example/dungeon/Hero.java:[7,25] cannot find symbol`,
+  '[ERROR]   symbol:   variable nam',
+  '[ERROR]   location: class com.example.dungeon.Hero',
+  '[ERROR] -> [Help 1]',
+].join('\n');
+
+describe('readCheckOutput（Maven のコンパイルエラー。p09）', () => {
+  it('同じエラーを2回出すので1つにする', () => {
+    expect(readCheckOutput(mavenSemicolon, p09)).toEqual({
+      kind: 'compile-error',
+      errors: [{ file: 'Hero.java', line: 5, message: "';'がありません" }],
+    });
+  });
+
+  it('複数のエラー（2行目からの説明は読まない）', () => {
+    expect(readCheckOutput(mavenSymbols, p09)).toEqual({
+      kind: 'compile-error',
+      errors: [
+        { file: 'Hero.java', line: 5, message: 'cannot find symbol' },
+        { file: 'Hero.java', line: 7, message: 'cannot find symbol' },
+      ],
+    });
+  });
+
+  it('テストのコンパイル（testCompile）のエラー', () => {
+    const text = [
+      '[ERROR] COMPILATION ERROR : ',
+      `[ERROR] ${BASE}/src/test/java/com/example/dungeon/ScoreServiceTest.java:[11,27] ';'がありません`,
+      '[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.16.0:testCompile (default-testCompile) on project dungeon-web: Compilation failure',
+      `[ERROR] ${BASE}/src/test/java/com/example/dungeon/ScoreServiceTest.java:[11,27] ';'がありません`,
+    ].join('\n');
+    expect(readCheckOutput(text, p09)).toEqual({
+      kind: 'compile-error',
+      errors: [{ file: 'ScoreServiceTest.java', line: 11, message: "';'がありません" }],
+    });
+  });
+
+  it('Windows のパス（C:\\… と /D:/…）と CRLF', () => {
+    for (const base of [
+      'C:\\Users\\Java Learner\\java-quest\\ch09\\dungeon-web\\src\\main\\java\\com\\example\\dungeon',
+      '/D:/My Files/java-quest/ch09/dungeon-web/src/main/java/com/example/dungeon',
+    ]) {
+      const sep = base.includes('\\') ? '\\' : '/';
+      const text = mavenSemicolon
+        .replaceAll(`${BASE}/src/main/java/com/example/dungeon/`, base + sep)
+        .replace(/\n/g, '\r\n');
+      expect(readCheckOutput(text, p09)).toEqual({
+        kind: 'compile-error',
+        errors: [{ file: 'Hero.java', line: 5, message: "';'がありません" }],
+      });
+    }
+  });
+
+  it('端末の色（ANSI のエスケープ）が付いていても読む', () => {
+    const colored = mavenSemicolon.replaceAll('[ERROR]', '[\u001b[31;1mERROR\u001b[0m]');
+    expect(readCheckOutput(colored, p09)).toMatchObject({
+      kind: 'compile-error',
+      errors: [{ file: 'Hero.java', line: 5 }],
+    });
+  });
+
+  it('Spring Boot でない課題では Maven の形を読まない', () => {
+    expect(readCheckOutput(mavenSemicolon, { ...p09, maven: false }).kind).toBe('nothing');
+  });
+
+  it('判定の結果（JQ-CHECK）が出ていれば、そちらを読む', () => {
+    const text = [
+      '[INFO] Running com.example.dungeon.JqStagesTest',
+      'JQ-CHECK 2 p09 rev1 content x',
+      '[1/6] 起動と /api/hello .............. PASS',
+      '[2/6] 勇者 .............. FAIL',
+      `クリアコード: ${clearCode('p09', 1, 6, 1)}`,
+      '[INFO] BUILD SUCCESS',
+    ].join('\r\n');
+    expect(readCheckOutput(text, p09)).toMatchObject({ kind: 'result', passed: 1, total: 6 });
+  });
 });

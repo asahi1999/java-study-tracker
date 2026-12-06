@@ -302,6 +302,49 @@ describe('readLocalOutput（貼られた出力。設計書 5-4・5-6）', () => 
     ]);
   });
 
+  it('Windows: CRLF と LF が混ざった出力（判定の行は LF、学習者の println は CRLF）', () => {
+    const text = [
+      'PS C:\\Users\\learner\\Downloads> java JqCheck.java\r',
+      hello() + '\r',
+      '[1]\r',
+      `${RS}@@jq {"t":"case","stage":0,"i":0,"name":"そのまま実行","ok":null,"actual":"[1]\\r\\n","error":null}`,
+      `${RS}@@jq {"t":"case","stage":1,"i":1,"name":"一覧","ok":false,"expected":"[2]\\n","actual":"[1]\\r\\n","error":null}\r`,
+      `${RS}@@jq {"t":"stage","stage":1,"passed":0,"total":1}`,
+      done(0, 1) + '\r',
+    ].join('\n');
+    const r = readLocalOutput(text, f, 'ch00.sample', 2);
+    if (r.kind !== 'result' || r.result.kind !== 'judged') throw new Error(r.kind);
+    expect(r.result).toMatchObject({ passed: 0, total: 1, displayOutput: '[1]\n' });
+    expect(r.result.stages[0].cases[0]).toMatchObject({
+      ok: false,
+      expected: '[2]\n',
+      actual: '[1]\n',
+    });
+  });
+
+  it('Windows: パスの付いたコンパイルエラー（C:\\…\\JqCheck.java）と CRLF', () => {
+    const text = [
+      'PS C:\\Users\\Java Learner\\Downloads> java C:\\Users\\Java Learner\\Downloads\\JqCheck.java',
+      "C:\\Users\\Java Learner\\Downloads\\JqCheck.java:5: エラー: ';'がありません",
+      '    System.out.println(List.of(1))',
+      '                                  ^',
+      'エラー1個',
+      'エラー: コンパイルが失敗しました',
+    ].join('\r\n');
+    const r = readLocalOutput(text, f, 'ch00.sample', 2);
+    if (r.kind !== 'compile-error') throw new Error(r.kind);
+    expect(r.result.diagnostics).toEqual([
+      {
+        file: 'Main.java',
+        line: 3,
+        column: 35,
+        severity: 'error',
+        message: "';'がありません",
+        origin: 'learner',
+      },
+    ]);
+  });
+
   it('done が無い → 最後まで動いていない', () => {
     expect(readLocalOutput([hello(), asIs].join('\n'), f, 'ch00.sample', 2)).toEqual({
       kind: 'unfinished',

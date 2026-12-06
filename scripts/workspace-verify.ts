@@ -4,12 +4,25 @@
 //  3. solution/ を入れて java Check.java → 全段階 PASS、クリアコードが TypeScript の計算と同じ
 //     （VS Code の Cmd+Shift+B と同じく、章のフォルダを cwd にして動かす。.vscode/tasks.json の中身も確かめる）
 //  4. java/test-vectors/clear-code.json を、Check.java の計算で確かめる
+//  5. 作業フォルダ全体の .java を1回の javac でまとめてコンパイルし、章をまたいでクラスが重複しないか確かめる
+//     （VS Code で java-quest 全体を開いたときに、Java の拡張が同じ名前のクラスをエラーにしないように）。
+//     ひな形のままと、模範解答を入れたあとの2回
+//  6. 模範解答を Windows で保存したときの形（改行 CRLF・先頭に BOM）にしても、全段階 PASS になる
 //  source: spring の課題（p09）は Check.java の代わりに sh mvnw test（判定は JqStagesTest）で 2・3 を確かめる。
 //  Maven と依存のダウンロードが要り重いので、--spring か --only p09 のときだけ（CI は content-spring.yml。設計書 12-1）
 // 使い方: node scripts/workspace-verify.ts [--all] [--only p02] [--update] [--spring]
 //   --update: mode が output・both の段階の expected/<段階>-<i>.txt を、solution を JDK で動かした出力から作る
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -63,7 +76,7 @@ function verifyProject(p: ProjectContent, root: string, contentDir: string): Rep
   const spring = p.source === 'spring';
   checkTasks(dir, problems, spring);
   const total = p.stages.length;
-  const ref = { id: p.id, rev: p.rev, stageCount: total };
+  const ref = { id: p.id, rev: p.rev, stageCount: total, maven: spring };
   const check = () => (spring ? mvnTest(dir) : java(['Check.java'], dir));
 
   // ひな形のまま
@@ -86,6 +99,20 @@ function verifyProject(p: ProjectContent, root: string, contentDir: string): Rep
     problems.push(`模範解答: クリアコードが ${want} でない\n${solved.out}`);
   else if (r.stages.length !== total || r.stages.some((x) => !x.ok))
     problems.push(`模範解答: 段階の行が ${total} 個の PASS でない\n${solved.out}`);
+
+  // Windows で保存した形（CRLF・BOM）。Check.java が BOM を外し、行の数えも変わらないこと
+  if (!spring) {
+    const original = new Map(
+      p.learnerFiles.map((f) => [f, readFileSync(path.join(dir, f), 'utf8')] as const),
+    );
+    for (const [f, code] of original)
+      writeFileSync(path.join(dir, f), `\uFEFF${code.replace(/\r?\n/g, '\r\n')}`, 'utf8');
+    const win = check();
+    if (!win.out.includes(`クリアコード: ${want}`))
+      problems.push(`模範解答（CRLF・BOM）: クリアコードが ${want} でない\n${win.out}`);
+    // 全体のコンパイル（javac は BOM をエラーにする）のために戻す
+    for (const [f, code] of original) writeFileSync(path.join(dir, f), code, 'utf8');
+  }
   return { id: p.id, problems };
 }
 
@@ -150,6 +177,43 @@ function verifyClearCodeVectors(): Report {
   return { id: 'clear-code.json', problems };
 }
 
+/**
+ * 作業フォルダ全体の .java（ひな形・配るファイル・Check.java）を1回の javac でまとめてコンパイルする。
+ * . で始まるフォルダ（.jq・.vscode）は除く。.jq はパッケージの名前にならないので、Java の拡張は
+ * ソースとして数えない。spring の章は Maven のプロジェクトとして別に読まれるので除く
+ */
+function compileWhole(root: string, projects: ProjectContent[], label: string): Report {
+  const problems: string[] = [];
+  const skip = new Set(projects.filter((p) => p.source === 'spring').map(chapterDirOf));
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir).sort()) {
+      const full = path.join(dir, name);
+      if (statSync(full).isDirectory()) {
+        if (!name.startsWith('.') && !(dir === root && skip.has(name))) walk(full);
+      } else if (name.endsWith('.java')) files.push(full);
+    }
+  };
+  walk(root);
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'jq-whole-'));
+  try {
+    const argFile = path.join(tmp, 'files.txt');
+    writeFileSync(argFile, files.map((f) => JSON.stringify(f)).join('\n'), 'utf8');
+    const r = spawnSync(
+      'javac',
+      ['-encoding', 'UTF-8', '-proc:none', '-nowarn', '-d', path.join(tmp, 'out'), `@${argFile}`],
+      { encoding: 'utf8', timeout: RUN_MS },
+    );
+    if (r.status !== 0)
+      problems.push(
+        `全体を1回でコンパイルできない（${files.length} ファイル）\n${r.stdout ?? ''}${r.stderr ?? ''}`,
+      );
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+  return { id: `全体のコンパイル（${label}）`, problems };
+}
+
 function argValue(args: string[], name: string): string | null {
   const i = args.indexOf(name);
   return i >= 0 && i + 1 < args.length ? args[i + 1] : null;
@@ -180,7 +244,9 @@ function main() {
   const root = mkdtempSync(path.join(os.tmpdir(), 'jq-workspace-'));
   try {
     writeFolder(build.files, root);
+    reports.push(compileWhole(root, build.projects, 'ひな形'));
     for (const p of projects) reports.push(verifyProject(p, root, contentDir));
+    reports.push(compileWhole(root, build.projects, '模範解答を入れたあと'));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
