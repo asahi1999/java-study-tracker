@@ -102,4 +102,21 @@ describe('並べ替え（F-STEP-5）', () => {
     await second.user.click(screen.getByRole('button', { name: '外す' }));
     expect(within(answer).queryAllByRole('listitem')).toHaveLength(0);
   });
+
+  it('教材の rev が変わった書きかけは、行の文字から探し直す（番号の並びは使わない。最終レビュー L1）', async () => {
+    await v2db.drafts.put({
+      stepId: 'ch01.sample-parsons',
+      rev: 0,
+      // 古い rev の番号の並び（今の行では別の行を指す）と、組み立てたコード
+      files: { 'Main.java': 'void main() {\n}\n', [PARSONS_ORDER_FILE]: '[0,1,2]' },
+      cursorLine: null,
+      updatedAt: '2026-11-30T10:00:00.000Z',
+    });
+    await renderApp('/step/ch01.sample-parsons');
+    await screen.findByRole('heading', { level: 1, name: '見本の並べ替え' });
+    expect(screen.getByText(/問題が新しくなりました/)).toBeInTheDocument();
+    const answer = screen.getByRole('region', { name: /組み立てたコード/ });
+    const items = within(answer).getAllByRole('listitem');
+    expect(items.map((li) => li.querySelector('pre')?.textContent)).toEqual(['void main() {', '}']);
+  });
 });

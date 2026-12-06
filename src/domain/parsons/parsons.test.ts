@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   assembleParsons,
   distractorLines,
+  orderFromCode,
   parsonsBlocks,
   readParsonsOrder,
   solutionLines,
@@ -50,5 +51,13 @@ describe('並べ替えの行（F-STEP-5）', () => {
     expect(readParsonsOrder('[1,1]', 3)).toEqual([]);
     expect(readParsonsOrder('[0.5]', 3)).toEqual([]);
     expect(readParsonsOrder('{"a":1}', 3)).toEqual([]);
+  });
+
+  it('rev が変わった書きかけは、組み立てたコードの文字から今の行を探し直す（最終レビュー L1）', () => {
+    const blocks = ['}', 'int a = 1;', 'void main() {', 'IO.println(a);', 'int a = 1;'];
+    const code = 'void main() {\nint a = 1;\nint a = 1;\nIO.println(b);\n}\n';
+    // 同じ文字の行は別々の行に当てる。今の行に無い行（IO.println(b);）は落とす
+    expect(orderFromCode(code, blocks)).toEqual([2, 1, 4, 0]);
+    expect(orderFromCode(undefined, blocks)).toEqual([]);
   });
 });

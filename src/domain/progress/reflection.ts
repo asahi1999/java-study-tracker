@@ -14,7 +14,7 @@ export function shouldReflect(
   return diffInDays(toDateString(now), toDateString(new Date(createdAt))) >= REFLECT_AFTER_DAYS;
 }
 
-/** 開いた日数（学習時間を記録した日の数）と、クリアしたステップの数 */
+/** 学習時間を記録した日の数（開いただけの日は数えない）と、クリアしたステップの数 */
 export function reflectionStats(
   sessions: { day: string }[],
   progress: { status: string }[],

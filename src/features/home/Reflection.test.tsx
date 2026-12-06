@@ -42,7 +42,8 @@ describe('振り返り（F-REFLECT-1）', () => {
     });
     const first = await renderApp('/');
     const card = await screen.findByRole('region', { name: '2週間のふり返り' });
-    expect(within(card).getByText('0 日')).toBeInTheDocument();
+    // 数えるのは学習時間を記録した日（開いただけの日は数えない。見出しもそう書く。最終レビュー L3）
+    expect(within(card).getByText('学習時間を記録した日').nextSibling).toHaveTextContent('0 日');
     expect(card.textContent).not.toMatch(/遅れ|少な|サボ|目標|連続/);
     const box = within(card).getByRole('textbox');
     await first.user.type(box, '画面が細かかった');

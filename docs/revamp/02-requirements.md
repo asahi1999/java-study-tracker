@@ -176,6 +176,8 @@
 | F-PROJ-5 | `Check.java` が失敗時に質問文の下書き `.jq-ask.md` を章フォルダに書く（MVP は手元課題の画面の「質問文を作る」で足りるので外す） | 後 12 |
 | F-PROJ-6 | `Check.java` が表示する `https://asahi1999.github.io/java-study-tracker/#/clear/<コード>` を開くと記録される                    | 後 6  |
 
+- F-PROJ-6・F-PROJ-5 は後続の実装で変えた: `#/clear/` は開いただけでは記録せず、確認用の文字を照らして手元課題の画面に移り、［記録する］で記録する。`.jq-ask.md` の文の一部は Check.java にも持つ（06-impl-notes.md「後続の実装」6・12）
+
 ### 5-6. 質問文（F-ASK）
 
 | ID      | 内容                                                                                         | 区分 |

@@ -60,6 +60,8 @@
 | Java の動作確認  | `#/dev/java`                          | 開発用（本番ビルドに入れない）      | MVP  |
 | 見つからない     | `*`                                   | v1 の NotFoundPage を流用           | MVP  |
 
+- `#/clear/:code` は後続の実装で変えた: ルートは `#/clear/*`（クリアコードが `/` を含むため）。開いただけでは記録せず、手元課題の画面に移って［記録する］で記録する（06-impl-notes.md「後続の実装」6）
+
 ### 1-2. 画面遷移
 
 ```
@@ -1571,6 +1573,7 @@ Java を学んでいる初学者です。学習アプリの第{章番号}章「{
   - 答えも: 「直したコードと、その理由を説明してください。まだ習っていない書き方は使わないでください。」
 - 「コピーして Claude を開く」: `navigator.clipboard.writeText` → `window.open('https://claude.ai/new', '_blank', 'noopener')`。コピーできないときは、文章を選択した状態のテキスト欄を出す
 - テンプレートは TypeScript の1か所だけに持つ（`.jq-ask.md` は MVP で作らないので、Java 側には持たない）
+  - 後続の実装で変えた: `.jq-ask.md` を Check.java が書くので、文の一部（前置き・要望・環境）を Check.java にも持ち、`scripts/lib/check-java.test.ts` で TypeScript の文と同じことを確かめる（06-impl-notes.md「後続の実装」12）
 
 ### 10-3. 問題を報告（F-STEP-12）
 

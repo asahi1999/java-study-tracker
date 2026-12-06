@@ -25,7 +25,12 @@ import type { Draft } from '@/db/v2/types';
 import type { ResultWhere } from '@/domain/ask/askText';
 import { dexHitsOf } from '@/domain/java/diagnostics';
 import { findOutputHazards, findProhibited, type ProhibitedHit } from '@/domain/java/prohibited';
-import { assembleParsons, PARSONS_ORDER_FILE, readParsonsOrder } from '@/domain/parsons/parsons';
+import {
+  assembleParsons,
+  orderFromCode,
+  PARSONS_ORDER_FILE,
+  readParsonsOrder,
+} from '@/domain/parsons/parsons';
 import type { DexChange } from '@/domain/progress/dex';
 import { courseSteps } from '@/domain/progress/nextStep';
 import { useAutoSave } from '@/hooks/useAutoSave';
@@ -118,8 +123,11 @@ export function WriteStep({
   const isParsons = step.type === 'parsons';
   const blocks = useMemo(() => step.parsons?.blocks ?? [], [step]);
   const boardRef = useRef<ParsonsBoardHandle>(null);
+  // 教材の rev が変わった書きかけは、行の番号が別の行を指すので、組み立てたコードの文字から探し直す
   const [order, setOrder] = useState<number[]>(() =>
-    readParsonsOrder(draft?.files[PARSONS_ORDER_FILE], blocks.length),
+    draft && draft.rev !== step.rev
+      ? orderFromCode(draft.files[LEARNER_FILE], blocks)
+      : readParsonsOrder(draft?.files[PARSONS_ORDER_FILE], blocks.length),
   );
   const orderRef = useRef(order);
   const starterCode = step.starter?.code ?? '';

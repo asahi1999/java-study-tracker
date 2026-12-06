@@ -1,5 +1,5 @@
 // 振り返り（後続 F-REFLECT-1）。使い始めて14日後に1回だけ、ホームの下段の上に出す。
-// 開いた日数とクリアの数は事実だけを書き、目標や前と比べない。答えても閉じても、二度と出さない
+// 学習時間を記録した日数（開いただけの日は数えない）とクリアの数は事実だけを書き、目標や前と比べない。答えても閉じても、二度と出さない
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useId, useState } from 'react';
 
@@ -42,7 +42,7 @@ export function ReflectionCard() {
       </p>
       <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-1 text-sm">
         <div className="flex gap-2">
-          <dt className="text-ink-dim">開いた日</dt>
+          <dt className="text-ink-dim">学習時間を記録した日</dt>
           <dd className="font-mono">{data.days} 日</dd>
         </div>
         <div className="flex gap-2">

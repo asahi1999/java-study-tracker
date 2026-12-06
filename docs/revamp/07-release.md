@@ -53,6 +53,7 @@ git switch revamp
   - 画面が出る。コンソールに CSP の違反が出ていない
   - 小問を1つ実行できる（teavm-javac の初回のダウンロード。GitHub Pages が `.wasm` を gzip で返すかは、ここで初めて分かる）
   - 手元課題の zip（`java-quest/java-quest.zip`）を落とせる
+  - ライセンスの画面の「このアプリ」の LICENSE のリンク（`…/blob/main/LICENSE`）が開ける。LICENSE は revamp にしか無いので、main に反映するまでは 404 になる（反映の前に公開の URL を案内しない）
 
 ## 3. 問題が出たときの戻し方
 

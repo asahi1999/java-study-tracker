@@ -82,3 +82,20 @@ export function readParsonsOrder(json: string | undefined, blockCount: number): 
 
 /** 書きかけの files に入れる、行の番号の並びのキー（Main.java とは別） */
 export const PARSONS_ORDER_FILE = '.parsons-order.json';
+
+/**
+ * 組み立てたコード（書きかけの Main.java）の行を、今の行（blocks）から文字で探し直して並びにする。
+ * 教材の rev が上がると行のかき混ぜ方が変わり、番号の並びは別の行を指すので、rev が違う書きかけはこちらで読む。
+ * 今の行に無い行は落とす
+ */
+export function orderFromCode(code: string | undefined, blocks: readonly string[]): number[] {
+  const used = new Set<number>();
+  const order: number[] = [];
+  for (const line of solutionLines(code ?? '')) {
+    const i = blocks.findIndex((b, k) => !used.has(k) && b === line);
+    if (i < 0) continue;
+    used.add(i);
+    order.push(i);
+  }
+  return order;
+}

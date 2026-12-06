@@ -82,7 +82,13 @@ export function TileOutput({
   const frame = frames ? frames[Math.min(frameIndex, frames.length - 1)] : null;
   const shown = frame ? frame.text : output;
   const layout = useMemo(() => (shown === null ? null : layoutTiles(shown, tiles)), [shown, tiles]);
-  const targetLayout = useMemo(() => (target ? layoutTiles(target, tiles) : null), [target, tiles]);
+  // 目標（影）も指示の行を絵に入れない。指示があれば最後のコマ（できあがり）を描く
+  const targetLayout = useMemo(() => {
+    if (!target) return null;
+    const split = splitFrames(target);
+    const last = split.hasDirectives ? split.frames.at(-1) : undefined;
+    return layoutTiles(last ? last.text : target, tiles);
+  }, [target, tiles]);
   const tooBig = layout?.kind === 'too-big';
   const showTiles = render === 'tiles' && view === 'tiles' && !tooBig;
 
@@ -213,8 +219,8 @@ export function TileOutput({
       )}
       {framed && framed.notes.length > 0 && showTiles && (
         <ul className="mt-2 text-xs text-ink-faint">
-          {framed.notes.map((n) => (
-            <li key={n}>{n}</li>
+          {framed.notes.map((n, i) => (
+            <li key={`${i}-${n}`}>{n}</li>
           ))}
         </ul>
       )}

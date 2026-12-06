@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { TileOutput } from './TileOutput';
 
@@ -39,5 +39,18 @@ describe('出力のコマ送りと色（後続 F-TILE-3）', () => {
   it('指示が無ければ、コマ送りは出さない', () => {
     render(<TileOutput output={'#@.\n'} render="tiles" />);
     expect(screen.queryByRole('group', { name: 'コマ送り' })).not.toBeInTheDocument();
+  });
+
+  it('目標（影）は指示の行を絵に入れず、最後のコマを描く（最終レビュー L8）', () => {
+    render(<TileOutput output={'#..\n'} target={'#@.\n@@jq frame\n#..\n'} render="tiles" />);
+    expect(screen.getByRole('img', { name: /^目標の絵。タイル 3×1/ })).toBeInTheDocument();
+  });
+
+  it('同じ知らせが2つあっても、React の key が重ならない（最終レビュー L8）', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<TileOutput output={'#\n@@jq jump\n@@jq jump\n'} render="tiles" />);
+    expect(screen.getAllByText('知らない指示: @@jq jump')).toHaveLength(2);
+    expect(error.mock.calls.flat().join(' ')).not.toMatch(/same key/);
+    error.mockRestore();
   });
 });
