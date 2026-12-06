@@ -20,6 +20,8 @@ type Props = {
   progress: Map<string, Progress>;
   /** 持ち時間「30分以上」で出す手元課題の段階（無ければ次の1ステップ。設計書 9-1） */
   project?: ProjectSuggestion | null;
+  /** 章を出る前に拾った、飛ばしたステップのとき: その章の完成までの残り（このステップを含む。設計書 9-1 の 2'） */
+  leftover?: { remaining: number } | null;
 };
 
 export type ProjectSuggestion = {
@@ -129,7 +131,14 @@ function TimeBudget({ minutes, project }: { minutes: number; project: ProjectSug
   );
 }
 
-export function NextStepCard({ step, place, draft, progress, project = null }: Props) {
+export function NextStepCard({
+  step,
+  place,
+  draft,
+  progress,
+  project = null,
+  leftover = null,
+}: Props) {
   const buttonRef = useRef<HTMLAnchorElement>(null);
   // 最初の表示で「つづける」にフォーカスを置き、Enter で押せるようにする（ページ全体で Enter を横取りしない）
   useEffect(() => {
@@ -159,6 +168,14 @@ export function NextStepCard({ step, place, draft, progress, project = null }: P
         {place.partTitle ? `「${place.partTitle}」` : ''} ／ ステップ {place.indexInPart + 1} /{' '}
         {place.partSteps.length}
       </p>
+      {leftover && (
+        <p className="mt-2 text-sm font-bold text-torch-text">
+          飛ばしたステップに戻ります。
+          {leftover.remaining <= 1
+            ? `これで第${place.chapter.number}章が完成します。`
+            : `第${place.chapter.number}章の完成まで、あと ${leftover.remaining} ステップ。`}
+        </p>
+      )}
       <h1 id="next-step-title" className="mt-2 font-display text-display-l">
         {step.title}
       </h1>

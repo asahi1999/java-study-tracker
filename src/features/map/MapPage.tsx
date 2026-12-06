@@ -13,6 +13,7 @@ import { STEP_TYPE_LABELS } from '@/features/step/labels';
 const STATE_LABEL: Record<MapCell['state'], string> = {
   cleared: '済',
   current: 'いまここ',
+  skipped: 'まだ・飛ばした',
   todo: 'まだ',
 };
 
@@ -25,6 +26,9 @@ function cellClass(cell: MapCell): string {
       return `${base} ${border} border-moss bg-moss text-well`;
     case 'current':
       return `${base} ${border} border-torch bg-panel`;
+    case 'skipped':
+      // 飛ばしたマス: 枠を torch の薄い色にして、中に小さな点（色だけに頼らない）
+      return `${base} ${border} border-torch/60 bg-panel text-torch-text hover:bg-panel-2`;
     case 'todo':
       return `${base} ${border} border-line-strong bg-panel hover:bg-panel-2`;
   }
@@ -81,11 +85,17 @@ export function MapPage() {
                               ✓
                             </span>
                           )}
+                          {cell.state === 'skipped' && (
+                            <span aria-hidden="true" className="h-1.5 w-1.5 bg-torch" />
+                          )}
                         </Link>
                       </li>
                     );
                   })}
                 </ul>
+              )}
+              {!row.preparing && row.cleared > 0 && row.remaining.length > 0 && (
+                <ChapterRemaining row={row} />
               )}
               {row.project && <ProjectCells project={row.project} />}
             </li>
@@ -94,8 +104,28 @@ export function MapPage() {
       )}
       <p className="text-xs text-ink-faint">
         どのステップ・手元課題からでも始められます。開いただけでは、ホームの「次の1ステップ」は変わりません。
+        先の章のステップをクリアすると、次の1ステップはそこから続き、飛ばしたステップは章を出るときにもう一度出てきます。点の付いたマスは飛ばしたステップ、点線のマスはおかわり（飛ばしてよいステップ）です。
       </p>
     </div>
+  );
+}
+
+/** 章の完成（版が上がる）までの残り。飛ばしたステップがあれば、その最初のものを開ける（最終レビュー 高-1） */
+function ChapterRemaining({ row }: { row: MapRow }) {
+  const skipped = row.cells.find((c) => c.state === 'skipped');
+  const target = skipped?.step ?? row.remaining[0];
+  return (
+    <p className="flex flex-wrap items-center gap-3 text-xs text-ink-dim md:col-start-2">
+      <span>
+        {row.version} の完成まで、あと{' '}
+        <span className="font-mono font-bold text-ink">{row.remaining.length}</span> ステップ
+      </span>
+      {skipped && target && (
+        <Link to={stepHref(target)} className="text-torch-text underline hover:text-ink">
+          飛ばしたステップ「{target.title}」を開く
+        </Link>
+      )}
+    </p>
   );
 }
 

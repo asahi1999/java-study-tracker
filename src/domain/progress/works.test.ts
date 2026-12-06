@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { makeChapter, makeStep } from '../../../tests/steps.ts';
-import { currentVersion, latestWork, workChapters } from './works.ts';
+import { currentVersion, latestWork, nextChapterGoal, workChapters } from './works.ts';
 
 const chapters = [
   makeChapter(0, [
@@ -44,5 +44,14 @@ describe('作品（F-WORK-1）', () => {
       p('ch01.draw', '2026-11-05'),
     ]);
     expect(latestWork(works)?.step.id).toBe('ch00.draw');
+  });
+
+  it('次に完成する章と、残りの必須のステップ（高-1）', () => {
+    expect(nextChapterGoal(chapters, [p('ch00.draw', '1')])).toMatchObject({
+      chapter: { id: 'ch00' },
+      remaining: [{ id: 'ch00.a' }],
+    });
+    const all = [p('ch00.a', '1'), p('ch00.draw', '2'), p('ch01.a', '3'), p('ch01.draw', '4')];
+    expect(nextChapterGoal(chapters, all)).toBeNull();
   });
 });

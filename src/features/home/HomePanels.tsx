@@ -14,7 +14,7 @@ import { forecast, forecastText } from '@/domain/progress/forecast';
 import { chooseNextStep, courseSteps } from '@/domain/progress/nextStep';
 import { weekOf } from '@/domain/progress/week';
 import { currentVersion, latestWork, workChapters } from '@/domain/progress/works';
-import { WORK_TITLE, WorkPicture } from '@/features/works/WorksPage';
+import { ChapterGoal, WORK_TITLE, WorkPicture } from '@/features/works/WorksPage';
 
 const panel = 'notch-2 border-2 border-line bg-panel p-6';
 
@@ -50,6 +50,13 @@ export function HomeWorkCard() {
           作品のコードを見る
         </Link>
       </div>
+      {progress && (
+        <ChapterGoal
+          chapters={chapters}
+          progress={progress}
+          nextId={next?.kind === 'step' ? next.step.id : null}
+        />
+      )}
       <div className="on-well grid min-h-[160px] place-items-center overflow-auto bg-well p-4">
         {latest?.showcase ? (
           <WorkPicture

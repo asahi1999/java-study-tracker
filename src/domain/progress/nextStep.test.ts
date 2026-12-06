@@ -69,12 +69,46 @@ describe('chooseNextStep（設計書 9-1）', () => {
       p('ch00.c', 'cleared', { cleared: '2026-12-01T09:10:00Z' }),
       p('ch01.d', 'cleared', { cleared: '2026-12-01T09:20:00Z' }),
     ]);
-    expect(r).toMatchObject({ step: { id: 'ch00.a' }, reason: 'next' });
+    // 頭に戻るときは、飛ばしたものを拾う扱い
+    expect(r).toMatchObject({ step: { id: 'ch00.a' }, reason: 'leftover' });
   });
 
   it('全部クリアしたら done', () => {
     const all = STEPS.map((s, i) => p(s.id, 'cleared', { cleared: `2026-12-01T0${i}:00:00Z` }));
     expect(chooseNextStep(STEPS, all)).toEqual({ kind: 'done' });
+  });
+
+  it('章を出る前に、その章で飛ばした必須のステップを拾う（最終レビュー 高-1）', () => {
+    // ch00.a は予想を間違えたまま（trying）先へ進んだ。ch00.b・ch00.c をクリアし、次は第1章
+    const r = chooseNextStep(STEPS, [
+      p('ch00.a', 'trying', { opened: '2026-12-01T09:00:00Z' }),
+      p('ch00.b', 'cleared', { cleared: '2026-12-01T09:10:00Z' }),
+      p('ch00.c', 'cleared', { cleared: '2026-12-01T09:20:00Z' }),
+    ]);
+    expect(r).toMatchObject({ step: { id: 'ch00.a' }, reason: 'leftover' });
+  });
+
+  it('同じ章の中で先へ進むあいだは、飛ばしたものを拾わない', () => {
+    const r = chooseNextStep(STEPS, [
+      p('ch00.a', 'trying', { opened: '2026-12-01T09:00:00Z' }),
+      p('ch00.b', 'cleared', { cleared: '2026-12-01T09:10:00Z' }),
+    ]);
+    expect(r).toMatchObject({ step: { id: 'ch00.c' }, reason: 'next' });
+  });
+
+  it('おかわり（optional）は拾わない', () => {
+    const steps = [{ ...step('ch00.a'), optional: true }, step('ch00.b'), step('ch01.d')];
+    const r = chooseNextStep(steps, [p('ch00.b', 'cleared', { cleared: '2026-12-01T09:10:00Z' })]);
+    expect(r).toMatchObject({ step: { id: 'ch01.d' }, reason: 'next' });
+  });
+
+  it('地図から先の章を解いても、その章を出るときに前の章の残りへ戻る', () => {
+    // 第0章の途中から、地図で第1章の ch01.d を解いた → 第1章の終わり（一周）で第0章の残りを拾う
+    const r = chooseNextStep(STEPS, [
+      p('ch00.a', 'cleared', { cleared: '2026-12-01T09:00:00Z' }),
+      p('ch01.d', 'cleared', { cleared: '2026-12-01T09:30:00Z' }),
+    ]);
+    expect(r).toMatchObject({ step: { id: 'ch00.b' }, reason: 'leftover' });
   });
 
   it('今のコースに無い ID の記録は飛ばす', () => {

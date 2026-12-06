@@ -301,6 +301,11 @@ export function PredictStep({ step, canRun, initialHints, review = false }: Prop
                 <button type="button" onClick={retry} className={buttonClass('ghost', 'md')}>
                   もう一度答える
                 </button>
+                {!review && (
+                  <p className="mt-2 text-xs text-ink-dim">
+                    このステップはまだクリアになっていません。先へ進んでも、章を終える前にもう一度出てきます。
+                  </p>
+                )}
               </div>
             )}
             {review && answered.correct ? (

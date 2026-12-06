@@ -3,8 +3,10 @@
 import type { GeneratedCourse, ProjectSummary, StepSummary } from '../../content/schema.ts';
 import { chooseNextStep, courseSteps, type ProgressLike, projectCourseSteps } from './nextStep.ts';
 import { type StageState, stageStates } from './projects.ts';
+import { chapterRemaining } from './works.ts';
 
-export type MapCellState = 'cleared' | 'current' | 'todo';
+/** skipped = 必須でまだのマスのうち、同じ章でそれより後ろにクリアしたマスがあるもの（飛ばしたもの） */
+export type MapCellState = 'cleared' | 'current' | 'skipped' | 'todo';
 
 export type MapCell = { step: StepSummary; state: MapCellState; partTitle: string | null };
 
@@ -12,10 +14,14 @@ export type MapRow = {
   chapterId: string;
   number: number;
   title: string;
+  /** 章を完成させると上がる作品の版（dungeon.version） */
+  version: string;
   cells: MapCell[];
   /** 公開済みのステップが無い章（題名だけ灰色で出す） */
   preparing: boolean;
   cleared: number;
+  /** 章の完成（版が上がる）まで残っている必須のステップ（小問だけ。works.ts の chapterRemaining） */
+  remaining: StepSummary[];
   /** その章の手元課題（第0章の p00 はマスに入るので null） */
   project: {
     summary: ProjectSummary;
@@ -28,22 +34,31 @@ export function mapRows(course: GeneratedCourse, progress: ProgressLike[]): MapR
   const next = chooseNextStep(courseSteps(course), progress);
   const currentId = next.kind === 'step' ? next.step.id : null;
   return course.chapters.map((ch) => {
-    const cells = [...ch.steps, ...projectCourseSteps(course, ch.number)].map((step) => ({
+    const rowSteps = [...ch.steps, ...projectCourseSteps(course, ch.number)];
+    let lastClearedIndex = -1;
+    rowSteps.forEach((s, i) => {
+      if (cleared.has(s.id)) lastClearedIndex = i;
+    });
+    const cells = rowSteps.map((step, i) => ({
       step,
       state: cleared.has(step.id)
         ? ('cleared' as const)
         : step.id === currentId
           ? ('current' as const)
-          : ('todo' as const),
+          : !step.optional && i < lastClearedIndex
+            ? ('skipped' as const)
+            : ('todo' as const),
       partTitle: ch.parts.find((p) => p.n === step.part)?.title ?? null,
     }));
     return {
       chapterId: ch.id,
       number: ch.number,
       title: ch.title,
+      version: ch.dungeon.version,
       cells,
       preparing: cells.length === 0,
       cleared: cells.filter((c) => c.state === 'cleared').length,
+      remaining: chapterRemaining(ch, progress),
       project: projectRow(course, ch.number, progress),
     };
   });

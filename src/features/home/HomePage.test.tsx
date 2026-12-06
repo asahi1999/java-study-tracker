@@ -51,6 +51,33 @@ describe('ホーム（F-HOME-1・2）', () => {
     expect(screen.getByText('済')).toBeInTheDocument();
   });
 
+  it('章を出る前に、飛ばした予想問題へ戻り、完成までの残りを出す（最終レビュー 高-1）', async () => {
+    await v2db.progress.put({
+      ...emptyProgress({ id: 'ch00.sample-predict', chapter: 0, type: 'predict' }),
+      status: 'trying',
+      lastOpenedAt: '2026-12-01T08:00:00.000Z',
+    });
+    const rest = [
+      ['ch00.sample-card', 'card'],
+      ['ch00.sample-choice', 'predict'],
+      ['ch00.sample-fill', 'fill'],
+      ['ch00.sample-fix', 'fix'],
+      ['ch00.sample-draw', 'draw'],
+      ['ch00.sample-quiz', 'quiz'],
+      ['ch00.sample-local', 'fill'],
+    ] as const;
+    for (const [i, [id, type]] of rest.entries()) {
+      await clear(id, type, `2026-12-01T09:0${i}:00.000Z`);
+    }
+    await renderApp('/');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '見本の予想' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('飛ばしたステップに戻ります。これで第0章が完成します。'),
+    ).toBeInTheDocument();
+  });
+
   it('書きかけがあれば「前回の続き」のコードと保存の時刻を出す', async () => {
     await clear('ch00.sample-card', 'card', '2026-12-01T09:00:00.000Z');
     await v2db.progress.put({

@@ -23,6 +23,31 @@ export function currentVersion(
   return version;
 }
 
+/** 章の完成（版が上がる）まで残っている必須のステップ（並び順）。currentVersion と同じ条件 */
+export function chapterRemaining(
+  chapter: GeneratedChapter,
+  progress: Pick<ProgressLike, 'stepId' | 'status'>[],
+): StepSummary[] {
+  const cleared = new Set(progress.filter((p) => p.status === 'cleared').map((p) => p.stepId));
+  return chapter.steps.filter((s) => !s.optional && !cleared.has(s.id));
+}
+
+/**
+ * 次に完成する章: 必須のステップがあって、まだ完成していない章のうち一番前のもの。
+ * 「v0.0 の完成まで あと 1 ステップ」と、そのステップへの入口に使う（最終レビュー 高-1）
+ */
+export function nextChapterGoal(
+  chapters: GeneratedChapter[],
+  progress: Pick<ProgressLike, 'stepId' | 'status'>[],
+): { chapter: GeneratedChapter; remaining: StepSummary[] } | null {
+  for (const chapter of chapters) {
+    if (!chapter.steps.some((s) => !s.optional)) continue;
+    const remaining = chapterRemaining(chapter, progress);
+    if (remaining.length > 0) return { chapter, remaining };
+  }
+  return null;
+}
+
 export type WorkItem = {
   step: StepSummary;
   /** クリア済みか（記録する前にクリアしたものは、showcase が無いことがある） */

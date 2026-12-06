@@ -6,8 +6,15 @@ import { Link } from 'react-router-dom';
 
 import { useServices } from '@/app/services';
 import { TileGrid } from '@/components/tiles/TileGrid';
+import type { GeneratedChapter } from '@/content/schema';
 import { v2db } from '@/db/v2/database';
-import { currentVersion, workChapters, type WorkItem } from '@/domain/progress/works';
+import { chooseNextStep, courseSteps, stepHref } from '@/domain/progress/nextStep';
+import {
+  currentVersion,
+  nextChapterGoal,
+  workChapters,
+  type WorkItem,
+} from '@/domain/progress/works';
 import { layoutTiles } from '@/domain/tiles/layout';
 import { toDateString } from '@/lib/date';
 import { formatShortDate } from '@/lib/format';
@@ -37,6 +44,37 @@ export function WorkPicture({
     >
       {output}
     </pre>
+  );
+}
+
+/**
+ * 次に完成する版までの残り（最終レビュー 高-1）。残りの最初のステップが「次の1ステップ」と違うとき
+ * （飛ばしたものなど）は、そのステップへの入口も出す
+ */
+export function ChapterGoal({
+  chapters,
+  progress,
+  nextId,
+}: {
+  chapters: GeneratedChapter[];
+  progress: { stepId: string; status: string }[];
+  nextId: string | null;
+}) {
+  const goal = nextChapterGoal(chapters, progress);
+  if (!goal) return null;
+  const first = goal.remaining[0];
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-dim">
+      <span>
+        {goal.chapter.dungeon.version} の完成まで、あと{' '}
+        <span className="font-mono font-bold text-ink">{goal.remaining.length}</span> ステップ
+      </span>
+      {first && first.id !== nextId && (
+        <Link to={stepHref(first)} className="text-torch-text underline hover:text-ink">
+          まだの「{first.title}」を開く
+        </Link>
+      )}
+    </p>
   );
 }
 
@@ -129,6 +167,11 @@ export function WorksPage() {
     () => currentVersion(content.course.chapters, progress ?? []),
     [content.course.chapters, progress],
   );
+  const nextId = useMemo(() => {
+    if (!progress) return null;
+    const next = chooseNextStep(courseSteps(content.course), progress);
+    return next.kind === 'step' ? next.step.id : null;
+  }, [content.course, progress]);
   useEffect(() => {
     document.title = '作品 - Java ダンジョン工房';
   }, []);
@@ -146,6 +189,9 @@ export function WorksPage() {
         <p className="mt-1 text-sm text-ink-dim">
           章ごとに、自分のコードが出した文字をそのままタイルにしたものです。絵を押すと、そのときのコードを見られます。
         </p>
+        <div className="mt-2">
+          <ChapterGoal chapters={content.course.chapters} progress={progress} nextId={nextId} />
+        </div>
       </div>
       {works.length === 0 ? (
         <p className="text-sm">作品に飾る問題は、まだありません。</p>

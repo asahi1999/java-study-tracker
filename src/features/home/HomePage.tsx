@@ -14,6 +14,7 @@ import { v2db } from '@/db/v2/database';
 import { chooseNextStep, courseSteps, placeOf } from '@/domain/progress/nextStep';
 import { suggestProjectStage } from '@/domain/progress/projects';
 import { reviewStep } from '@/domain/progress/welcome';
+import { chapterRemaining } from '@/domain/progress/works';
 import { schedulePrefetch } from '@/runtime/java/prefetch';
 
 import { HomeCards, HomeDex, HomePace, HomeWorkCard } from './HomePanels';
@@ -115,6 +116,11 @@ export function HomePage() {
               draft={draft}
               progress={progressMap}
               project={suggestion}
+              leftover={
+                next.reason === 'leftover'
+                  ? { remaining: chapterRemaining(place.chapter, progress ?? []).length }
+                  : null
+              }
             />
           ) : (
             <p role="status" className="text-sm text-ink-dim">

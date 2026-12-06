@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { v2db } from '@/db/v2/database';
+import { emptyProgress } from '@/db/v2/progress';
 
 import { renderApp } from '../../../tests/renderApp';
 
@@ -42,5 +43,32 @@ describe('地図（F-MAP-1）', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' }),
     ).toBeInTheDocument();
+  });
+
+  it('飛ばしたマスに印を付け、章の完成までの残りと、飛ばしたステップへの入口を出す（高-1）', async () => {
+    const row = (stepId: string, status: 'cleared' | 'trying', at: string) => ({
+      ...emptyProgress({ id: stepId, chapter: 0, type: 'predict' }),
+      status,
+      lastOpenedAt: at,
+      clearedAt: status === 'cleared' ? at : null,
+    });
+    await v2db.progress.bulkPut([
+      row('ch00.sample-card', 'cleared', '2026-12-01T09:00:00.000Z'),
+      row('ch00.sample-predict', 'trying', '2026-12-01T09:01:00.000Z'),
+      row('ch00.sample-choice', 'cleared', '2026-12-01T09:02:00.000Z'),
+    ]);
+    await renderApp('/map');
+    const ch0 = await screen.findByRole('list', { name: '第0章のステップ' });
+    await waitFor(() =>
+      expect(
+        within(ch0).getByRole('link', { name: /見本の予想（予想・まだ・飛ばした）/ }),
+      ).toBeInTheDocument(),
+    );
+    expect(screen.getByText(/v0\.0 の完成まで、あと/)).toHaveTextContent(
+      'v0.0 の完成まで、あと 6 ステップ',
+    );
+    expect(
+      screen.getByRole('link', { name: '飛ばしたステップ「見本の予想」を開く' }),
+    ).toHaveAttribute('href', '/step/ch00.sample-predict');
   });
 });

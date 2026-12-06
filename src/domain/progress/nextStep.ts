@@ -10,7 +10,7 @@ export type ProgressLike = {
 };
 
 export type NextStep =
-  | { kind: 'step'; step: StepSummary; reason: 'resume' | 'next' | 'first' }
+  | { kind: 'step'; step: StepSummary; reason: 'resume' | 'next' | 'first' | 'leftover' }
   | { kind: 'done' } // 公開済みのステップを全部クリアした（F-HOME-6）
   | { kind: 'empty' }; // 公開済みのステップが1つも無い
 
@@ -95,6 +95,28 @@ export function courseOrderFromNext(steps: StepSummary[], progress: ProgressLike
   return out;
 }
 
+/**
+ * 章を出るときに拾う、飛ばした必須（optional でない）のステップ。最後にクリアしたステップの章までで、コース順の最初のもの。
+ * 同じ章の中で先へ進むあいだは拾わない（今の流れを止めない）
+ */
+function leftoverBeforeLeaving(
+  steps: StepSummary[],
+  byId: Map<string, ProgressLike>,
+  lastCleared: ProgressLike,
+  first: StepSummary,
+): StepSummary | null {
+  const lastIndex = steps.findIndex((s) => s.id === lastCleared.stepId);
+  const last = steps[lastIndex];
+  if (!last) return null;
+  const leaving = first.chapter !== last.chapter || steps.indexOf(first) < lastIndex;
+  if (!leaving) return null;
+  return (
+    steps.find(
+      (s) => s.chapter <= last.chapter && !s.optional && byId.get(s.id)?.status !== 'cleared',
+    ) ?? null
+  );
+}
+
 export function chooseNextStep(steps: StepSummary[], progress: ProgressLike[]): NextStep {
   if (steps.length === 0) return { kind: 'empty' };
   const byId = progressById(steps, progress);
@@ -113,6 +135,11 @@ export function chooseNextStep(steps: StepSummary[], progress: ProgressLike[]): 
 
   // 2. 先へ: 最後にクリアしたステップの次から、最初の cleared でないもの。最後まで無ければ頭から
   const first = courseOrderFromNext(steps, progress)[0];
+  // 2'. 章を出る前（次が別の章か、一周して頭に戻るとき）に、その章までで飛ばした必須のステップを拾う
+  //     （予想を間違えたまま先へ進んだものなど。拾わないと章が完成しない。最終レビュー 高-1）
+  const leftover =
+    first && lastCleared ? leftoverBeforeLeaving(steps, byId, lastCleared, first) : null;
+  if (leftover) return { kind: 'step', step: leftover, reason: 'leftover' };
   if (first) return { kind: 'step', step: first, reason: lastCleared ? 'next' : 'first' };
 
   // 3. 全部終わった
