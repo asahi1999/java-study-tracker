@@ -3,7 +3,7 @@
 // Cmd+Shift+B（java Check.java）の結果を貼って記録する
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useId, useMemo, useState } from 'react';
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { useServices } from '@/app/services';
 import { buttonClass } from '@/components/game/buttonStyles';
@@ -293,7 +293,9 @@ function WorkPanel({
   const id = useId();
   const stage = summary.stages.find((s) => s.n === stageN) ?? summary.stages[0];
   // #/clear/<コード>（Check.java の URL。F-PROJ-6）から来たときは、クリアコードを貼った状態にする
-  const fromUrl = (useLocation().state as ClearState | null)?.clearCode ?? null;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const fromUrl = (location.state as ClearState | null)?.clearCode ?? null;
   const [pasted, setPasted] = useState(fromUrl ?? '');
   // null のあいだは「始める」からの経過（または段階の目安）を初期値として見せる
   const [editedMinutes, setMinutes] = useState<number | null>(null);
@@ -358,6 +360,15 @@ function WorkPanel({
       const levelUp = after > before ? `Lv ${before} → ${after}` : null;
       const newly = recorded.newlyCleared.map((s) => `段階${s.n}「${s.title}」`);
       setMessage(messageOf(reading, summary, newly, levelUp));
+      // 同じ結果を二度記録しない（かかった時間が二重に入る）。貼る欄を空にし、
+      // #/clear/ から来たクリアコードは履歴の state から消す（再読み込み・戻る/進むで、もう一度入らないように）
+      setPasted('');
+      if (fromUrl) {
+        void navigate(
+          { pathname: location.pathname, search: location.search },
+          { replace: true, state: null },
+        );
+      }
     } finally {
       setBusy(false);
     }
