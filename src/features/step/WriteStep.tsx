@@ -38,6 +38,7 @@ import { DexDiscoveries, dexToasts } from './DexDiscoveries';
 import { HelperButtons } from './HelperButtons';
 import { HintList } from './HintList';
 import { STEP_TYPE_LABELS } from './labels';
+import { LearnedNote } from './LearnedNote';
 import { type AcceptedReading, LocalRunDialog } from './LocalRunDialog';
 import { ParsonsBoard, type ParsonsBoardHandle } from './ParsonsBoard';
 import { ReportButton } from './ReportButton';
@@ -482,6 +483,7 @@ export function WriteStep({
           onLocal={canRunInBrowser ? openLocal : undefined}
           glowAsk={glowAsk}
         />
+        <LearnedNote stepId={step.id} />
         <div className="flex-1" />
         <ReportButton step={step} getCode={() => codeRef.current} result={result} />
       </section>

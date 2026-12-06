@@ -21,6 +21,7 @@ import { DiffView } from './DiffView';
 import { EndActions } from './EndActions';
 import { HintList } from './HintList';
 import { STEP_TYPE_LABELS } from './labels';
+import { LearnedNote } from './LearnedNote';
 import { ReportButton } from './ReportButton';
 import { AsIsErrorNote, ErrorPanel, InputBlock } from './ResultParts';
 import { ReviewDoneActions } from './ReviewBanner';
@@ -168,6 +169,7 @@ export function PredictStep({ step, canRun, initialHints, review = null }: Props
         </h1>
         {step.body.problem && <Markdown text={step.body.problem} className="mt-4" />}
         <HintList hints={step.body.hints} opened={hints} onOpen={openHint} />
+        <LearnedNote stepId={step.id} />
         <ReportButton step={step} />
       </section>
 

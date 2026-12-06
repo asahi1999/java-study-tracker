@@ -1,18 +1,20 @@
-// 図鑑（#/dex。設計書 1-3、F-CARD-1・F-DEX-2、05-visual-design.md 7-11）。タブ: 技カード／エラー図鑑。
-// 集めるのはこの2つだけ
+// 図鑑（#/dex。設計書 1-3、F-CARD-1・F-DEX-2、05-visual-design.md 7-11）。タブ: 技カード／エラー図鑑／分かったこと。
+// 集めるのは技カードとエラー図鑑の2つだけ（分かったことは数えない。後続 F-ASK-4）
 import { useLiveQuery } from 'dexie-react-hooks';
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { useServices } from '@/app/services';
 import { v2db } from '@/db/v2/database';
+import type { Note } from '@/db/v2/types';
 import { type CardView, cardViews, RANK_LABELS, rankDate } from '@/domain/progress/cards';
 import { dexNo, type DexView, dexViews, englishNameOf } from '@/domain/progress/dex';
 import { RuneMark } from '@/features/step/DexDiscoveries';
 import { toDateString } from '@/lib/date';
 import { formatShortDate } from '@/lib/format';
 
-type Tab = 'cards' | 'errors';
+type Tab = 'cards' | 'errors' | 'notes';
+const TAB_ORDER: Tab[] = ['cards', 'errors', 'notes'];
 
 function shortDate(iso: string): string {
   return formatShortDate(toDateString(new Date(iso)));
@@ -198,13 +200,56 @@ function ErrorsTab({ views }: { views: DexView[] }) {
   );
 }
 
+/** 分かったこと（後続 F-ASK-4）。新しい順。問題の題名から、その問題を開ける */
+function NotesTab({ notes }: { notes: Note[] }) {
+  const { content } = useServices();
+  const titles = useMemo(
+    () => new Map(content.course.chapters.flatMap((c) => c.steps).map((s) => [s.id, s.title])),
+    [content.course],
+  );
+  if (notes.length === 0) {
+    return (
+      <p className="text-sm text-ink-dim">
+        問題の画面の「分かったこと」に1行書くと、ここに並びます。書かなくてもかまいません。
+      </p>
+    );
+  }
+  return (
+    <ul className="grid gap-2" aria-label="分かったことの一覧">
+      {[...notes]
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
+        .map((n) => (
+          <li key={n.id} className="border-2 border-line bg-panel px-4 py-3">
+            <p className="text-sm">{n.text}</p>
+            <p className="mt-1 text-xs text-ink-dim">
+              {shortDate(n.createdAt)}
+              {n.stepId && titles.has(n.stepId) && (
+                <>
+                  {' ／ '}
+                  <Link to={`/step/${n.stepId}`} className="underline hover:text-ink">
+                    {titles.get(n.stepId)}
+                  </Link>
+                </>
+              )}
+            </p>
+          </li>
+        ))}
+    </ul>
+  );
+}
+
 export function DexPage() {
   const { content } = useServices();
   const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get('tab') === 'errors' ? 'errors' : 'cards';
+  const asked = params.get('tab');
+  const tab: Tab = asked === 'errors' || asked === 'notes' ? asked : 'cards';
   const tabRefs = useRef(new Map<Tab, HTMLButtonElement>());
   const data = useLiveQuery(
-    async () => ({ cards: await v2db.cards.toArray(), dex: await v2db.dex.toArray() }),
+    async () => ({
+      cards: await v2db.cards.toArray(),
+      dex: await v2db.dex.toArray(),
+      notes: await v2db.notes.toArray(),
+    }),
     [],
   );
   const cards = useMemo(
@@ -225,16 +270,18 @@ export function DexPage() {
       id: 'errors',
       label: `エラー図鑑 (${errors.filter((v) => v.record).length}/${errors.length})`,
     },
+    { id: 'notes', label: '分かったこと' },
   ];
   const select = (next: Tab, focus = false) => {
-    setParams(next === 'errors' ? { tab: 'errors' } : {}, { replace: true });
+    setParams(next === 'cards' ? {} : { tab: next }, { replace: true });
     if (focus) tabRefs.current.get(next)?.focus();
   };
   // タブは左右の矢印キーで移る（WAI-ARIA のタブの決まり）
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault();
-    select(tab === 'cards' ? 'errors' : 'cards', true);
+    const i = TAB_ORDER.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : -1);
+    select(TAB_ORDER[(i + TAB_ORDER.length) % TAB_ORDER.length], true);
   };
 
   return (
@@ -273,8 +320,10 @@ export function DexPage() {
           <p className="text-sm text-ink-dim">読み込み中…</p>
         ) : tab === 'cards' ? (
           <CardsTab views={cards} />
-        ) : (
+        ) : tab === 'errors' ? (
           <ErrorsTab views={errors} />
+        ) : (
+          <NotesTab notes={data.notes} />
         )}
       </div>
     </div>
