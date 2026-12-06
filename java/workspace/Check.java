@@ -37,6 +37,8 @@ public class Check {
     // @@CONFIG-END
 
     static final int TIMEOUT_SECONDS = 20;
+    /** アプリの URL。#/clear/<クリアコード> を開くと、手元課題の画面にクリアコードが入る（F-PROJ-6） */
+    static final String APP_URL = "https://asahi1999.github.io/java-study-tracker/";
     static final String FORMAT = "2";
 
     public static void main(String[] args) throws Exception {
@@ -362,6 +364,7 @@ public class Check {
         }
         System.out.println("クリアコード: " + (passed == 0 ? "なし" : clearCode(PROJECT, passed, count, REV)));
         System.out.println("アプリの手元課題の画面に、クリアコード（またはこの出力まるごと）を貼ってください。");
+        if (passed > 0) System.out.println("ブラウザで開いても記録できます: " + APP_URL + "#/clear/" + clearCode(PROJECT, passed, count, REV));
     }
 
     static void printFailure(Map<String, Object> ev) {

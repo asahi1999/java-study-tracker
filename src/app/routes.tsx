@@ -1,4 +1,4 @@
-// URL と画面の対応（設計書 1-1）。ホーム・ステップ・手元課題・地図・作品・図鑑・記録・設定・準備の手順・ライセンス。
+// URL と画面の対応（設計書 1-1）。ホーム・ステップ・手元課題・地図・作品・図鑑・記録・設定・準備の手順・ライセンス・クリアの受け取り。
 // 最初の JS を小さくするため、ホーム以外の画面は開いたときに読む（N-PERF-2、設計書 11-1）。
 // 分けたファイルも事前キャッシュに入るので、オフラインでも開ける
 import { lazy, type ReactNode, Suspense } from 'react';
@@ -29,6 +29,9 @@ const SettingsPage = lazy(() =>
 const SetupPage = lazy(() =>
   import('@/features/setup/SetupPage').then((m) => ({ default: m.SetupPage })),
 );
+const ClearPage = lazy(() =>
+  import('@/features/clear/ClearPage').then((m) => ({ default: m.ClearPage })),
+);
 const LicensesPage = lazy(() =>
   import('@/features/licenses/LicensesPage').then((m) => ({ default: m.LicensesPage })),
 );
@@ -57,6 +60,8 @@ export function AppRoutes() {
         <Route path="settings" element={page(<SettingsPage />)} />
         <Route path="setup" element={page(<SetupPage />)} />
         <Route path="licenses" element={page(<LicensesPage />)} />
+        {/* クリアコードは「1/3」のように / を含むので、残り全部を受け取る（F-PROJ-6） */}
+        <Route path="clear/*" element={page(<ClearPage />)} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

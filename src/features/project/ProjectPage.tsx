@@ -3,7 +3,7 @@
 // Cmd+Shift+B（java Check.java）の結果を貼って記録する
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useId, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 
 import { useServices } from '@/app/services';
 import { buttonClass } from '@/components/game/buttonStyles';
@@ -30,6 +30,7 @@ import { stageStates } from '@/domain/progress/projects';
 import { type CheckReading, readCheckOutput } from '@/domain/project/checkOutput';
 import { layoutTiles } from '@/domain/tiles/layout';
 import { tileOf } from '@/domain/tiles/tileTable';
+import type { ClearState } from '@/features/clear/ClearPage';
 import { HintList } from '@/features/step/HintList';
 
 import { ProjectAskDialog } from './ProjectAskDialog';
@@ -291,7 +292,9 @@ function WorkPanel({
   const { content, now } = useServices();
   const id = useId();
   const stage = summary.stages.find((s) => s.n === stageN) ?? summary.stages[0];
-  const [pasted, setPasted] = useState('');
+  // #/clear/<コード>（Check.java の URL。F-PROJ-6）から来たときは、クリアコードを貼った状態にする
+  const fromUrl = (useLocation().state as ClearState | null)?.clearCode ?? null;
+  const [pasted, setPasted] = useState(fromUrl ?? '');
   // null のあいだは「始める」からの経過（または段階の目安）を初期値として見せる
   const [editedMinutes, setMinutes] = useState<number | null>(null);
   const minutes = editedMinutes ?? defaultLocalMinutes(localStartedAt, stage.minutes, now());
@@ -422,6 +425,12 @@ function WorkPanel({
           <label htmlFor={`${id}-paste`} className="block">
             結果を貼る（クリアコード、またはターミナルの出力まるごと）
           </label>
+          {fromUrl && (
+            <p role="status" className="mt-1 text-xs text-ink-dim">
+              Check.java の URL
+              から開きました。クリアコードを入れてあります。かかった時間を確かめて［記録する］を押すと記録します。
+            </p>
+          )}
           <textarea
             id={`${id}-paste`}
             value={pasted}
