@@ -141,6 +141,17 @@ step ch08.sort-ranking 1 ef06ecc29fcc
 step ch08.stream-steps 1 440c05a84fff
 step ch08.streams 1 f17e2f9a7295
 step ch08.top3 1 5ecc7667cdc5
+step ch09.inject 1 238bebe1c58f
+step ch09.junit-test 1 34d7c4bd396c
+step ch09.layer-choice 1 52b86a770ec3
+step ch09.post-body 1 50e3435bac6b
+step ch09.record-json 1 12905f68b017
+step ch09.rest-controller 1 ec662ba5fe13
+step ch09.run-command 1 3fd735451fe5
+step ch09.score-service 1 cdf403227bc4
+step ch09.service-layer 1 ec662ba5fe13
+step ch09.spring-boot 1 ec662ba5fe13
+step ch09.url-method 1 c554c4958f74
 stage p00.setup 1 f411efb754b7
 stage p01.damage 1 3f744d018d66
 stage p01.hp-bar 1 c069b58e32da
@@ -166,6 +177,12 @@ stage p07.save 1 9ac551e72d57
 stage p08.chart 1 85fd891dffc5
 stage p08.parse 1 988dacd1d8bd
 stage p08.ranking 1 a761232c46ab
+stage p09.hello 1 215e4905a1e4
+stage p09.hero 1 084f345b046a
+stage p09.map 1 a6db29ff4a1b
+stage p09.scores 1 9840da9b6a45
+stage p09.service 1 3de2a3cde7bd
+stage p09.test 1 3f1aab4aff6b
 concept abstract
 concept arithmetic
 concept array
@@ -206,6 +223,7 @@ concept int-division
 concept int-stream
 concept integer-compare
 concept interface
+concept junit
 concept lambda
 concept length
 concept linked-hash-map
@@ -236,12 +254,15 @@ concept private
 concept record
 concept record-pattern
 concept repeat
+concept rest-controller
 concept return
 concept scanner
 concept sealed
 concept semicolon
+concept service-di
 concept set
 concept split
+concept spring-boot
 concept static
 concept stream
 concept stream-result

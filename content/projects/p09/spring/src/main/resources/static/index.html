@@ -1,0 +1,261 @@
+<!doctype html>
+<!-- 配る画面（直さなくてよい）。自分で作った API（/api/…）を呼んで、ダンジョンを描く -->
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Web 版ダンジョン</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        background: #1b1a17;
+        color: #e8e2d0;
+        font-family: system-ui, sans-serif;
+        line-height: 1.6;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin: 24px 0 8px;
+      }
+      .note {
+        color: #a59f8c;
+        font-size: 0.9rem;
+      }
+      .map {
+        display: inline-grid;
+        gap: 0;
+        border: 2px solid #4a463c;
+        outline: none;
+      }
+      .map:focus {
+        border-color: #e0a030;
+      }
+      .tile {
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: ui-monospace, monospace;
+        font-weight: bold;
+      }
+      .wall {
+        background: #5b5446;
+      }
+      .floor {
+        background: #2b2924;
+        color: #4a463c;
+      }
+      .hero {
+        background: #2b2924;
+        color: #f2c14e;
+      }
+      .stairs {
+        background: #2b2924;
+        color: #7fc8a9;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        padding: 4px 8px;
+      }
+      ol {
+        padding-left: 1.5em;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="hello">Web 版ダンジョン</h1>
+      <p id="hero" class="note"></p>
+
+      <h2>マップ</h2>
+      <p>
+        <label
+          >階
+          <select id="floor"></select
+        ></label>
+        <span id="steps"></span>
+      </p>
+      <div id="map" class="map" tabindex="0" aria-label="マップ"></div>
+      <p id="mapNote" class="note">
+        マップを押してから、矢印キーで歩きます。階段 &gt; に着いたらゴールです。
+      </p>
+      <form id="goal" hidden>
+        <p>ゴール！ 名前を入れて記録します。</p>
+        <input id="name" required maxlength="10" value="ユウ" />
+        <button type="submit">記録する</button>
+      </form>
+
+      <h2>ランキング（上位3件）</h2>
+      <ol id="ranking"></ol>
+      <p id="rankingNote" class="note"></p>
+
+      <h2>記録（登録した順）</h2>
+      <ol id="scores"></ol>
+      <p id="scoresNote" class="note"></p>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let rows = [];
+      let pos = { x: 0, y: 0 };
+      let steps = 0;
+      let done = false;
+
+      async function getJson(url) {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error(url + ' は ' + r.status);
+        return r.json();
+      }
+
+      async function loadHello() {
+        try {
+          const r = await fetch('/api/hello');
+          if (r.ok) $('hello').textContent = await r.text();
+        } catch {
+          // 段階1の前は、見出しのまま
+        }
+      }
+
+      async function loadHero() {
+        try {
+          const h = await getJson('/api/hero');
+          $('hero').textContent = h.name + '　HP ' + h.hp + ' / ' + h.maxHp;
+        } catch {
+          $('hero').textContent = '（/api/hero はまだありません。段階2）';
+        }
+      }
+
+      async function loadMap() {
+        const floor = $('floor').value;
+        try {
+          const m = await getJson('/api/maps/' + floor);
+          rows = m.rows.map((r) => r.split(''));
+        } catch {
+          rows = [];
+          $('map').replaceChildren();
+          $('mapNote').textContent = '（/api/maps/' + floor + ' はまだありません。段階3）';
+          return;
+        }
+        for (let y = 0; y < rows.length; y++) {
+          const x = rows[y].indexOf('@');
+          if (x >= 0) {
+            pos = { x, y };
+            rows[y][x] = '.';
+          }
+        }
+        steps = 0;
+        done = false;
+        $('goal').hidden = true;
+        $('mapNote').textContent =
+          'マップを押してから、矢印キーで歩きます。階段 > に着いたらゴールです。';
+        draw();
+      }
+
+      function draw() {
+        const map = $('map');
+        map.replaceChildren();
+        map.style.gridTemplateColumns = 'repeat(' + (rows[0] ? rows[0].length : 0) + ', 28px)';
+        rows.forEach((row, y) =>
+          row.forEach((c, x) => {
+            const t = document.createElement('div');
+            const here = x === pos.x && y === pos.y;
+            const ch = here ? '@' : c;
+            t.className =
+              'tile ' +
+              (ch === '#' ? 'wall' : ch === '@' ? 'hero' : ch === '>' ? 'stairs' : 'floor');
+            t.textContent = ch === '#' ? '' : ch;
+            map.appendChild(t);
+          }),
+        );
+        $('steps').textContent = steps + ' 歩';
+      }
+
+      function move(dx, dy) {
+        if (done || rows.length === 0) return;
+        const nx = pos.x + dx;
+        const ny = pos.y + dy;
+        const c = rows[ny] && rows[ny][nx];
+        if (!c || c === '#') return;
+        pos = { x: nx, y: ny };
+        steps++;
+        if (c === '>') {
+          done = true;
+          $('goal').hidden = false;
+          $('name').focus();
+        }
+        draw();
+      }
+
+      async function loadScores() {
+        try {
+          const list = await getJson('/api/ranking');
+          $('ranking').replaceChildren(...list.map(item));
+          $('rankingNote').textContent = '';
+        } catch {
+          $('ranking').replaceChildren();
+          $('rankingNote').textContent = '（/api/ranking はまだありません。段階5）';
+        }
+        try {
+          const list = await getJson('/api/scores');
+          $('scores').replaceChildren(...list.map(item));
+          $('scoresNote').textContent = '';
+        } catch {
+          $('scores').replaceChildren();
+          $('scoresNote').textContent = '（/api/scores はまだありません。段階4）';
+        }
+      }
+
+      function item(s) {
+        const li = document.createElement('li');
+        li.textContent = s.name + '　' + s.steps + ' 歩';
+        return li;
+      }
+
+      $('map').addEventListener('keydown', (e) => {
+        const d = {
+          ArrowUp: [0, -1],
+          ArrowDown: [0, 1],
+          ArrowLeft: [-1, 0],
+          ArrowRight: [1, 0],
+        }[e.key];
+        if (d) {
+          e.preventDefault();
+          move(d[0], d[1]);
+        }
+      });
+
+      $('goal').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const r = await fetch('/api/scores', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: $('name').value, steps }),
+        });
+        $('goal').hidden = true;
+        $('mapNote').textContent = r.ok
+          ? '記録しました。階を選び直すと、もう一度遊べます。'
+          : '記録できませんでした（POST /api/scores は ' + r.status + '）。';
+        loadScores();
+      });
+
+      for (const n of [1, 2]) $('floor').add(new Option(n + ' 階', String(n)));
+      $('floor').addEventListener('change', loadMap);
+      loadHello();
+      loadHero();
+      loadMap();
+      loadScores();
+    </script>
+  </body>
+</html>

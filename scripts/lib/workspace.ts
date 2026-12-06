@@ -4,6 +4,9 @@
 //     chNN/  <ひな形のファイル>  <配るファイル>  Check.java  .jq/  .vscode/
 // Check.java は java/workspace/Check.java の設定の部分（@@CONFIG-BEGIN〜END）を書き換えて作る。
 // .jq/ には、ハーネス（JDK 版）・JqCases.java・JqEntry.java・JqProblemTests.java（Tests.java があれば）を入れる
+// source: spring の課題（p09）は Check.java を使わない。chNN/dungeon-web/ に Spring Boot のプロジェクト
+// （課題の spring/ フォルダの中身・ひな形・配るファイル）を置き、判定は Tests.java を JUnit のテスト
+// JqStagesTest.java として入れて ./mvnw test で動かす（設計書 6-6。06-impl-notes.md「教材担当（第9章・p09）」）
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -14,7 +17,22 @@ import { generateJqCases, type HarnessSources } from '../../src/domain/java/harn
 import { toJavaStringLiteral } from '../../src/domain/java/javaString.ts';
 import { JAVA_DIR } from './paths.ts';
 
-export type WorkspaceFile = { path: string; content: string };
+/** mode: Unix の権限（0o755 など）。無ければ普通のファイル */
+export type WorkspaceFile = { path: string; content: string; mode?: number };
+
+/** source: spring の課題の、章のフォルダの中のプロジェクトのフォルダ名 */
+export const SPRING_APP_DIR = 'dungeon-web';
+/** source: spring の課題の Java のパッケージ（フォルダ） */
+const SPRING_PACKAGE_DIR = 'com/example/dungeon';
+
+/** spring の課題で、ひな形・配るファイルを置く場所（章のフォルダからの相対）。〜Test.java はテストのフォルダ */
+export function springPathOf(file: string): string {
+  const kind = file.endsWith('Test.java') ? 'test' : 'main';
+  return `${SPRING_APP_DIR}/src/${kind}/java/${SPRING_PACKAGE_DIR}/${file}`;
+}
+
+/** spring の課題の判定（Tests.java）を置く場所 */
+export const SPRING_JUDGE_PATH = `${SPRING_APP_DIR}/src/test/java/${SPRING_PACKAGE_DIR}/JqStagesTest.java`;
 
 /** 作業フォルダの中の章のフォルダ名（p02 → ch02） */
 export function chapterDirOf(project: Pick<ProjectContent, 'chapter'>): string {
@@ -38,7 +56,7 @@ export function buildCheckJava(
   if (begin < 0 || end < 0) throw new Error('Check.java の雛形に @@CONFIG の印が無い');
   const lineStart = template.lastIndexOf('\n', begin) + 1;
   const indent = template.slice(lineStart, begin);
-  const source = project.source === 'class' ? 'class' : 'compact';
+  const source = project.source === 'compact' ? 'compact' : project.source;
   const config = [
     `// @@CONFIG-BEGIN（workspace-build が書き換える）`,
     `static final String PROJECT = ${toJavaStringLiteral(project.id)};`,
@@ -113,17 +131,20 @@ export function buildLocalJqCases(project: ProjectContent): string {
   });
 }
 
-/** Cmd+Shift+B（既定のビルドタスク）で java Check.java を動かす */
-export function tasksJson(cwd: string): string {
+/**
+ * Cmd+Shift+B（既定のビルドタスク）で java Check.java を動かす。
+ * spring の課題は sh mvnw test（mvnw の実行権限が展開で消えても動くように sh で動かす）
+ */
+export function tasksJson(cwd: string, spring = false): string {
   return `${JSON.stringify(
     {
       version: '2.0.0',
       tasks: [
         {
-          label: '判定する（java Check.java）',
+          label: spring ? '判定する（./mvnw test）' : '判定する（java Check.java）',
           type: 'process',
-          command: 'java',
-          args: ['Check.java'],
+          command: spring ? 'sh' : 'java',
+          args: spring ? ['mvnw', 'test'] : ['Check.java'],
           options: { cwd },
           group: { kind: 'build', isDefault: true },
           presentation: { reveal: 'always', panel: 'shared', clear: true, focus: false },
@@ -177,6 +198,11 @@ export function workspaceReadme(projects: ProjectContent[]): string {
     '',
     '- `Check.java` は判定用です。直さないでください。',
     '- `.jq/` は判定用のファイルです（VS Code では隠しています）。消さないでください。',
+    ...(projects.some((p) => p.source === 'spring')
+      ? [
+          `- ch09/ は Spring Boot のプロジェクト（${SPRING_APP_DIR}/）です。\`Cmd+Shift+B\` で \`sh mvnw test\` が動きます。判定は \`src/test/java/…/JqStagesTest.java\` です（直さないでください）。最初の1回は、Maven と依存のダウンロードで数分かかります（インターネットが要ります）。`,
+        ]
+      : []),
     '',
     '## よくあるつまずき',
     '',
@@ -194,6 +220,30 @@ export function versionText(contentVersion: string, projects: ProjectContent[]):
   return [`content ${contentVersion}`, ...projects.map((p) => `${p.id} rev${p.rev}`), ''].join(
     '\n',
   );
+}
+
+/** Spring Boot の課題の章のフォルダ（chNN/dungeon-web/ のプロジェクトと .vscode/） */
+export function springChapterFiles(
+  project: ProjectContent,
+  skeleton: WorkspaceFile[],
+  contentVersion: string,
+): WorkspaceFile[] {
+  const dir = chapterDirOf(project);
+  if (project.tests === null) throw new Error(`${project.id}: spring の課題には Tests.java が要る`);
+  return [
+    ...skeleton.map((f) => ({ ...f, path: `${dir}/${SPRING_APP_DIR}/${f.path}` })),
+    ...project.starter.map((f) => ({ path: `${dir}/${springPathOf(f.path)}`, content: f.content })),
+    ...project.given.map((f) => ({ path: `${dir}/${springPathOf(f.path)}`, content: f.content })),
+    {
+      path: `${dir}/${SPRING_JUDGE_PATH}`,
+      content: buildCheckJava(project.tests, project, contentVersion),
+    },
+    {
+      path: `${dir}/.vscode/tasks.json`,
+      content: tasksJson(`\${workspaceFolder}/${SPRING_APP_DIR}`, true),
+    },
+    { path: `${dir}/.vscode/settings.json`, content: SETTINGS_JSON },
+  ];
 }
 
 /** 1つの課題の章のフォルダ（chNN/ の中身。パスは chNN/ から始まる） */
@@ -225,6 +275,8 @@ export function workspaceFiles(
   harness: HarnessSources,
   template: string,
   contentVersion: string,
+  /** spring の課題の、spring/ フォルダの中身（課題 ID → ファイル） */
+  skeletons: Record<string, WorkspaceFile[]> = {},
 ): WorkspaceFile[] {
   return [
     { path: 'README.md', content: workspaceReadme(projects) },
@@ -232,7 +284,11 @@ export function workspaceFiles(
     // 全体を開いたときも、開いているファイルのフォルダで判定する
     { path: '.vscode/tasks.json', content: tasksJson('${fileDirname}') },
     { path: '.vscode/settings.json', content: SETTINGS_JSON },
-    ...projects.flatMap((p) => chapterFiles(p, harness, template, contentVersion)),
+    ...projects.flatMap((p) =>
+      p.source === 'spring'
+        ? springChapterFiles(p, skeletons[p.id] ?? [], contentVersion)
+        : chapterFiles(p, harness, template, contentVersion),
+    ),
   ];
 }
 
@@ -243,7 +299,13 @@ const FIXED_TIME = new Date('2026-01-01T00:00:00Z');
 export function zipFiles(files: WorkspaceFile[], prefix: string): Uint8Array {
   const tree: Zippable = {};
   for (const f of [...files].sort((a, b) => a.path.localeCompare(b.path))) {
-    tree[prefix + f.path] = [strToU8(f.content), { mtime: FIXED_TIME, level: 9 }];
+    // 権限のあるファイル（mvnw）は Unix（os: 3）の属性で 0o755 を付ける（設計書 6-7）
+    tree[prefix + f.path] = [
+      strToU8(f.content),
+      f.mode === undefined
+        ? { mtime: FIXED_TIME, level: 9 }
+        : { mtime: FIXED_TIME, level: 9, os: 3, attrs: ((0o100000 | f.mode) << 16) >>> 0 },
+    ];
   }
   return zipSync(tree, { mtime: FIXED_TIME });
 }
