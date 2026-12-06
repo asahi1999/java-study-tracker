@@ -1,15 +1,18 @@
-// おかえりの宝箱の易しい解き直し（設計書 9-5、F-BACK-2）。ステップ画面の上の帯と、終えたあとのボタン
+// 解き直しの帯（ステップ画面の上）と、終えたあとのボタン。
+// おかえりの宝箱の易しい解き直し（設計書 9-5、F-BACK-2）と、ウォームアップの解き直し（F-REV-1）で使う
 import { Link, useNavigate } from 'react-router-dom';
 
 import { useServices } from '@/app/services';
 import { buttonClass } from '@/components/game/buttonStyles';
+import { type ReviewKind, skipWarmup } from '@/db/v2/reviews';
 import { finishReview } from '@/db/v2/welcome';
 
-export function ReviewBanner() {
+export function ReviewBanner({ kind }: { kind: ReviewKind; stepId: string }) {
   const { now } = useServices();
   const navigate = useNavigate();
   const skip = async () => {
-    await finishReview(now().toISOString());
+    if (kind === 'chest') await finishReview(now().toISOString());
+    else await skipWarmup(now());
     navigate('/');
   };
   return (
@@ -19,13 +22,13 @@ export function ReviewBanner() {
         前にクリアした問題の解き直しです。前に書いたコードはそのまま残ります。
       </span>
       <button type="button" onClick={() => void skip()} className={buttonClass('ghost', 'sm')}>
-        飛ばす
+        {kind === 'chest' ? '飛ばす' : '今日は飛ばす'}
       </button>
     </p>
   );
 }
 
-/** 解き直しを終えたら、ふだんの「次の1ステップ」に戻る */
+/** 解き直しを終えたら、ふだんの「次の1ステップ」に戻る（ウォームアップの2問目はホームの帯から） */
 export function ReviewDoneActions() {
   return (
     <Link to="/" className={buttonClass('primary', 'md', 'w-full')}>

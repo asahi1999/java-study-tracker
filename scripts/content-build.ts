@@ -51,6 +51,7 @@ export function toSummary(p: LoadedProblem): StepSummary {
     render: f.render,
     concepts: f.concepts ?? [],
     showcase: f.showcase,
+    tiles: f.tiles ?? {},
   };
 }
 

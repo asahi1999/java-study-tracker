@@ -16,13 +16,16 @@ export function WorkPicture({
   render,
   size,
   label,
+  tiles,
 }: {
   output: string;
   render: 'text' | 'tiles';
   size: number;
   label: string;
+  /** 英大文字 → 魔物のタイル（後続 F-TILE-2） */
+  tiles?: Readonly<Record<string, string>>;
 }) {
-  const layout = useMemo(() => layoutTiles(output), [output]);
+  const layout = useMemo(() => layoutTiles(output, tiles), [output, tiles]);
   if (render === 'tiles' && layout.kind === 'grid') {
     return <TileGrid grid={layout.grid} size={size} label={label} />;
   }

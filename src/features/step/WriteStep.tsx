@@ -19,9 +19,9 @@ import {
   recordHint,
   saveShowcase,
 } from '@/db/v2/progress';
+import { recordReviewPass, type ReviewKind } from '@/db/v2/reviews';
 import { type ClearRewards, rewardsAfterClear } from '@/db/v2/rewards';
 import type { Draft } from '@/db/v2/types';
-import { finishReview } from '@/db/v2/welcome';
 import type { ResultWhere } from '@/domain/ask/askText';
 import { dexHitsOf } from '@/domain/java/diagnostics';
 import { findOutputHazards, findProhibited, type ProhibitedHit } from '@/domain/java/prohibited';
@@ -63,7 +63,7 @@ type Props = {
   initiallyCleared: boolean;
   onSaveState: (s: SaveState) => void;
   /** おかえりの宝箱の易しい解き直し（設計書 9-5）。書きかけは使わず、ひな形から。保存もしない */
-  review?: boolean;
+  review?: ReviewKind | null;
 };
 
 const isMac =
@@ -103,7 +103,7 @@ export function WriteStep({
   initialHints,
   initiallyCleared,
   onSaveState,
-  review = false,
+  review = null,
 }: Props) {
   const draft = review ? undefined : savedDraft;
   const { runner, now, content } = useServices();
@@ -134,6 +134,8 @@ export function WriteStep({
   // 「最初のコードに戻す」で中身を置き換えている間（それを「コードを変えた」と数えない）
   const resettingRef = useRef(false);
   const mountedRef = useRef(true);
+  // この画面で一度でも失敗かエラーになったか（解き直しの箱を進めるかに使う。F-REV-1）
+  const missedRef = useRef(false);
   // このステップで最後に出たエラーの行（図鑑の捕獲の抜粋に使う。設計書 9-4）
   const lastErrorLines = useRef(new Map<string, number | null>());
   const [revNotice, setRevNotice] = useState(draft !== undefined && draft.rev !== step.rev);
@@ -241,12 +243,17 @@ export function WriteStep({
         setDexNew(discovered);
         setDexKnown(hits.map((h) => h.id).filter((id) => !discovered.includes(id)));
       }
-      if (!isCleared(r)) return;
+      if (!isCleared(r)) {
+        missedRef.current = true;
+        return;
+      }
       if (mountedRef.current) setEverCleared(true);
       if (step.showcase) {
         await saveShowcase(step.id, { [LEARNER_FILE]: code }, outputOf(r) ?? '');
       }
-      if (review) await finishReview(at);
+      const reviewed = review
+        ? await recordReviewPass(step.id, review, !missedRef.current, new Date(at))
+        : null;
       const firstClear = progress?.firstClear ?? false;
       const got = await rewardsAfterClear(
         courseSteps(content.course),
@@ -254,6 +261,7 @@ export function WriteStep({
         step.id,
         firstClear,
         content.course,
+        { now: new Date(at), reviewPoint: reviewed?.point ?? false },
       );
       if (mountedRef.current) setRewards(got);
     },
@@ -650,6 +658,7 @@ export function WriteStep({
               tileSize={tileSize}
               output={outputOf(result)}
               render={step.render}
+              tiles={step.tiles}
               target={target}
               emptyText={emptyOutputText(result, canRunInBrowser)}
               // 時間切れ・出力の上限で止めたときは、手元では同じにならない（手元では止まらない）

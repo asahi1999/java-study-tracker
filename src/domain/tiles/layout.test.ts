@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
+import { MONSTER_TILES } from '../../content/schema.ts';
 import { describeGrid, isWide, layoutTiles, legendOf, MAX_COLS, MAX_ROWS } from './layout.ts';
-import { CONTRAST_PAIRS, contrastRatio, tileOf } from './tileTable.ts';
+import {
+  CONTRAST_PAIRS,
+  contrastRatio,
+  MONSTER_TILE_NAMES,
+  SPRITES,
+  TILE_LABELS,
+  tileOf,
+} from './tileTable.ts';
 
 function grid(output: string) {
   const r = layoutTiles(output);
@@ -23,6 +31,36 @@ describe('tileOf（設計書 8-2）', () => {
     ['あ', 'glyph'],
   ])('%j → %s', (ch, tile) => {
     expect(tileOf(ch)).toBe(tile);
+  });
+});
+
+describe('魔物のタイル（後続 F-TILE-2）', () => {
+  it('問題の tiles で割り当てた英大文字だけ魔物にする（小文字・割り当て外・知らない名前は今までどおり）', () => {
+    const tiles = { S: 'slime', C: 'chaser', X: 'unknown' };
+    expect(tileOf('S', tiles)).toBe('slime');
+    expect(tileOf('C', tiles)).toBe('chaser');
+    expect(tileOf('B', tiles)).toBe('glyph');
+    expect(tileOf('X', tiles)).toBe('glyph');
+    expect(tileOf('s', tiles)).toBe('glyph');
+    expect(tileOf('S')).toBe('glyph');
+  });
+
+  it('スキーマの魔物の名前と、絵・読み上げの名前がそろっている（8×8）', () => {
+    expect([...MONSTER_TILE_NAMES]).toEqual([...MONSTER_TILES]);
+    for (const name of MONSTER_TILE_NAMES) {
+      expect(SPRITES[name], name).toHaveLength(8);
+      for (const row of SPRITES[name]) expect(row, name).toHaveLength(8);
+      expect(TILE_LABELS[name]).not.toBe('');
+    }
+  });
+
+  it('格子に描き、読み上げと凡例に名前が出る', () => {
+    const r = layoutTiles('#S.#\n#.@B\n', { S: 'slime' });
+    if (r.kind !== 'grid') throw new Error('too-big');
+    expect(r.grid.cells.find((c) => c.ch === 'S')?.tile).toBe('slime');
+    expect(r.grid.cells.find((c) => c.ch === 'B')?.tile).toBe('glyph');
+    expect(describeGrid(r.grid)).toBe('タイル 4×2。勇者1、スライム1、文字1、壁3、床2');
+    expect(legendOf(r.grid).map((l) => l.tile)).toContain('slime');
   });
 });
 

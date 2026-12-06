@@ -21,7 +21,25 @@ export type TileName =
   | 'bar-empty'
   | 'bar-cap'
   | 'digit'
-  | 'glyph';
+  | 'glyph'
+  // 魔物（後続 F-TILE-2）。問題の tiles で英大文字に割り当てたときだけ使う
+  | MonsterTile;
+
+/** 魔物のタイル（src/content/schema.ts の MONSTER_TILES と同じ並び） */
+export const MONSTER_TILE_NAMES = [
+  'slime',
+  'bat',
+  'skeleton',
+  'chaser',
+  'ghost',
+  'dragon',
+  'npc',
+] as const;
+export type MonsterTile = (typeof MONSTER_TILE_NAMES)[number];
+
+function isMonster(name: string): name is MonsterTile {
+  return (MONSTER_TILE_NAMES as readonly string[]).includes(name);
+}
 
 const CHAR_TILES: Record<string, TileName> = {
   ' ': 'void',
@@ -45,7 +63,13 @@ const CHAR_TILES: Record<string, TileName> = {
   ']': 'bar-cap',
 };
 
-export function tileOf(ch: string): TileName {
+/**
+ * 文字 → タイル。tiles は問題の前書きの割り当て（英大文字 → 魔物の名前。後続 F-TILE-2）。
+ * 割り当てていない英大文字は「文字」のまま
+ */
+export function tileOf(ch: string, tiles: Readonly<Record<string, string>> = {}): TileName {
+  const monster = /^[A-Z]$/.test(ch) ? tiles[ch] : undefined;
+  if (monster && isMonster(monster)) return monster;
   if (ch >= '0' && ch <= '9') return 'digit';
   return CHAR_TILES[ch] ?? 'glyph';
 }
@@ -72,11 +96,19 @@ export const TILE_LABELS: Record<TileName, string> = {
   'bar-cap': 'バーの端',
   digit: '数字',
   glyph: '文字',
+  slime: 'スライム',
+  bat: 'コウモリ',
+  skeleton: 'ガイコツ',
+  chaser: '追ってくる魔物',
+  ghost: 'ゆうれい',
+  dragon: 'ドラゴン',
+  npc: '村人',
 };
 
 /** 読み上げで先に言う順（目立つもの → 地形） */
 export const TILE_ORDER: TileName[] = [
   'hero',
+  ...MONSTER_TILE_NAMES,
   'stairs-down',
   'stairs-up',
   'torch',
@@ -128,6 +160,8 @@ export const PALETTE: Record<string, string> = {
   E: '#3d3854', // バー（空）
   R: '#b8694a', // れんが（おみやげ）
   B: '#d0845f', // れんがの明るい面（おみやげ）
+  u: '#b8a2f2', // 魔物の体（rune の明るい色）
+  U: '#8f78d8', // 魔物の輪郭・影
 };
 
 /** 文字のタイルの地と文字の色（数字・そのほか） */
@@ -350,6 +384,77 @@ export const SPRITES: Record<string, readonly string[]> = {
     'kkkkkpkk',
     'kkkpppkk',
   ],
+  // 魔物（後続 F-TILE-2。問題の tiles で英大文字に割り当てる）。地は床、図は rune 系（05-visual-design.md 6-2）
+  slime: [
+    'dddddddd',
+    'dddddddd',
+    'dddUUddd',
+    'ddUuuUdd',
+    'dUukukUd',
+    'dUuuuuUd',
+    'UUUUUUUU',
+    'dddddddd',
+  ],
+  bat: [
+    'dddddddd',
+    'UddddddU',
+    'UUdUUdUU',
+    'UuUuuUuU',
+    'dUuukuUd',
+    'ddUuuUdd',
+    'dddUUddd',
+    'dddddddd',
+  ],
+  skeleton: [
+    'ddpppddd',
+    'dpkpkpdd',
+    'ddpppddd',
+    'dpdpdpdd',
+    'ddpppddd',
+    'ddpdpddd',
+    'dpdddpdd',
+    'dddddddd',
+  ],
+  chaser: [
+    'ddUUUUdd',
+    'dUuuuuUd',
+    'Uururuud',
+    'UuuuuuUd',
+    'dUuUuUdd',
+    'dUdUdUdd',
+    'Uddddddd',
+    'dddddddd',
+  ],
+  ghost: [
+    'ddpppddd',
+    'dpppppdd',
+    'pkpkpppd',
+    'pppppppd',
+    'pppppppd',
+    'pppppppd',
+    'pdpdpdpd',
+    'dddddddd',
+  ],
+  dragon: [
+    'dddddUUd',
+    'ddddUuku',
+    'UddUuuuu',
+    'uUUuuUdd',
+    'duuuuuUd',
+    'dduUuUUd',
+    'ddUdUddd',
+    'dddddddd',
+  ],
+  npc: [
+    'ddTTTddd',
+    'ddpppddd',
+    'ddpkpddd',
+    'dwwwwwdd',
+    'wdwwwdwd',
+    'ddwwwddd',
+    'ddwdwddd',
+    'dddddddd',
+  ],
 };
 
 /**
@@ -405,6 +510,10 @@ export const CONTRAST_PAIRS: { tile: string; ground: string; figure: string }[] 
   { tile: 'bar-cap', ground: PALETTE.k, figure: PALETTE.p },
   { tile: 'floor-moss（苔 対 床の地）', ground: PALETTE.d, figure: PALETTE.n },
   { tile: 'wall-brick（れんが 対 床の地）', ground: PALETTE.d, figure: PALETTE.R },
+  { tile: '魔物の体（slime など 対 床の地）', ground: PALETTE.d, figure: PALETTE.u },
+  { tile: '魔物の輪郭（対 床の地）', ground: PALETTE.d, figure: PALETTE.U },
+  { tile: 'skeleton・ghost（骨 対 床の地）', ground: PALETTE.d, figure: PALETTE.p },
+  { tile: 'npc（服 対 床の地）', ground: PALETTE.d, figure: PALETTE.w },
   { tile: 'digit', ground: GLYPH_COLORS.ground, figure: GLYPH_COLORS.digit },
   { tile: 'glyph', ground: GLYPH_COLORS.ground, figure: GLYPH_COLORS.glyph },
 ];

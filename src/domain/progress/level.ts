@@ -38,8 +38,10 @@ export type LevelInfo = {
 export function levelInfo(
   steps: StepSummary[],
   progress: (ProgressLike & { points: number })[],
+  /** 解き直しの正解の点（meta.reviewPoints。後続 F-REV-1） */
+  reviewPoints = 0,
 ): LevelInfo {
-  const total = totalPoints(progress);
+  const total = totalPoints(progress) + reviewPoints;
   const level = levelOf(total);
   const base = pointsForLevel(level);
   const need = pointsForLevel(level + 1) - total;

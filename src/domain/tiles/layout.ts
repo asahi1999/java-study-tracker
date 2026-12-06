@@ -61,7 +61,11 @@ function lineWidth(line: string): number {
   return w;
 }
 
-export function layoutTiles(output: string): LayoutResult {
+/** tiles は問題の前書きの魔物の割り当て（英大文字 → 魔物の名前。後続 F-TILE-2） */
+export function layoutTiles(
+  output: string,
+  tiles: Readonly<Record<string, string>> = {},
+): LayoutResult {
   const lines = outputLines(output);
   const rows = lines.length;
   const cols = lines.reduce((m, l) => Math.max(m, lineWidth(l)), 0);
@@ -72,7 +76,7 @@ export function layoutTiles(output: string): LayoutResult {
     let x = 0;
     for (const ch of line) {
       const wide = isWide(ch);
-      const tile = tileOf(ch);
+      const tile = tileOf(ch, tiles);
       cells.push({ x, y, tile, ch, wide });
       counts[tile] = (counts[tile] ?? 0) + 1;
       x += wide ? 2 : 1;

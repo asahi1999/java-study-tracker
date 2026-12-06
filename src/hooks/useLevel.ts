@@ -1,15 +1,25 @@
-// レベルと「次まで ◯ステップ」（設計書 9-2）。progress から毎回計算する
+// レベルと「次まで ◯ステップ」（設計書 9-2）。progress と解き直しの点から毎回計算する
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 
 import { useServices } from '@/app/services';
 import { v2db } from '@/db/v2/database';
+import { getMeta } from '@/db/v2/meta';
 import { type LevelInfo, levelInfo } from '@/domain/progress/level';
 import { courseSteps } from '@/domain/progress/nextStep';
 
 export function useLevel(): LevelInfo | null {
   const { content } = useServices();
-  const progress = useLiveQuery(() => v2db.progress.toArray(), []);
+  const data = useLiveQuery(
+    async () => ({
+      progress: await v2db.progress.toArray(),
+      reviewPoints: (await getMeta('reviewPoints'))?.total ?? 0,
+    }),
+    [],
+  );
   const steps = useMemo(() => courseSteps(content.course), [content.course]);
-  return useMemo(() => (progress ? levelInfo(steps, progress) : null), [steps, progress]);
+  return useMemo(
+    () => (data ? levelInfo(steps, data.progress, data.reviewPoints) : null),
+    [steps, data],
+  );
 }

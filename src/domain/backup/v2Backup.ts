@@ -106,6 +106,13 @@ const metaSchema = z.discriminatedUnion('key', [
     detail: sn,
   }),
   z.object({ key: z.literal('shortcut'), enabled: z.boolean(), at: s }),
+  z.object({ key: z.literal('warmup'), day: s, done: n.int().min(0), skipped: z.boolean() }),
+  z.object({
+    key: z.literal('reviewPoints'),
+    total: n.int().min(0),
+    day: s,
+    today: n.int().min(0),
+  }),
 ]);
 
 const progressSchema = z.object({

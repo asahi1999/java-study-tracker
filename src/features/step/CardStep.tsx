@@ -145,6 +145,7 @@ export function CardStep({ step, canRun }: Props) {
                       tileSize={tileSize}
                       output={outputOf(result)}
                       render={step.render}
+                      tiles={step.tiles}
                     />
                     {/* 例が例外で止まったら、行と型を出す（「InputMismatchException で止まる」を試す説明カードのため） */}
                     {result.kind === 'judged' && result.asIs?.error && (

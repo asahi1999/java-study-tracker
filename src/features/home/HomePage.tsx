@@ -23,6 +23,7 @@ import { JavaStatusChip } from './JavaStatusChip';
 import { MigrationBanner } from './MigrationBanner';
 import { NextStepCard } from './NextStepCard';
 import { ProjectNextCard } from './ProjectNextCard';
+import { WarmupBanner } from './WarmupBanner';
 import { WelcomeBanner } from './Welcome';
 
 export function HomePage() {
@@ -82,6 +83,7 @@ export function HomePage() {
       <div className="grid gap-6 lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[460px_minmax(0,1fr)]">
         <div className="grid content-start gap-3">
           <WelcomeBanner />
+          <WarmupBanner />
           <InstallCard />
           {next === null ? (
             <p role="status" className="text-sm text-ink-dim">

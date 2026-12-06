@@ -1,5 +1,5 @@
-// 技カード（設計書 9-3、F-CARD-1）。銅は「その技を含むステップを初めてクリア」。
-// 過去のクリアからも埋める（フェーズ1から progress に残っている分。13章）。銀・金は後続
+// 技カード（設計書 9-3、F-CARD-1・2）。銅は「その技を含むステップを初めてクリア」。
+// 過去のクリアからも埋める（フェーズ1から progress に残っている分。13章）。銀・金は domain/progress/review.ts
 import type { Concept, StepSummary } from '../../content/schema.ts';
 import type { TechCard } from '../../db/v2/types.ts';
 
@@ -35,6 +35,18 @@ export function missingBronze(
       goldAt: null,
       lastCorrectAt: at,
     }));
+}
+
+/** ランクの表示名 */
+export const RANK_LABELS: Record<TechCard['rank'], string> = {
+  bronze: '銅',
+  silver: '銀',
+  gold: '金',
+};
+
+/** ランクが上がった日（無ければ銅の日） */
+export function rankDate(card: TechCard): string {
+  return card.goldAt ?? card.silverAt ?? card.bronzeAt;
 }
 
 export type CardView = { concept: Concept; card: TechCard | null };

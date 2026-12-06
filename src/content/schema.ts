@@ -421,6 +421,8 @@ export type StepSummary = {
   concepts: string[];
   /** 作品に飾る問題か（F-WORK-1） */
   showcase: boolean;
+  /** 英大文字 → 魔物のタイル（後続 F-TILE-2。作品の絵にも使う）。無ければ {} */
+  tiles?: Record<string, string>;
 };
 
 export type GeneratedChapter = Omit<CourseChapter, 'project'> & {

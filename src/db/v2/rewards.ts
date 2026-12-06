@@ -1,11 +1,13 @@
-// 技カード（銅）の記録（設計書 9-3）。過去のクリアからも埋める
+// 技カード（銅・銀・金）の記録（設計書 9-3）。銅は過去のクリアからも埋める
 import type { Concept, GeneratedCourse, StepSummary } from '@/content/schema';
 import { missingBronze } from '@/domain/progress/cards';
 import { levelOf, totalPoints } from '@/domain/progress/level';
 import { firstOpenStage } from '@/domain/progress/projects';
+import { promoteCards } from '@/domain/progress/review';
 import { chapterRemaining } from '@/domain/progress/works';
 
 import { v2db } from './database';
+import { getMeta } from './meta';
 import type { TechCard } from './types';
 
 /** まだ無い銅のカードを書く。書いたカードを返す（クリアの表示に「手に入れた技カード」を出すため） */
@@ -18,11 +20,36 @@ export async function syncBronzeCards(steps: StepSummary[]): Promise<TechCard[]>
   });
 }
 
+/**
+ * 正解したステップの技のカードを、日が空いていれば銀・金に上げる（後続 F-CARD-2。解き直しも含む）。
+ * 上がったカードを返す
+ */
+export async function promoteAfterPass(
+  steps: StepSummary[],
+  stepId: string,
+  now: Date,
+): Promise<{ conceptId: string; rank: 'silver' | 'gold' }[]> {
+  const conceptIds = steps.find((s) => s.id === stepId)?.concepts ?? [];
+  if (conceptIds.length === 0) return [];
+  return v2db.transaction('rw', v2db.cards, async () => {
+    const cards = (await v2db.cards.bulkGet(conceptIds)).filter(
+      (c): c is TechCard => c !== undefined,
+    );
+    const { updated, promoted } = promoteCards(cards, conceptIds, now);
+    if (updated.length > 0) await v2db.cards.bulkPut(updated);
+    return promoted;
+  });
+}
+
 export type ClearRewards = {
   /** レベルが上がったときだけ（05-visual-design.md 7-9「Lv 7 → 8」） */
   levelUp: { from: number; to: number } | null;
   /** このクリアで手に入れた技カード */
   cards: Concept[];
+  /** この正解で銀・金に上がった技カード */
+  promoted?: { concept: Concept; rank: 'silver' | 'gold' }[];
+  /** 解き直しの正解で点を足した（1日2点まで） */
+  reviewPoint?: boolean;
   /** このクリアで章の必須のステップが全部そろった（作品の版が上がる）ときだけ */
   chapterDone?: ChapterDone | null;
 };
@@ -33,7 +60,12 @@ export type ChapterDone = {
   version: string;
   adds: string;
   /** その章で一番新しく飾った自分の出力（無ければ null） */
-  showcase: { title: string; output: string; render: 'text' | 'tiles' } | null;
+  showcase: {
+    title: string;
+    output: string;
+    render: 'text' | 'tiles';
+    tiles?: Record<string, string>;
+  } | null;
   /** その章の手元課題の最初の未クリアの段階（第0章と、全部済のときは null） */
   project: { id: string; title: string; n: number; minutes: number } | null;
 };
@@ -57,7 +89,7 @@ async function chapterDoneAfter(
     if (!s.showcase || p?.status !== 'cleared' || !p.showcase || !p.clearedAt) continue;
     if (p.clearedAt >= latestAt) {
       latestAt = p.clearedAt;
-      showcase = { title: s.title, output: p.showcase.output, render: s.render };
+      showcase = { title: s.title, output: p.showcase.output, render: s.render, tiles: s.tiles };
     }
   }
   const summary =
@@ -87,13 +119,18 @@ export async function rewardsAfterClear(
   firstClear: boolean,
   /** 渡すと、章の完成（chapterDone）も調べる */
   course?: Pick<GeneratedCourse, 'chapters' | 'projects'>,
+  /** now を渡すと銀・金も調べる。reviewPoint は解き直しの正解で点を足したとき */
+  extra: { now?: Date; reviewPoint?: boolean } = {},
 ): Promise<ClearRewards> {
   const added = await syncBronzeCards(steps);
+  const promoted = extra.now ? await promoteAfterPass(steps, stepId, extra.now) : [];
   let levelUp: ClearRewards['levelUp'] = null;
-  if (firstClear) {
+  if (firstClear || extra.reviewPoint) {
     const progress = await v2db.progress.toArray();
-    const total = totalPoints(progress);
-    const gained = progress.find((p) => p.stepId === stepId)?.points ?? 0;
+    const total = totalPoints(progress) + ((await getMeta('reviewPoints'))?.total ?? 0);
+    const gained =
+      (firstClear ? (progress.find((p) => p.stepId === stepId)?.points ?? 0) : 0) +
+      (extra.reviewPoint ? 1 : 0);
     const from = levelOf(total - gained);
     const to = levelOf(total);
     if (to > from) levelUp = { from, to };
@@ -104,5 +141,10 @@ export async function rewardsAfterClear(
     levelUp,
     chapterDone,
     cards: added.map((c) => byId.get(c.conceptId)).filter((c): c is Concept => c !== undefined),
+    promoted: promoted.flatMap((p) => {
+      const concept = byId.get(p.conceptId);
+      return concept ? [{ concept, rank: p.rank }] : [];
+    }),
+    reviewPoint: extra.reviewPoint ?? false,
   };
 }

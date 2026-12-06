@@ -149,7 +149,19 @@ export type MetaJava = {
   detail: string | null;
 };
 export type MetaShortcut = { key: 'shortcut'; enabled: boolean; at: string };
+/** ウォームアップの解き直し（F-REV-1）: その日に終えた数と「今日は飛ばす」 */
+export type MetaWarmup = { key: 'warmup'; day: string; done: number; skipped: boolean };
+/** 解き直しの正解の点（1日2点まで。設計書 9-2）。合計と、その日の分 */
+export type MetaReviewPoints = { key: 'reviewPoints'; total: number; day: string; today: number };
 
 export type Meta =
-  MetaApp | MetaSettings | MetaMigration | MetaWelcome | MetaOnboarding | MetaJava | MetaShortcut;
+  | MetaApp
+  | MetaSettings
+  | MetaMigration
+  | MetaWelcome
+  | MetaOnboarding
+  | MetaJava
+  | MetaShortcut
+  | MetaWarmup
+  | MetaReviewPoints;
 export type MetaKey = Meta['key'];

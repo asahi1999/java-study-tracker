@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import { useServices } from '@/app/services';
 import { v2db } from '@/db/v2/database';
-import { type CardView, cardViews } from '@/domain/progress/cards';
+import { type CardView, cardViews, RANK_LABELS, rankDate } from '@/domain/progress/cards';
 import { dexNo, type DexView, dexViews, englishNameOf } from '@/domain/progress/dex';
 import { RuneMark } from '@/features/step/DexDiscoveries';
 import { toDateString } from '@/lib/date';
@@ -62,7 +62,11 @@ function TechCardTile({
         <span className={CARD_TITLE}>{concept.name}</span>
         <span className="mt-1 line-clamp-3 text-xs text-ink-dim">{concept.oneLine}</span>
         <span className="mt-auto shrink-0 pt-1 text-xs text-ink-faint">
-          <span className="sr-only">ランク</span>銅 {shortDate(card.bronzeAt)}
+          <span className="sr-only">ランク</span>
+          <span className={card.rank === 'bronze' ? '' : 'font-bold text-torch-text'}>
+            {RANK_LABELS[card.rank]}
+          </span>{' '}
+          {shortDate(rankDate(card))}
         </span>
       </button>
     </li>
@@ -78,7 +82,7 @@ function CardsTab({ views }: { views: CardView[] }) {
       <p className="text-sm text-ink-dim">
         {have === 0
           ? `技カード 0 / ${views.length} 枚。最初の1枚は第0章で。`
-          : `技カード ${have} / ${views.length} 枚。その技を使うステップを初めてクリアすると、銅のカードになります。カードを押すと詳しく見られます。`}
+          : `技カード ${have} / ${views.length} 枚。その技を使うステップを初めてクリアすると銅、7日以上空けてまた正解すると銀、さらに30日以上空けて正解すると金になります。カードを押すと詳しく見られます。`}
       </p>
       {selected?.card && (
         <section
@@ -89,6 +93,8 @@ function CardsTab({ views }: { views: CardView[] }) {
           <p className="mt-1 text-sm">{selected.concept.oneLine}</p>
           <p className="mt-2 text-xs text-ink-dim">
             第{selected.concept.chapter}章 ・ 銅 {shortDate(selected.card.bronzeAt)}
+            {selected.card.silverAt && ` ・ 銀 ${shortDate(selected.card.silverAt)}`}
+            {selected.card.goldAt && ` ・ 金 ${shortDate(selected.card.goldAt)}`}
           </p>
         </section>
       )}

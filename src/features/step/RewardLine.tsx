@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 
 import { buttonClass } from '@/components/game/buttonStyles';
 import type { ChapterDone, ClearRewards } from '@/db/v2/rewards';
+import { RANK_LABELS } from '@/domain/progress/cards';
 import { WORK_TITLE, WorkPicture } from '@/features/works/workParts';
 
 /** 火の粉（4方向。ドット 4px） */
@@ -64,6 +65,7 @@ export function ChapterDoneCard({ done }: { done: ChapterDone }) {
           <WorkPicture
             output={done.showcase.output}
             render={done.showcase.render}
+            tiles={done.showcase.tiles}
             size={16}
             label={`第${done.number}章の作品「${done.showcase.title}」の自分の出力`}
           />
@@ -88,7 +90,15 @@ export function ChapterDoneCard({ done }: { done: ChapterDone }) {
 }
 
 export function RewardLine({ rewards }: { rewards: ClearRewards | null | undefined }) {
-  if (!rewards || (!rewards.levelUp && rewards.cards.length === 0 && !rewards.chapterDone)) {
+  const promoted = rewards?.promoted ?? [];
+  if (
+    !rewards ||
+    (!rewards.levelUp &&
+      rewards.cards.length === 0 &&
+      !rewards.chapterDone &&
+      promoted.length === 0 &&
+      !rewards.reviewPoint)
+  ) {
     return null;
   }
   return (
@@ -110,6 +120,26 @@ export function RewardLine({ rewards }: { rewards: ClearRewards | null | undefin
           ))}
           を手に入れました
         </p>
+      )}
+      {promoted.length > 0 && (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-ink-dim">
+          技カード
+          {promoted.map(({ concept, rank }) => (
+            <Link
+              key={concept.id}
+              to="/dex"
+              aria-label={`${concept.name}（${RANK_LABELS[rank]}）`}
+              className="notch-2 bg-panel-2 px-2 py-1 font-mono text-torch-text hover:bg-line focus-visible:shadow-focus-in focus-visible:outline-none"
+            >
+              {concept.name}
+              <span className="ml-1 font-sans text-ink">{RANK_LABELS[rank]}</span>
+            </Link>
+          ))}
+          に上がりました（日を空けて、また正解できたので）
+        </p>
+      )}
+      {rewards.reviewPoint && (
+        <p className="text-xs text-ink-dim">解き直しの正解で 1 点（1日2点まで）</p>
       )}
       {rewards.chapterDone && <ChapterDoneCard done={rewards.chapterDone} />}
     </div>

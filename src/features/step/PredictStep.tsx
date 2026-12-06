@@ -10,8 +10,8 @@ import { TileOutput } from '@/components/tiles/TileOutput';
 import { buildPlainRunJob } from '@/content/runJob';
 import type { StepContent } from '@/content/schema';
 import { recordAttempt, recordHint } from '@/db/v2/progress';
+import { recordReviewPass, type ReviewKind } from '@/db/v2/reviews';
 import { type ClearRewards, rewardsAfterClear } from '@/db/v2/rewards';
-import { finishReview } from '@/db/v2/welcome';
 import { samePredict } from '@/domain/judge/predict';
 import { courseSteps } from '@/domain/progress/nextStep';
 import { useTileSize } from '@/hooks/useSettings';
@@ -28,14 +28,19 @@ import { RewardLine } from './RewardLine';
 import { outputOf, runStatusText } from './runSummary';
 import { useNextAfter } from './useCourseProgress';
 
-type Props = { step: StepContent; canRun: boolean; initialHints: number; review?: boolean };
+type Props = {
+  step: StepContent;
+  canRun: boolean;
+  initialHints: number;
+  review?: ReviewKind | null;
+};
 
 /** 選択肢の出力を見えるように（最後の改行は見せない） */
 function choiceText(c: string): string {
   return c.replace(/\n$/, '');
 }
 
-export function PredictStep({ step, canRun, initialHints, review = false }: Props) {
+export function PredictStep({ step, canRun, initialHints, review = null }: Props) {
   const { runner, now, content } = useServices();
   const tileSize = useTileSize();
   const next = useNextAfter(step.id);
@@ -55,6 +60,8 @@ export function PredictStep({ step, canRun, initialHints, review = false }: Prop
   // 答えた・答え直す、のあとにフォーカスを移す先（押したボタンが消えるため）
   const focusTarget = useRef<'result' | 'input' | null>(null);
   const mountedRef = useRef(true);
+  // この画面で一度でも間違えたか（解き直しの箱を進めるかに使う。F-REV-1）
+  const missedRef = useRef(false);
 
   // 画面を離れたら、実行中のものを止める
   useEffect(() => {
@@ -109,14 +116,20 @@ export function PredictStep({ step, canRun, initialHints, review = false }: Prop
       },
       at,
     );
-    if (!correct) return;
-    if (review) await finishReview(at);
+    if (!correct) {
+      missedRef.current = true;
+      return;
+    }
+    const reviewed = review
+      ? await recordReviewPass(step.id, review, !missedRef.current, now())
+      : null;
     const got = await rewardsAfterClear(
       courseSteps(content.course),
       content.course.concepts,
       step.id,
       progress.firstClear,
       content.course,
+      { now: now(), reviewPoint: reviewed?.point ?? false },
     );
     if (mountedRef.current) setRewards(got);
   };
@@ -292,6 +305,7 @@ export function PredictStep({ step, canRun, initialHints, review = false }: Prop
                         tileSize={tileSize}
                         output={outputOf(result)}
                         render={step.render}
+                        tiles={step.tiles}
                       />
                       {result.asIs?.error && (
                         <AsIsErrorNote error={result.asIs.error} errors={content.course.errors} />

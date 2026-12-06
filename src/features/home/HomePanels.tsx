@@ -62,6 +62,7 @@ export function HomeWorkCard() {
           <WorkPicture
             output={latest.showcase.output}
             render={latest.step.render}
+            tiles={latest.step.tiles}
             size={24}
             label={`作品「${latest.step.title}」の自分の出力`}
           />

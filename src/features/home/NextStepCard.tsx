@@ -148,9 +148,9 @@ export function NextStepCard({
   const intro = firstLines(step.body.problem ?? step.body.explain);
   const goalOutput = step.render === 'tiles' ? (step.judge?.cases[0]?.expected ?? null) : null;
   const goalGrid = useMemo(() => {
-    const l = goalOutput ? layoutTiles(goalOutput) : null;
+    const l = goalOutput ? layoutTiles(goalOutput, step.tiles) : null;
     return l?.kind === 'grid' ? l.grid : null;
-  }, [goalOutput]);
+  }, [goalOutput, step.tiles]);
   const code = draft?.files[LEARNER_FILE];
   const excerpt = code ? draftExcerpt(code, draft?.cursorLine ?? null) : null;
 

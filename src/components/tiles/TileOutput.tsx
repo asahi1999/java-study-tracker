@@ -16,7 +16,11 @@ type Props = {
   emptyText?: string;
   /** 出力の下に「手元の VS Code で動かしても…」を出す（出力があり、文字が見えているときだけ） */
   localNote?: boolean;
+  /** 英大文字 → 魔物のタイル（問題の前書きの tiles。後続 F-TILE-2） */
+  tiles?: Readonly<Record<string, string>>;
 };
+
+const NO_TILES: Readonly<Record<string, string>> = {};
 
 /** 要素の幅（ResizeObserver が無い環境では null） */
 function useWidth() {
@@ -39,11 +43,15 @@ export function TileOutput({
   tileSize = 24,
   emptyText,
   localNote = false,
+  tiles = NO_TILES,
 }: Props) {
   const [view, setView] = useState<'tiles' | 'text'>(render === 'tiles' ? 'tiles' : 'text');
   const { ref, width } = useWidth();
-  const layout = useMemo(() => (output === null ? null : layoutTiles(output)), [output]);
-  const targetLayout = useMemo(() => (target ? layoutTiles(target) : null), [target]);
+  const layout = useMemo(
+    () => (output === null ? null : layoutTiles(output, tiles)),
+    [output, tiles],
+  );
+  const targetLayout = useMemo(() => (target ? layoutTiles(target, tiles) : null), [target, tiles]);
   const tooBig = layout?.kind === 'too-big';
   const showTiles = render === 'tiles' && view === 'tiles' && !tooBig;
 

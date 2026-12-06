@@ -10,6 +10,7 @@ import type { StepContent } from '@/content/schema';
 import { isJudgedType } from '@/content/stepTypes';
 import { getDraft } from '@/db/v2/drafts';
 import { markOpened } from '@/db/v2/progress';
+import type { ReviewKind } from '@/db/v2/reviews';
 import type { Draft, Progress } from '@/db/v2/types';
 import { placeOf, projectIdOf } from '@/domain/progress/nextStep';
 import { useSessionStore } from '@/stores/sessionStore';
@@ -26,7 +27,7 @@ type Loaded =
   | { status: 'missing' }
   | { status: 'ready'; step: StepContent; draft: Draft | undefined; progress: Progress };
 
-function StepView({ stepId, review }: { stepId: string; review: boolean }) {
+function StepView({ stepId, review }: { stepId: string; review: ReviewKind | null }) {
   const { content, runner, now } = useServices();
   const { status: runnerStatus } = useRunnerStatus(runner);
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
@@ -96,7 +97,7 @@ function StepView({ stepId, review }: { stepId: string; review: boolean }) {
         place={place}
         save={isJudgedType(step.type) && !review ? save : null}
       />
-      {review && <ReviewBanner />}
+      {review && <ReviewBanner kind={review} stepId={step.id} />}
       {runnerStatus === 'unsupported' && step.type !== 'quiz' && <UnsupportedBanner />}
       {isJudgedType(step.type) ? (
         <WriteStep
@@ -120,9 +121,10 @@ function StepView({ stepId, review }: { stepId: string; review: boolean }) {
 
 export function StepPage() {
   const { stepId = '' } = useParams();
-  // ?review=1 は、おかえりの宝箱の易しい解き直し（設計書 9-5）
+  // ?review=1 は、おかえりの宝箱の易しい解き直し（設計書 9-5）。?review=warmup はウォームアップの解き直し（F-REV-1）
   const [params] = useSearchParams();
-  const review = params.get('review') === '1';
+  const param = params.get('review');
+  const review: ReviewKind | null = param === '1' ? 'chest' : param === 'warmup' ? 'warmup' : null;
   // 手元課題の段階（p00.setup など）は手元課題の画面で開く
   const project = projectIdOf(stepId);
   if (project) return <Navigate to={`/project/${project}`} replace />;

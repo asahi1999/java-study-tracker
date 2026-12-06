@@ -51,6 +51,7 @@ function WorkCard({
         <WorkPicture
           output={showcase.output}
           render={step.render}
+          tiles={step.tiles}
           size={16}
           label={`${step.title} の自分の出力`}
         />
