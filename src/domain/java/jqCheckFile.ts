@@ -321,14 +321,19 @@ function mapError(
 type CaseEv = Extract<JqEvent, { t: 'case' }>;
 type CheckEv = Extract<JqEvent, { t: 'check' }>;
 
+/** Windows の JDK では学習者の println が \r\n を出す。表示を \n にそろえる（判定は JqText が同じことをする） */
+function lf<T extends string | null | undefined>(s: T): T {
+  return (typeof s === 'string' ? s.replace(/\r\n/g, '\n') : s) as T;
+}
+
 function toCase(e: CaseEv, file: JqCheckFile): CaseResult {
   return {
     stage: e.stage,
     index: e.i,
     name: e.name,
     ok: e.ok,
-    expected: e.expected ?? null,
-    actual: e.actual ?? '',
+    expected: lf(e.expected) ?? null,
+    actual: lf(e.actual) ?? '',
     error: mapError(e.error, file),
   };
 }
@@ -338,8 +343,8 @@ function toCheck(e: CheckEv, file: JqCheckFile): CheckResult {
     stage: e.stage,
     name: e.name,
     ok: e.ok,
-    expected: e.expected ?? null,
-    actual: e.actual ?? null,
+    expected: lf(e.expected) ?? null,
+    actual: lf(e.actual) ?? null,
     error: mapError(e.error, file),
   };
 }

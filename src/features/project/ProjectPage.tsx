@@ -312,6 +312,8 @@ function WorkPanel({
       id: summary.id,
       rev: summary.rev,
       stageCount: summary.stages.length,
+      // Spring Boot の課題は、コンパイルエラーのとき Maven の形のエラーだけが出る
+      maven: project.source === 'spring',
     });
     if (reading.kind !== 'result' && reading.kind !== 'compile-error') {
       setMessage(messageOf(reading, summary, [], null));

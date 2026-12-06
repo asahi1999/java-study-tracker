@@ -275,7 +275,7 @@ content/projects/p02/
 - 確かめ方: `npm run workspace:verify`（ひな形は段階1が FAIL、模範解答は全段階 PASS と正しいクリアコード）。`expected` は `npm run workspace:verify -- --update` で作る。`--only p02` で1つだけ
 - 作業フォルダを手元で見る: `node scripts/workspace-build.ts --all --dir <フォルダ>` → 章のフォルダで `java Check.java`
 - `course.yaml` の章の `project` と、課題の `chapter` を合わせる
-- `source: spring`（p09）: `Check.java` を使わない。`spring/` にプロジェクトのひな形（`pom.xml`・`mvnw`・`.mvn/wrapper/`・`src/main/resources/`）を置き、作業フォルダの `chNN/dungeon-web/` にそのまま入る。`starter/`・`solution/`・`given/` のファイルは `src/main/java/com/example/dungeon/`（名前が `Test.java` で終わるものは `src/test/java/…`）に入る。`Tests.java` は JUnit のテスト `JqStagesTest`（`@@CONFIG` の印は Check.java と同じ）で、`./mvnw test` が段階の結果とクリアコードを出す。確かめ方は `npm run workspace:verify -- --only p09`（Maven と依存のダウンロードが要る。ふだんの `workspace:verify` は飛ばす）
+- `source: spring`（p09）: `Check.java` を使わない。`spring/` にプロジェクトのひな形（`pom.xml`・`mvnw`・`mvnw.cmd`（Windows 用。改行は CRLF のまま）・`.mvn/wrapper/`・`src/main/resources/`）を置き、作業フォルダの `chNN/dungeon-web/` にそのまま入る。`starter/`・`solution/`・`given/` のファイルは `src/main/java/com/example/dungeon/`（名前が `Test.java` で終わるものは `src/test/java/…`）に入る。`Tests.java` は JUnit のテスト `JqStagesTest`（`@@CONFIG` の印は Check.java と同じ）で、`./mvnw test` が段階の結果とクリアコードを出す。確かめ方は `npm run workspace:verify -- --only p09`（Maven と依存のダウンロードが要る。ふだんの `workspace:verify` は飛ばす）
 
 ## 7. 公開まで（設計書 6-11）
 

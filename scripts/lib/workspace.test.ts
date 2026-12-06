@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest';
 import type { ProjectContent } from '../../src/content/schema.ts';
 import { loadHarness } from './harness-files.ts';
 import {
+  buildChapterCheckJava,
   buildCheckJava,
   buildLocalJqEntry,
+  checkClassOf,
   readCheckTemplate,
   tasksJson,
   workspaceFiles,
@@ -66,6 +68,25 @@ describe('buildCheckJava', () => {
     expect(out.match(/@@CONFIG-BEGIN/g)).toHaveLength(1);
     expect(out).toContain('static String checkChars(');
   });
+
+  it('章の Check.java はクラス名を章ごとにする（全体を開いても重複しない。ファイル名は Check.java のまま）', () => {
+    expect(checkClassOf(project)).toBe('JqCheckCh02');
+    expect(checkClassOf({ chapter: 0 })).toBe('JqCheckCh00');
+    const out = buildChapterCheckJava(readCheckTemplate(), project, 'v');
+    expect(out).toContain('final class JqCheckCh02 {');
+    expect(out).not.toMatch(/\bclass Check\b/);
+    expect(out).toContain('static final String PROJECT = "p02";');
+  });
+
+  it('雛形にクラスの宣言が無ければ止める', () => {
+    expect(() =>
+      buildChapterCheckJava(
+        readCheckTemplate().replace('public class Check {', 'class X {'),
+        project,
+        'v',
+      ),
+    ).toThrow(/public class Check/);
+  });
 });
 
 describe('buildLocalJqEntry', () => {
@@ -97,6 +118,9 @@ describe('workspaceFiles と zip', () => {
         'ch02/.jq/JqProblemTests.java',
         'ch02/.vscode/tasks.json',
       ]),
+    );
+    expect(files.find((f) => f.path === 'ch02/Check.java')?.content).toContain(
+      'final class JqCheckCh02 {',
     );
     expect(files.find((f) => f.path === 'ch02/.jq/StdinBridge.java')?.content).toContain(
       'System.setIn',
@@ -183,6 +207,18 @@ describe('spring の課題（p09）', () => {
       args: ['mvnw', 'test'],
       options: { cwd: '${workspaceFolder}/dungeon-web' },
     });
+  });
+
+  it('Windows では mvnw.cmd を cmd.exe で動かす', () => {
+    const tasks = JSON.parse(files.find((f) => f.path === 'ch09/.vscode/tasks.json')!.content) as {
+      tasks: { windows?: { command: string; args: string[] } }[];
+    };
+    expect(tasks.tasks[0].windows).toEqual({
+      command: 'cmd.exe',
+      args: ['/d', '/c', 'mvnw.cmd', 'test'],
+    });
+    const plain = JSON.parse(tasksJson('${workspaceFolder}')) as { tasks: object[] };
+    expect(plain.tasks[0]).not.toHaveProperty('windows');
   });
 
   it('zip の mvnw に実行の権限（0755）が付く', () => {

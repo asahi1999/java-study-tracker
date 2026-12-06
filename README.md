@@ -280,5 +280,6 @@ docs/SPEC.md           # v1 の仕様書（履歴として残す）
 
 ## ライセンス表記
 
+- このリポジトリのコード（アプリ・スクリプト・教材・手元課題の作業フォルダ）は [MIT License](LICENSE) です（Copyright (c) 2026 asahi1999）。下の同梱物と、作業フォルダに入れている Maven Wrapper（`mvnw`・`mvnw.cmd`。Apache License 2.0）は、それぞれのライセンスのままです
 - 同梱している teavm-javac・TeaVM は Apache License 2.0 です。teavm-javac が使う OpenJDK の部品は GPLv2 と Classpath Exception で提供されています
 - 告知の全文は [public/java/teavm-javac/0.17.0-pg4/THIRD_PARTY_NOTICES.md](public/java/teavm-javac/0.17.0-pg4/THIRD_PARTY_NOTICES.md)、取得元は [SOURCE.md](public/java/teavm-javac/0.17.0-pg4/SOURCE.md) にあります。アプリの「ライセンス」画面からも見られます

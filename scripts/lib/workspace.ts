@@ -3,6 +3,8 @@
 //     README.md  VERSION  .vscode/{tasks.json,settings.json}
 //     chNN/  <ひな形のファイル>  <配るファイル>  Check.java  .jq/  .vscode/
 // Check.java は java/workspace/Check.java の設定の部分（@@CONFIG-BEGIN〜END）を書き換えて作る。
+// クラス名は章ごとに変える（JqCheckCh02 など。ファイル名は Check.java のまま）。作業フォルダ全体を
+// VS Code で開いても、章ごとの Check が同じ名前のクラスとして重複しないように
 // .jq/ には、ハーネス（JDK 版）・JqCases.java・JqEntry.java・JqProblemTests.java（Tests.java があれば）を入れる
 // source: spring の課題（p09）は Check.java を使わない。chNN/dungeon-web/ に Spring Boot のプロジェクト
 // （課題の spring/ フォルダの中身・ひな形・配るファイル）を置き、判定は Tests.java を JUnit のテスト
@@ -72,6 +74,29 @@ export function buildCheckJava(
   return template.slice(0, begin) + config + '\n' + template.slice(end);
 }
 
+/** 雛形の Check.java のクラスの宣言（章ごとの名前に書き換える） */
+const CHECK_CLASS_DECL = 'public class Check {';
+
+/**
+ * 章の Check.java のクラス名（p02 → JqCheckCh02）。Jq で始まる名前は学習者が使わない（content/README.md 6章）。
+ * java Check.java（ソースファイルのまま実行）はファイルの最初のクラスを動かすので、ファイル名と違ってよい
+ */
+export function checkClassOf(project: Pick<ProjectContent, 'chapter'>): string {
+  return `JqCheckCh${chapterDirOf(project).slice(2)}`;
+}
+
+/** 章の Check.java（設定を書き換え、クラス名を章ごとにする。public を外すのでファイル名と違ってよい） */
+export function buildChapterCheckJava(
+  template: string,
+  project: ProjectContent,
+  contentVersion: string,
+): string {
+  const source = buildCheckJava(template, project, contentVersion);
+  if (source.split(CHECK_CLASS_DECL).length !== 2)
+    throw new Error(`Check.java の雛形に「${CHECK_CLASS_DECL}」が1つだけ無い`);
+  return source.replace(CHECK_CLASS_DECL, `final class ${checkClassOf(project)} {`);
+}
+
 /**
  * 判定の入口（JqEntry）。手元では学習者のコードが変わるので、main の形（引数の有無・static か）を
  * その場で調べて呼ぶ（リフレクション）。全部の段階が tests なら「そのまま実行」はしない
@@ -133,7 +158,8 @@ export function buildLocalJqCases(project: ProjectContent): string {
 
 /**
  * Cmd+Shift+B（既定のビルドタスク）で java Check.java を動かす。
- * spring の課題は sh mvnw test（mvnw の実行権限が展開で消えても動くように sh で動かす）
+ * spring の課題は sh mvnw test（mvnw の実行権限が展開で消えても動くように sh で動かす）。
+ * Windows では sh が無いので mvnw.cmd を cmd.exe で動かす（VS Code のタスクの windows の上書き）
  */
 export function tasksJson(cwd: string, spring = false): string {
   return `${JSON.stringify(
@@ -145,6 +171,9 @@ export function tasksJson(cwd: string, spring = false): string {
           type: 'process',
           command: spring ? 'sh' : 'java',
           args: spring ? ['mvnw', 'test'] : ['Check.java'],
+          ...(spring
+            ? { windows: { command: 'cmd.exe', args: ['/d', '/c', 'mvnw.cmd', 'test'] } }
+            : {}),
           options: { cwd },
           group: { kind: 'build', isDefault: true },
           presentation: { reveal: 'always', panel: 'shared', clear: true, focus: false },
@@ -192,6 +221,8 @@ export function workspaceReadme(projects: ProjectContent[]): string {
     '',
     'ターミナルで動かすときは、章のフォルダで `java Check.java` と打ちます。',
     '',
+    '全体（`~/java-quest`）を開いてもかまいません。そのときは、課題のファイルを開いた状態で `Cmd+Shift+B` を押します（開いているファイルのフォルダで判定します）。ch09/ は章のフォルダを開きます。',
+    '',
     '## 中身',
     '',
     ...rows,
@@ -212,6 +243,16 @@ export function workspaceReadme(projects: ProjectContent[]): string {
     '- `コンパイラが見つかりません` … JRE ではなく JDK を入れます。',
     '- `判定用のフォルダ .jq が見つかりません` … 章のフォルダ（Check.java のあるフォルダ）で動かします。',
     '- 新しい zip で上書きするときは、前のフォルダの名前を変えてから展開します（書いたコードを残すため）。',
+    '',
+    '## Windows のとき',
+    '',
+    '- `Cmd` は `Ctrl` に読みかえます（`Ctrl+Shift+B`・`Ctrl+Shift+P`）。',
+    '- 作業フォルダはホームの `java-quest`（例: `C:\\Users\\<ユーザー名>\\java-quest`）に置きます。PowerShell で `code $HOME\\java-quest\\ch00` と打つと開けます。',
+    ...(projects.some((p) => p.source === 'spring')
+      ? [
+          '- ch09/ の `Ctrl+Shift+B` は `mvnw.cmd test` を動かします。ターミナルでは `dungeon-web` のフォルダで `.\\mvnw.cmd test`（起動は `.\\mvnw.cmd spring-boot:run`）。',
+        ]
+      : []),
     '',
   ].join('\n');
 }
@@ -257,7 +298,10 @@ export function chapterFiles(
   const files: WorkspaceFile[] = [
     ...project.starter.map((f) => ({ path: `${dir}/${f.path}`, content: f.content })),
     ...project.given.map((f) => ({ path: `${dir}/${f.path}`, content: f.content })),
-    { path: `${dir}/Check.java`, content: buildCheckJava(template, project, contentVersion) },
+    {
+      path: `${dir}/Check.java`,
+      content: buildChapterCheckJava(template, project, contentVersion),
+    },
     ...harness.files.map((f) => ({ path: `${dir}/.jq/${f.path}`, content: f.content })),
     { path: `${dir}/.jq/JqCases.java`, content: buildLocalJqCases(project) },
     { path: `${dir}/.jq/JqEntry.java`, content: buildLocalJqEntry(project) },

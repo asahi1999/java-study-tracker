@@ -27,7 +27,9 @@ import javax.tools.ToolProvider;
  * 3. 判定（JqRun）を別の java で動かす（20秒で止める）。標準エラーの判定の行（@@jq）を読む
  * 4. 段階ごとの PASS・FAIL と、クリアコードを出す
  * 5. 通らない段階があれば、質問文の下書き .jq-ask.md を章のフォルダに書く（全部通ったら消す）
- * workspace-build（scripts/lib/workspace.ts）が設定の部分を書き換えて作る。手で直さない
+ * workspace-build（scripts/lib/workspace.ts）が設定の部分を書き換えて作る。手で直さない。
+ * クラス名も章ごとに変える（JqCheckCh02 など）。作業フォルダ全体を VS Code で開いても、章ごとの Check が重複しないように。
+ * Windows でも動くように、改行（CRLF）・ファイルの先頭の BOM・パスの区切りに頼らない
  */
 public class Check {
     // @@CONFIG-BEGIN（workspace-build が書き換える）
@@ -108,6 +110,8 @@ public class Check {
                 return;
             }
             String code = Files.readString(file, StandardCharsets.UTF_8);
+            // Windows のメモ帳などが付ける BOM は、javac がエラーにするので外す（行と列は変わらない）
+            if (code.startsWith("\uFEFF")) code = code.substring(1);
             learnerLines.put(name, lineCount(code));
             String className = name.substring(0, name.length() - ".java".length());
             // class の形（public class Hello { ... }）で書いてあれば、包まずにそのまま使う
@@ -369,7 +373,7 @@ public class Check {
         }
 
         if (asIs != null) {
-            String actual = asIs.get("actual") instanceof String s ? s : "";
+            String actual = asIs.get("actual") instanceof String s ? crlf(s) : "";
             if (!actual.isEmpty()) {
                 System.out.println("--- " + LEARNER_FILES[0] + " の出力 ---");
                 System.out.print(actual.endsWith("\n") ? actual : actual + "\n");
@@ -477,7 +481,8 @@ public class Check {
     }
 
     static void printBlock(String label, Object value) {
-        if (!(value instanceof String s)) return;
+        if (!(value instanceof String raw)) return;
+        String s = crlf(raw);
         if (s.isEmpty()) {
             System.out.println("      " + label + ": （何も出ていません）");
             return;
@@ -488,6 +493,11 @@ public class Check {
         }
         System.out.println("      " + label + ":");
         for (String line : s.split("\n")) System.out.println("        " + line);
+    }
+
+    /** Windows の println の改行（\r\n）を \n にそろえる（表示だけ。判定は JqText が同じことをする） */
+    static String crlf(String s) {
+        return s.replace("\r\n", "\n");
     }
 
     static String errorText(Map<?, ?> e) {
