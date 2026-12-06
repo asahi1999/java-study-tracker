@@ -8,6 +8,7 @@
 //     （VS Code で java-quest 全体を開いたときに、Java の拡張が同じ名前のクラスをエラーにしないように）。
 //     ひな形のままと、模範解答を入れたあとの2回
 //  6. 模範解答を Windows で保存したときの形（改行 CRLF・先頭に BOM）にしても、全段階 PASS になる
+//  7. 2 で .jq-ask.md（質問文の下書き）を書き、3 で消す。2 はひな形を CRLF・BOM にして動かし、下書きに BOM が残らないこと
 //  source: spring の課題（p09）は Check.java の代わりに sh mvnw test（判定は JqStagesTest）で 2・3 を確かめる。
 //  Maven と依存のダウンロードが要り重いので、--spring か --only p09 のときだけ（CI は content-spring.yml。設計書 12-1）
 // 使い方: node scripts/workspace-verify.ts [--all] [--only p02] [--update] [--spring]
@@ -15,6 +16,7 @@
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -35,6 +37,8 @@ import { chapterDirOf, SPRING_APP_DIR, springPathOf } from './lib/workspace.ts';
 import { buildWorkspace, writeFolder } from './workspace-build.ts';
 
 const RUN_MS = 60_000;
+/** Check.java が、通らない段階があるときに章のフォルダに書く質問文の下書き（F-PROJ-5） */
+const ASK_FILE = '.jq-ask.md';
 /** sh mvnw test（初回は Maven と依存のダウンロードを含む） */
 const MAVEN_MS = 900_000;
 
@@ -79,12 +83,25 @@ function verifyProject(p: ProjectContent, root: string, contentDir: string): Rep
   const ref = { id: p.id, rev: p.rev, stageCount: total, maven: spring };
   const check = () => (spring ? mvnTest(dir) : java(['Check.java'], dir));
 
-  // ひな形のまま
+  // ひな形のまま（Check.java の課題は、Windows で保存した形 CRLF・BOM にして動かす）
+  const askFile = path.join(dir, ASK_FILE);
+  if (!spring) {
+    for (const f of p.learnerFiles) {
+      const code = readFileSync(path.join(dir, f), 'utf8');
+      writeFileSync(path.join(dir, f), `\uFEFF${code.replace(/\r?\n/g, '\r\n')}`, 'utf8');
+    }
+  }
   const starter = check();
   const s = readCheckOutput(starter.out, ref);
   if (s.kind !== 'result') problems.push(`ひな形: 結果として読めない（${s.kind}）\n${starter.out}`);
   else if (s.passed !== 0 || s.stages[0]?.ok !== false)
     problems.push(`ひな形: 段階1が FAIL にならない\n${starter.out}`);
+  // 通らない段階があれば、質問文の下書きを書く（自分のコードの BOM は外す）
+  if (!spring) {
+    if (!existsSync(askFile)) problems.push(`ひな形: ${ASK_FILE} を書かない\n${starter.out}`);
+    else if (readFileSync(askFile, 'utf8').includes('\uFEFF'))
+      problems.push(`ひな形: ${ASK_FILE} に BOM（U+FEFF）が残る`);
+  }
 
   // 模範解答
   const solutionDir = path.join(contentDir, 'projects', p.id, 'solution');
@@ -99,6 +116,8 @@ function verifyProject(p: ProjectContent, root: string, contentDir: string): Rep
     problems.push(`模範解答: クリアコードが ${want} でない\n${solved.out}`);
   else if (r.stages.length !== total || r.stages.some((x) => !x.ok))
     problems.push(`模範解答: 段階の行が ${total} 個の PASS でない\n${solved.out}`);
+  // 全部通ったら、前の下書きを消す
+  if (!spring && existsSync(askFile)) problems.push(`模範解答: ${ASK_FILE} が残る`);
 
   // Windows で保存した形（CRLF・BOM）。Check.java が BOM を外し、行の数えも変わらないこと
   if (!spring) {

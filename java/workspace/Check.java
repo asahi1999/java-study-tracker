@@ -442,6 +442,8 @@ public class Check {
                 Path p = dir.resolve(name);
                 if (!Files.isRegularFile(p)) continue;
                 String code = Files.readString(p, StandardCharsets.UTF_8).stripTrailing();
+                // 判定のときと同じく BOM を外す（チャットに貼ったとき、見えない U+FEFF がコードの先頭に入らないように）
+                if (code.startsWith("\uFEFF")) code = code.substring(1);
                 sb.append("## 自分のコード（").append(name).append("）\n\n").append(fence(cut(code), "java")).append("\n\n");
             }
             sb.append("## 環境\n\n").append(ASK_ENVIRONMENT).append("。判定は作業フォルダの Check.java\n");
