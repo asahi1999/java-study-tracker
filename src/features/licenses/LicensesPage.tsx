@@ -87,6 +87,13 @@ function BundledLicenseText() {
   );
 }
 
+/** このアプリ自身のライセンス（リポジトリの直下の LICENSE） */
+const APP_LICENSE = {
+  license: 'MIT License',
+  copyright: 'Copyright (c) 2026 asahi1999',
+  source: 'https://github.com/asahi1999/java-study-tracker/blob/main/LICENSE',
+};
+
 const ROWS: { name: string; license: string; source: string }[] = [
   {
     name: `teavm-javac ${TEAVM_VERSION}`,
@@ -135,6 +142,20 @@ export function LicensesPage() {
           SOURCE.md）。
         </p>
       </header>
+      <section aria-labelledby="licenses-app" className={panel}>
+        <h2 id="licenses-app" className="font-display text-display-s">
+          このアプリ
+        </h2>
+        <p className="mt-3 text-sm">
+          Java ダンジョン工房のコード（手元課題の作業フォルダを含む）は {APP_LICENSE.license} です（
+          {APP_LICENSE.copyright}）。下の同梱しているものは、それぞれのライセンスのままです。
+        </p>
+        <p className="mt-2 break-all text-sm">
+          <a href={APP_LICENSE.source} target="_blank" rel="noreferrer" className="underline">
+            {APP_LICENSE.source}
+          </a>
+        </p>
+      </section>
       <section aria-labelledby="licenses-list" className={panel}>
         <h2 id="licenses-list" className="font-display text-display-s">
           同梱しているもの

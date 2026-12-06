@@ -30,6 +30,16 @@ describe('ライセンス（F-SET-3）', () => {
       await screen.findByRole('heading', { level: 1, name: 'ライセンス' }),
     ).toBeInTheDocument();
     expect(screen.getAllByText('Apache License 2.0')).toHaveLength(2);
+    // このアプリ自身は MIT License（同梱の teavm-javac などとは別）
+    expect(screen.getByRole('heading', { name: 'このアプリ' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/MIT License\s*です（Copyright \(c\) 2026 asahi1999）/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', {
+        name: 'https://github.com/asahi1999/java-study-tracker/blob/main/LICENSE',
+      }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/^jq-shim（/)).toBeInTheDocument();
     expect(
       screen.getByText('GNU General Public License v2 with the Classpath Exception'),
