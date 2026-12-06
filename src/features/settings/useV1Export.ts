@@ -14,6 +14,8 @@ export type V1ExportState = {
   message: string | null;
   error: boolean;
   run: () => Promise<void>;
+  /** v1 の DB があるかを確かめ直す（削除したあと） */
+  recheck: () => Promise<void>;
 };
 
 export const V1_NOT_FOUND_TEXT = 'このブラウザに v1 のデータはありません';
@@ -54,5 +56,10 @@ export function useV1Export(): V1ExportState {
     }
   }, [now]);
 
-  return { available, busy, message, error, run };
+  const recheck = useCallback(async () => {
+    setAvailable(await v1Exists().catch(() => false));
+    setMessage(null);
+  }, []);
+
+  return { available, busy, message, error, run, recheck };
 }

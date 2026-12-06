@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import Dexie from 'dexie';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { v2db } from '@/db/v2/database';
+import { V1_DB_NAME, v2db } from '@/db/v2/database';
 import { getMeta } from '@/db/v2/meta';
 import { emptyProgress } from '@/db/v2/progress';
 import type { MetaMigration } from '@/db/v2/types';
@@ -113,6 +114,44 @@ describe('設定（F-SET・F-DATA）', () => {
       await screen.findByText('読み直しました（学習ログの合計 3時間15分）'),
     ).toBeInTheDocument();
     expect(await getMeta('migration')).toMatchObject({ status: 'done', hasLegacy: true });
+  });
+
+  it('旧データ（v1 の DB）の削除（F-DATA-3）: 移行が済むまで押せない。確かめてから消し、旧記録は残す', async () => {
+    await createV1Database(withRecords);
+    const failed: MetaMigration = {
+      key: 'migration',
+      status: 'failed',
+      at: '2026-12-01T00:00:00.000Z',
+      error: '開けない',
+      hasLegacy: false,
+    };
+    await v2db.meta.put(failed);
+    const { user } = await renderApp('/settings');
+    const del = await screen.findByRole('button', { name: 'v1 のデータを削除する' });
+    expect(del).toBeDisabled();
+    expect(screen.getByText(/旧記録への移行が済んでから削除できます/)).toBeInTheDocument();
+
+    // 読み直して移行が済むと押せる
+    await user.click(screen.getByRole('button', { name: 'v1 のデータから読み直す' }));
+    await user.click(screen.getByRole('button', { name: '読み直す' }));
+    await waitFor(() => expect(del).toBeEnabled());
+    await user.click(del);
+    expect(screen.getByText(/削除すると元に戻せず/)).toBeInTheDocument();
+    const yes = screen.getByRole('button', { name: '削除する' });
+    expect(yes).toHaveFocus();
+    // やめる → 何も消さない
+    await user.click(screen.getByRole('button', { name: 'やめる' }));
+    expect(await Dexie.exists(V1_DB_NAME)).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'v1 のデータを削除する' }));
+    await user.click(screen.getByRole('button', { name: '削除する' }));
+    expect(
+      await screen.findByText('v1 のデータを削除しました。旧記録はそのまま残っています'),
+    ).toBeInTheDocument();
+    expect(await Dexie.exists(V1_DB_NAME)).toBe(false);
+    expect(await v2db.legacy.get('v1')).toMatchObject({ source: 'indexeddb' });
+    expect(screen.queryByRole('button', { name: 'v1 のデータを削除する' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'v1 のデータから読み直す' })).toBeDisabled();
   });
 
   it('Java 実行環境の状態と、準備のボタン', async () => {

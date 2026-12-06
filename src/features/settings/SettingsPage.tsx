@@ -9,6 +9,7 @@ import { useRunnerStatus } from '@/app/useRunnerStatus';
 import { buttonClass } from '@/components/game/buttonStyles';
 import { Modal } from '@/components/ui/Modal';
 import { migrateFromV1 } from '@/db/v1/migrate';
+import { deleteV1Database } from '@/db/v1/v1Database';
 import { applyImport, exportV2, type PreparedImport, prepareImport } from '@/db/v2/backup';
 import { v2db } from '@/db/v2/database';
 import { saveJavaSupport } from '@/db/v2/meta';
@@ -446,7 +447,7 @@ function MigrationSection() {
     <Section
       id="settings-migration"
       title="v1 からの移行"
-      lead="前のアプリ（v1）の記録は「記録」の「旧記録」で読めます。v1 のデータは消しも書きかえもしません。"
+      lead="前のアプリ（v1）の記録は「記録」の「旧記録」で読めます。v1 のデータは、下の「v1 のデータを削除する」を押さない限り、消しも書きかえもしません。"
     >
       <p className="text-sm">
         <span className="text-ink-dim">状態: </span>
@@ -496,7 +497,95 @@ function MigrationSection() {
       <p role="status" className={`text-xs ${v1.error ? 'text-ember' : 'text-ink-dim'}`}>
         {result || (v1.message && v1.message !== V1_NOT_FOUND_TEXT ? v1.message : '')}
       </p>
+      {v1.available && (
+        <DeleteV1
+          migrated={migration?.status === 'done'}
+          onDeleted={async () => {
+            await v1.recheck();
+            setResult('v1 のデータを削除しました。旧記録はそのまま残っています');
+          }}
+        />
+      )}
     </Section>
+  );
+}
+
+/**
+ * 旧データ（v1 の DB）を削除する（後続 F-DATA-3。確認あり）。
+ * 移行が済んで旧記録が v2 にあるときだけ押せる。消すと v1 のデータからの読み直しと JSON の書き出しはできなくなる
+ */
+function DeleteV1({ migrated, onDeleted }: { migrated: boolean; onDeleted: () => Promise<void> }) {
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (confirm) confirmRef.current?.focus();
+  }, [confirm]);
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await deleteV1Database();
+      setConfirm(false);
+      await onDeleted();
+    } catch (e) {
+      setError(`削除できませんでした: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="grid gap-2 border-t-2 border-dashed border-line pt-3">
+      {confirm ? (
+        <div className="grid gap-2 text-sm">
+          <p>
+            このブラウザから v1 のデータを削除しますか？ v2
+            の旧記録はそのまま残ります。削除すると元に戻せず、v1 のデータから読み直すことと、v1
+            のデータを JSON で書き出すことはできなくなります。先に JSON
+            で書き出して保管しておくと安心です。
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              ref={confirmRef}
+              type="button"
+              disabled={busy}
+              onClick={() => void remove()}
+              className={buttonClass('secondary', 'sm')}
+            >
+              削除する
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirm(false)}
+              className={buttonClass('link', 'sm')}
+            >
+              やめる
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={!migrated}
+            onClick={() => setConfirm(true)}
+            className={buttonClass('ghost', 'md', DISABLED_LOOK)}
+          >
+            v1 のデータを削除する
+          </button>
+          {!migrated && (
+            <span className="text-xs text-ink-dim">
+              旧記録への移行が済んでから削除できます（今の状態は上のとおり）
+            </span>
+          )}
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-xs text-ember">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
