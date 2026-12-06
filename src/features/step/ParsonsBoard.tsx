@@ -1,6 +1,6 @@
 // 並べ替え（Parsons、F-STEP-5）の盤。使える行から選んで「組み立てたコード」に入れ、上下で並べ替える。
 // ドラッグは使わず、ボタンだけで操作する（キーボードだけで全部できるように。N-A11Y-1）
-import { forwardRef, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 
 export type ParsonsBoardHandle = {
   /** 組み立てたコードの n 行目（1始まり）にフォーカスを移す（エラーの「◯行目へ移動」） */
@@ -44,8 +44,34 @@ export const ParsonsBoard = forwardRef<ParsonsBoardHandle, Props>(function Parso
     },
   }));
 
-  const add = (i: number) => onChange([...order, i]);
-  const remove = (pos: number) => onChange(order.filter((_, k) => k !== pos));
+  // 押したボタンは一覧から消えるので、フォーカスを近くのボタンへ移す（body に落とさない。N-A11Y-1）
+  const [said, setSaid] = useState('');
+  const focusLater = (selector: string) =>
+    requestAnimationFrame(() =>
+      rootRef.current?.querySelector<HTMLButtonElement>(selector)?.focus(),
+    );
+  const add = (i: number) => {
+    const next = [...order, i];
+    onChange(next);
+    setSaid(`「${speak(blocks[i])}」を${next.length}行目に入れました`);
+    // 使える行の同じ位置（無ければ前の行）の［入れる］。全部入れたら、組み立てたコードの最後の行
+    const at = pool.indexOf(i);
+    const rest = pool.filter((b) => b !== i);
+    focusLater(
+      rest.length > 0
+        ? `[data-add="${rest[Math.min(at, rest.length - 1)]}"]`
+        : `[data-remove="${next.length - 1}"]`,
+    );
+  };
+  const remove = (pos: number) => {
+    const next = order.filter((_, k) => k !== pos);
+    onChange(next);
+    setSaid(`${pos + 1}行目「${speak(blocks[order[pos]])}」を外しました`);
+    // 組み立てたコードの同じ位置（無ければ前の行）の［外す］。空になったら、使える行の先頭
+    focusLater(
+      next.length > 0 ? `[data-remove="${Math.min(pos, next.length - 1)}"]` : '[data-add]',
+    );
+  };
   const move = (pos: number, delta: -1 | 1) => {
     const next = [...order];
     const to = pos + delta;
@@ -123,6 +149,7 @@ export const ParsonsBoard = forwardRef<ParsonsBoardHandle, Props>(function Parso
                 </button>
                 <button
                   type="button"
+                  data-remove={pos}
                   onClick={() => remove(pos)}
                   aria-label={`${pos + 1}行目「${speak(blocks[b])}」を外す`}
                   className={itemButton}
@@ -153,6 +180,7 @@ export const ParsonsBoard = forwardRef<ParsonsBoardHandle, Props>(function Parso
                 </pre>
                 <button
                   type="button"
+                  data-add={b}
                   onClick={() => add(b)}
                   aria-label={`「${speak(blocks[b])}」を入れる`}
                   className={itemButton}
@@ -164,6 +192,9 @@ export const ParsonsBoard = forwardRef<ParsonsBoardHandle, Props>(function Parso
           </ul>
         )}
       </section>
+      <p aria-live="polite" className="sr-only">
+        {said}
+      </p>
     </div>
   );
 });

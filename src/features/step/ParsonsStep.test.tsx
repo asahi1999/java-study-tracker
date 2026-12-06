@@ -47,6 +47,42 @@ describe('並べ替え（F-STEP-5）', () => {
     expect((await v2db.progress.get('ch01.sample-parsons'))?.points).toBe(2);
   });
 
+  it('［入れる］［外す］のあとも、フォーカスを盤の中のボタンに残す（最終レビュー M3）', async () => {
+    const { user } = await renderApp('/step/ch01.sample-parsons');
+    await screen.findByRole('heading', { level: 1, name: '見本の並べ替え' });
+    const pool = screen.getByRole('region', { name: /使える行/ });
+    const poolButtons = () => within(pool).getAllByRole('button', { name: /を入れる$/ });
+    const first = poolButtons()[0];
+    const second = poolButtons()[1];
+    first.focus();
+    await user.keyboard('{Enter}');
+    // 使える行の同じ位置（もとの2つ目）の［入れる］へ
+    await waitFor(() => expect(second).toHaveFocus());
+    expect(screen.getByText(/を1行目に入れました$/)).toBeInTheDocument();
+
+    // 使える行の最後を入れると、前の行へ
+    const buttons = poolButtons();
+    buttons[buttons.length - 1].focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(buttons[buttons.length - 2]).toHaveFocus());
+
+    // 組み立てたコードの1行目を外すと、同じ位置（もとの2行目）の［外す］へ
+    const answer = screen.getByRole('region', { name: /組み立てたコード/ });
+    within(answer)
+      .getByRole('button', { name: /^1行目「.*」を外す$/ })
+      .focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(within(answer).getByRole('button', { name: /^1行目「.*」を外す$/ })).toHaveFocus(),
+    );
+    expect(screen.getByText(/^1行目「.*」を外しました$/)).toBeInTheDocument();
+
+    // 最後の1行を外して空になったら、使える行の先頭の［入れる］へ
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(poolButtons()[0]).toHaveFocus());
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
   it('並びを書きかけに残し、次に開くと続きから。「全部外す」で空に戻す', async () => {
     const first = await renderApp('/step/ch01.sample-parsons');
     await screen.findByRole('heading', { level: 1, name: '見本の並べ替え' });
