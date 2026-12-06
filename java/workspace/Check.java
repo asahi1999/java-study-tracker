@@ -1,4 +1,7 @@
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,6 +26,7 @@ import javax.tools.ToolProvider;
  * 2. コンパイルする。エラーがあれば JQ-COMPILE の行を出して終わる
  * 3. 判定（JqRun）を別の java で動かす（20秒で止める）。標準エラーの判定の行（@@jq）を読む
  * 4. 段階ごとの PASS・FAIL と、クリアコードを出す
+ * 5. 通らない段階があれば、質問文の下書き .jq-ask.md を章のフォルダに書く（全部通ったら消す）
  * workspace-build（scripts/lib/workspace.ts）が設定の部分を書き換えて作る。手で直さない
  */
 public class Check {
@@ -43,6 +47,37 @@ public class Check {
 
     public static void main(String[] args) throws Exception {
         Path dir = Path.of("").toAbsolutePath();
+        // 画面に出したものを、質問文の下書きにも使う（同じ文字コードのまま写す）
+        PrintStream screen = System.out;
+        ByteArrayOutputStream shown = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(new OutputStream() {
+            @Override
+            public void write(int b) {
+                screen.write(b);
+                shown.write(b);
+            }
+
+            @Override
+            public void write(byte[] b, int off, int len) {
+                screen.write(b, off, len);
+                shown.write(b, off, len);
+            }
+
+            @Override
+            public void flush() {
+                screen.flush();
+            }
+        }, true, screen.charset()));
+        try {
+            check(dir);
+        } finally {
+            System.out.flush();
+            System.setOut(screen);
+        }
+        writeAsk(dir, shown.toString(screen.charset()));
+    }
+
+    static void check(Path dir) throws Exception {
         System.out.println("JQ-CHECK " + FORMAT + " " + PROJECT + " rev" + REV + " content " + CONTENT);
         if (!Files.isDirectory(dir.resolve(".jq"))) {
             System.out.println("判定用のフォルダ .jq が見つかりません。章のフォルダ（Check.java のあるフォルダ）で動かしてください。");
@@ -97,6 +132,7 @@ public class Check {
 
         if (!compile(units, out, learnerLines)) {
             System.out.println("クリアコード: なし");
+            resultPassed = 0;
             return;
         }
 
@@ -362,9 +398,71 @@ public class Check {
                 else if (!s.finished && !done) System.out.println("      途中で止まりました。");
             }
         }
+        resultPassed = passed;
         System.out.println("クリアコード: " + (passed == 0 ? "なし" : clearCode(PROJECT, passed, count, REV)));
         System.out.println("アプリの手元課題の画面に、クリアコード（またはこの出力まるごと）を貼ってください。");
         if (passed > 0) System.out.println("ブラウザで開いても記録できます: " + APP_URL + "#/clear/" + clearCode(PROJECT, passed, count, REV));
+    }
+
+    // ------------------------------------------------------------------
+    // 質問文の下書き .jq-ask.md（後続 F-PROJ-5。形はアプリの質問文 src/domain/project/askProject.ts にそろえる）
+
+    /** 段階1から続けて通った数。判定まで行かなかったとき（ファイルが無いなど）は -1 */
+    static int resultPassed = -1;
+    static final String ASK_FILE = ".jq-ask.md";
+    /** アプリの質問文と同じ文（src/domain/ask/askText.ts。scripts/lib/check-java.test.ts で同じことを確かめる） */
+    static final String ASK_INTRO = "Java を学んでいる初学者です。";
+    static final String ASK_COMPACT = "`void main()` の形（コンパクトソース）で書いています。`public class Main` の形にしないでください。";
+    static final String ASK_HINT = "答えのコードは書かずに、考え方のヒントを1つだけください。まだ習っていない書き方は使わないでください。";
+    static final String ASK_ENVIRONMENT = "JDK 25（Temurin）";
+    static final int ASK_PART_MAX = 5000;
+
+    static void writeAsk(Path dir, String shown) {
+        int count = STAGE_TITLES.length;
+        if (resultPassed < 0) return;
+        Path file = dir.resolve(ASK_FILE);
+        try {
+            if (resultPassed >= count) {
+                Files.deleteIfExists(file);
+                return;
+            }
+            int n = resultPassed + 1;
+            StringBuilder sb = new StringBuilder();
+            sb.append("<!-- java Check.java が書いた質問文の下書きです。自分のコードが入っています。チャットに貼る前に読み直してください -->\n\n");
+            sb.append(ASK_INTRO).append("学習アプリの手元課題 ").append(PROJECT).append(" の段階").append(n)
+                    .append("「").append(STAGE_TITLES[n - 1]).append("」を、VS Code で解いています。\n");
+            if (SOURCE.equals("compact")) sb.append(ASK_COMPACT).append("\n");
+            sb.append(ASK_HINT).append("\n\n");
+            sb.append("## 結果（java Check.java の出力）\n\n").append(fence(cut(shown.strip()), "")).append("\n\n");
+            for (String name : LEARNER_FILES) {
+                Path p = dir.resolve(name);
+                if (!Files.isRegularFile(p)) continue;
+                String code = Files.readString(p, StandardCharsets.UTF_8).stripTrailing();
+                sb.append("## 自分のコード（").append(name).append("）\n\n").append(fence(cut(code), "java")).append("\n\n");
+            }
+            sb.append("## 環境\n\n").append(ASK_ENVIRONMENT).append("。判定は作業フォルダの Check.java\n");
+            Files.writeString(file, sb.toString(), StandardCharsets.UTF_8);
+            System.out.println("質問文の下書きを " + ASK_FILE + " に書きました（チャットに貼る前に読み直してください）。");
+        } catch (IOException e) {
+            System.out.println(ASK_FILE + " を書けませんでした: " + e.getMessage());
+        }
+    }
+
+    /** 長すぎる部分は後ろを省く */
+    static String cut(String s) {
+        return s.length() <= ASK_PART_MAX ? s : s.substring(0, ASK_PART_MAX) + "\n…（長いので後ろを省略）";
+    }
+
+    /** コードブロック。中に ``` があれば、それより長い ` の並びで囲む */
+    static String fence(String s, String lang) {
+        int run = 0;
+        int longest = 0;
+        for (int i = 0; i < s.length(); i++) {
+            run = s.charAt(i) == '`' ? run + 1 : 0;
+            longest = Math.max(longest, run);
+        }
+        String mark = "`".repeat(Math.max(3, longest + 1));
+        return mark + lang + "\n" + s + "\n" + mark;
     }
 
     static void printFailure(Map<String, Object> ev) {
