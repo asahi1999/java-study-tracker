@@ -14,7 +14,7 @@ import { forecast, forecastText } from '@/domain/progress/forecast';
 import { chooseNextStep, courseSteps } from '@/domain/progress/nextStep';
 import { weekOf } from '@/domain/progress/week';
 import { currentVersion, latestWork, workChapters } from '@/domain/progress/works';
-import { ChapterGoal, WORK_TITLE, WorkPicture } from '@/features/works/WorksPage';
+import { ChapterGoal, WORK_TITLE, WorkPicture } from '@/features/works/workParts';
 
 const panel = 'notch-2 border-2 border-line bg-panel p-6';
 

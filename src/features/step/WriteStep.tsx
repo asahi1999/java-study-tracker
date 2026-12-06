@@ -223,6 +223,7 @@ export function WriteStep({
         content.course.concepts,
         step.id,
         firstClear,
+        content.course,
       );
       if (mountedRef.current) setRewards(got);
     },

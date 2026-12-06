@@ -85,4 +85,40 @@ describe('クリアの報酬（設計書 9-2・9-3、05-visual-design.md 7-9）'
     expect(await screen.findByText(/^図鑑 No\.\d\d 発見済み$/)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: /エラー図鑑に新しく発見/ })).toBeNull();
   });
+
+  it('章の最後の必須のステップをクリアすると、章の完成と作品の版を1回だけ出す（最終レビュー 中-5）', async () => {
+    const others = [
+      'ch00.sample-card',
+      'ch00.sample-predict',
+      'ch00.sample-choice',
+      'ch00.sample-fill',
+      'ch00.sample-fix',
+      'ch00.sample-quiz',
+      'ch00.sample-local',
+    ];
+    await v2db.progress.bulkPut(
+      others.map((id) => ({
+        ...emptyProgress({ id, chapter: 0, type: 'fill' }),
+        status: 'cleared' as const,
+        clearedAt: '2026-11-01T10:00:00.000Z',
+      })),
+    );
+    const runner = createFakeRunner({ respond: (job) => passedResult(job, '#.#\n') });
+    const { user } = await renderApp('/step/ch00.sample-draw', runner);
+    await screen.findByRole('heading', { level: 1, name: '見本の絵' });
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
+    const done = await screen.findByRole('region', { name: /ちいさなダンジョン v0\.0/ });
+    expect(within(done).getByText(/第0章 見本の章 完成/)).toBeInTheDocument();
+    expect(within(done).getByRole('link', { name: '作品を見る' })).toHaveAttribute(
+      'href',
+      '/works',
+    );
+
+    // 2回目のクリアでは出さない
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
+    await waitFor(async () => expect(await v2db.attempts.count()).toBe(2));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: /ちいさなダンジョン v0\.0/ })).toBeNull(),
+    );
+  });
 });

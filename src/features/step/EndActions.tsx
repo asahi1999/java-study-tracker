@@ -23,7 +23,7 @@ export function EndActions({ next, autoFocus = false }: Props) {
         <Link
           ref={nextRef}
           to={stepHref(next)}
-          className={buttonClass('primary', 'md', 'w-full whitespace-nowrap !px-2')}
+          className={buttonClass('primary', 'md', 'w-full whitespace-nowrap !px-2 !text-sm')}
         >
           次のステップへ（約{next.minutes}分）
         </Link>
@@ -33,7 +33,7 @@ export function EndActions({ next, autoFocus = false }: Props) {
       <Link
         to="/"
         onClick={() => useToastStore.getState().show({ title: END_HERE_TOAST })}
-        className={buttonClass('secondary', 'md', 'w-full whitespace-nowrap !px-2')}
+        className={buttonClass('secondary', 'md', 'w-full whitespace-nowrap !px-2 !text-sm')}
       >
         ここで終える
       </Link>

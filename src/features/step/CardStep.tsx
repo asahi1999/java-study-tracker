@@ -73,6 +73,7 @@ export function CardStep({ step, canRun }: Props) {
       content.course.concepts,
       step.id,
       progress.firstClear,
+      content.course,
     );
     if (!mountedRef.current) return;
     setRewards(got);

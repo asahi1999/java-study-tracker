@@ -1,7 +1,9 @@
 // 技カード（銅）の記録（設計書 9-3）。過去のクリアからも埋める
-import type { Concept, StepSummary } from '@/content/schema';
+import type { Concept, GeneratedCourse, StepSummary } from '@/content/schema';
 import { missingBronze } from '@/domain/progress/cards';
 import { levelOf, totalPoints } from '@/domain/progress/level';
+import { firstOpenStage } from '@/domain/progress/projects';
+import { chapterRemaining } from '@/domain/progress/works';
 
 import { v2db } from './database';
 import type { TechCard } from './types';
@@ -21,7 +23,58 @@ export type ClearRewards = {
   levelUp: { from: number; to: number } | null;
   /** このクリアで手に入れた技カード */
   cards: Concept[];
+  /** このクリアで章の必須のステップが全部そろった（作品の版が上がる）ときだけ（最終レビュー 中-5） */
+  chapterDone?: ChapterDone | null;
 };
+
+export type ChapterDone = {
+  number: number;
+  title: string;
+  version: string;
+  adds: string;
+  /** その章で一番新しく飾った自分の出力（無ければ null） */
+  showcase: { title: string; output: string; render: 'text' | 'tiles' } | null;
+  /** その章の手元課題の最初の未クリアの段階（第0章と、全部済のときは null。中-6） */
+  project: { id: string; title: string; n: number; minutes: number } | null;
+};
+
+/** 章の完成（このステップのクリアで、その章の必須が全部そろった）を調べる */
+async function chapterDoneAfter(
+  course: Pick<GeneratedCourse, 'chapters' | 'projects'>,
+  stepId: string,
+): Promise<ChapterDone | null> {
+  const chapter = course.chapters.find((ch) =>
+    ch.steps.some((s) => s.id === stepId && !s.optional),
+  );
+  if (!chapter) return null;
+  const progress = await v2db.progress.toArray();
+  if (chapterRemaining(chapter, progress).length > 0) return null;
+  const byId = new Map(progress.map((p) => [p.stepId, p]));
+  let showcase: ChapterDone['showcase'] = null;
+  let latestAt = '';
+  for (const s of chapter.steps) {
+    const p = byId.get(s.id);
+    if (!s.showcase || p?.status !== 'cleared' || !p.showcase || !p.clearedAt) continue;
+    if (p.clearedAt >= latestAt) {
+      latestAt = p.clearedAt;
+      showcase = { title: s.title, output: p.showcase.output, render: s.render };
+    }
+  }
+  const summary =
+    chapter.number >= 1 ? (course.projects ?? []).find((p) => p.chapter === chapter.number) : null;
+  const stage = summary ? firstOpenStage(summary, progress) : null;
+  return {
+    number: chapter.number,
+    title: chapter.title,
+    version: chapter.dungeon.version,
+    adds: chapter.dungeon.adds,
+    showcase,
+    project:
+      summary && stage
+        ? { id: summary.id, title: summary.title, n: stage.n, minutes: stage.minutes }
+        : null,
+  };
+}
 
 /**
  * クリアを記録したあとに呼ぶ。初めてのクリア（firstClear）なら、そのステップの点を引いた合計と比べて
@@ -32,6 +85,8 @@ export async function rewardsAfterClear(
   concepts: Concept[],
   stepId: string,
   firstClear: boolean,
+  /** 渡すと、章の完成（chapterDone）も調べる */
+  course?: Pick<GeneratedCourse, 'chapters' | 'projects'>,
 ): Promise<ClearRewards> {
   const added = await syncBronzeCards(steps);
   let levelUp: ClearRewards['levelUp'] = null;
@@ -43,9 +98,11 @@ export async function rewardsAfterClear(
     const to = levelOf(total);
     if (to > from) levelUp = { from, to };
   }
+  const chapterDone = firstClear && course ? await chapterDoneAfter(course, stepId) : null;
   const byId = new Map(concepts.map((c) => [c.id, c]));
   return {
     levelUp,
+    chapterDone,
     cards: added.map((c) => byId.get(c.conceptId)).filter((c): c is Concept => c !== undefined),
   };
 }

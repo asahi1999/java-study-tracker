@@ -116,6 +116,7 @@ export function PredictStep({ step, canRun, initialHints, review = false }: Prop
       content.course.concepts,
       step.id,
       progress.firstClear,
+      content.course,
     );
     if (mountedRef.current) setRewards(got);
   };

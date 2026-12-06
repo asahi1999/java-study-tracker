@@ -79,11 +79,30 @@ export default {
         },
         sweep: { from: { left: '-40%' }, to: { left: '120%' } },
         breathe: { '50%': { opacity: '0.6' } },
+        // レベルアップの「Lv 4 → 5」がドットらしく跳ねる（05-visual-design.md 4-6。最終レビュー 中-5）
+        levelup: {
+          '0%': { opacity: '0', transform: 'scale(.6)' },
+          '60%': { opacity: '1', transform: 'scale(1.15)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        // レベルアップの火の粉（4方向に飛んで消える。終わりの形は見えない）
+        spark: {
+          from: { opacity: '1', transform: 'translate(0, 0)' },
+          to: { opacity: '0', transform: 'translate(var(--dx), var(--dy))' },
+        },
+        // 章の完成のカードが下から出る
+        rise: {
+          from: { opacity: '0', transform: 'translateY(8px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
       },
       animation: {
         ignite: 'ignite 240ms steps(3, end) both',
         sweep: 'sweep 900ms cubic-bezier(.2,.8,.2,1) 1',
         breathe: 'breathe 3.2s ease-in-out infinite',
+        levelup: 'levelup 360ms steps(4, end) both',
+        spark: 'spark 480ms steps(4, end) both',
+        rise: 'rise 400ms cubic-bezier(.2,.8,.2,1) both',
       },
     },
   },
