@@ -8,6 +8,7 @@ import { useServices } from '@/app/services';
 import { v2db } from '@/db/v2/database';
 import { chooseNextStep, courseSteps } from '@/domain/progress/nextStep';
 import { currentVersion, workChapters, type WorkItem } from '@/domain/progress/works';
+import { useShortcut } from '@/hooks/useShortcut';
 import { toDateString } from '@/lib/date';
 import { formatShortDate } from '@/lib/format';
 
@@ -103,11 +104,12 @@ export function WorksPage() {
     () => currentVersion(content.course.chapters, progress ?? []),
     [content.course.chapters, progress],
   );
+  const shortcut = useShortcut();
   const nextId = useMemo(() => {
     if (!progress) return null;
-    const next = chooseNextStep(courseSteps(content.course), progress);
+    const next = chooseNextStep(courseSteps(content.course), progress, shortcut);
     return next.kind === 'step' ? next.step.id : null;
-  }, [content.course, progress]);
+  }, [content.course, progress, shortcut]);
   useEffect(() => {
     document.title = '作品 - Java ダンジョン工房';
   }, []);

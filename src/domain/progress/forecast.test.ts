@@ -196,6 +196,17 @@ describe('見込みの日', () => {
     expect(forecastText({ kind: 'spring' })).toBe('おかわりを後回しにすると 春ごろ');
   });
 
+  it('近道ルート（F-FC-2）: おかわりを除いて計算し、「おかわりを後回しにして」と出す', () => {
+    const on = forecast({ ...input(1500, 61), shortcut: true });
+    expect(on.result).toEqual({ kind: 'date', date: '2027-02-28' });
+    expect(forecastText(on.result, true)).toBe('おかわりを後回しにして 2月28日ごろ（3月は予備）');
+    expect(forecastText({ kind: 'deferred-month', month: 3 }, true)).toBe(
+      'おかわりを後回しにして 3月ごろ',
+    );
+    expect(forecastText({ kind: 'spring' }, true)).toBe('おかわりを後回しにして 春ごろ');
+    expect(forecastText({ kind: 'done' }, true)).toBe('本線は全部終わりました');
+  });
+
   it('休みの週を入れると、日付が静かに動く', () => {
     expect(forecast(input(360)).result).toEqual({ kind: 'date', date: '2026-12-20' });
     expect(forecast(input(360, 0, { restWeeks: [{ weekStart: '2026-11-30' }] })).result).toEqual({

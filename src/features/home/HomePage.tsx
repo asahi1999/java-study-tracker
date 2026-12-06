@@ -15,6 +15,7 @@ import { chooseNextStep, courseSteps, placeOf } from '@/domain/progress/nextStep
 import { projectForFinishedChapter, suggestProjectStage } from '@/domain/progress/projects';
 import { reviewStep } from '@/domain/progress/welcome';
 import { chapterRemaining } from '@/domain/progress/works';
+import { useShortcut } from '@/hooks/useShortcut';
 import { schedulePrefetch } from '@/runtime/java/prefetch';
 
 import { HomeCards, HomeDex, HomePace, HomeWorkCard } from './HomePanels';
@@ -30,10 +31,11 @@ export function HomePage() {
   const { content, runner } = useServices();
   const runnerState = useRunnerStatus(runner);
   const progress = useLiveQuery(() => v2db.progress.toArray(), []);
+  const shortcut = useShortcut();
   const steps = useMemo(() => courseSteps(content.course), [content.course]);
   const next = useMemo(
-    () => (progress ? chooseNextStep(steps, progress) : null),
-    [steps, progress],
+    () => (progress ? chooseNextStep(steps, progress, shortcut) : null),
+    [steps, progress, shortcut],
   );
   const nextProject = next?.kind === 'step' && next.step.type === 'project' ? next.step : null;
   const nextId = next?.kind === 'step' && !nextProject ? next.step.id : null;

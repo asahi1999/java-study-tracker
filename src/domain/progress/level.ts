@@ -40,6 +40,7 @@ export function levelInfo(
   progress: (ProgressLike & { points: number })[],
   /** 解き直しの正解の点（meta.reviewPoints。後続 F-REV-1） */
   reviewPoints = 0,
+  shortcut = false,
 ): LevelInfo {
   const total = totalPoints(progress) + reviewPoints;
   const level = levelOf(total);
@@ -48,7 +49,7 @@ export function levelInfo(
   const ratio = (total - base) / (pointsForLevel(level + 1) - base);
   let gained = 0;
   let count = 0;
-  for (const step of courseOrderFromNext(steps, progress)) {
+  for (const step of courseOrderFromNext(steps, progress, shortcut)) {
     // 手元課題の段階は数えない（9-2）
     if (step.type === 'project') continue;
     gained += pointsFor(step.type);

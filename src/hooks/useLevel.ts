@@ -14,12 +14,13 @@ export function useLevel(): LevelInfo | null {
     async () => ({
       progress: await v2db.progress.toArray(),
       reviewPoints: (await getMeta('reviewPoints'))?.total ?? 0,
+      shortcut: (await getMeta('shortcut'))?.enabled ?? false,
     }),
     [],
   );
   const steps = useMemo(() => courseSteps(content.course), [content.course]);
   return useMemo(
-    () => (data ? levelInfo(steps, data.progress, data.reviewPoints) : null),
+    () => (data ? levelInfo(steps, data.progress, data.reviewPoints, data.shortcut) : null),
     [steps, data],
   );
 }

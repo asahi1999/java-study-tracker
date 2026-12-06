@@ -14,6 +14,7 @@ import { loadProject } from '@/content/loader';
 import type { ProjectContent, ProjectSummary } from '@/content/schema';
 import { v2db } from '@/db/v2/database';
 import { recordDex } from '@/db/v2/dex';
+import { getMeta } from '@/db/v2/meta';
 import { recordHint } from '@/db/v2/progress';
 import {
   defaultLocalMinutes,
@@ -316,7 +317,9 @@ function WorkPanel({
     setBusy(true);
     try {
       const at = now();
-      const before = levelOf(totalPoints(await v2db.progress.toArray()));
+      // 解き直しの点（meta.reviewPoints）も合計に入れる（レベルの表示とそろえる）
+      const reviewPoints = (await getMeta('reviewPoints'))?.total ?? 0;
+      const before = levelOf(totalPoints(await v2db.progress.toArray()) + reviewPoints);
       const hits =
         reading.kind === 'compile-error'
           ? reading.errors
@@ -346,7 +349,7 @@ function WorkPanel({
           at.toISOString(),
         );
       }
-      const after = levelOf(totalPoints(await v2db.progress.toArray()));
+      const after = levelOf(totalPoints(await v2db.progress.toArray()) + reviewPoints);
       const levelUp = after > before ? `Lv ${before} → ${after}` : null;
       const newly = recorded.newlyCleared.map((s) => `段階${s.n}「${s.title}」`);
       setMessage(messageOf(reading, summary, newly, levelUp));

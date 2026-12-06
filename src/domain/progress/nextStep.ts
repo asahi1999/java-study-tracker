@@ -83,7 +83,12 @@ function progressById(steps: StepSummary[], progress: ProgressLike[]): Map<strin
  * 「先へ」の順（9-1 の 2）に、cleared でないステップを並べる: 最後にクリアしたステップの次から、
  * 最後まで行ったら頭から。レベルの「次まで ◯ステップ」（9-2）にも使う
  */
-export function courseOrderFromNext(steps: StepSummary[], progress: ProgressLike[]): StepSummary[] {
+export function courseOrderFromNext(
+  steps: StepSummary[],
+  progress: ProgressLike[],
+  /** 近道ルート（後続 F-FC-2）: おかわり（optional）を後回しにする。必須が残っていなければ、おかわりも出す */
+  shortcut = false,
+): StepSummary[] {
   const byId = progressById(steps, progress);
   const lastCleared = lastClearedOf(byId);
   const start = lastCleared ? steps.findIndex((s) => s.id === lastCleared.stepId) + 1 : 0;
@@ -92,7 +97,12 @@ export function courseOrderFromNext(steps: StepSummary[], progress: ProgressLike
     const step = steps[(start + i) % steps.length];
     if (byId.get(step.id)?.status !== 'cleared') out.push(step);
   }
-  return out;
+  return shortcut ? deferOptional(out) : out;
+}
+
+/** おかわりを後ろに回す（必須の並びのあとに、おかわりの並び） */
+function deferOptional(steps: StepSummary[]): StepSummary[] {
+  return [...steps.filter((s) => !s.optional), ...steps.filter((s) => s.optional)];
 }
 
 /**
@@ -117,7 +127,12 @@ function leftoverBeforeLeaving(
   );
 }
 
-export function chooseNextStep(steps: StepSummary[], progress: ProgressLike[]): NextStep {
+export function chooseNextStep(
+  steps: StepSummary[],
+  progress: ProgressLike[],
+  /** 近道ルート（後続 F-FC-2）。「先へ」でおかわりを飛ばす */
+  shortcut = false,
+): NextStep {
   if (steps.length === 0) return { kind: 'empty' };
   const byId = progressById(steps, progress);
   const lastCleared = lastClearedOf(byId);
@@ -134,7 +149,7 @@ export function chooseNextStep(steps: StepSummary[], progress: ProgressLike[]): 
   }
 
   // 2. 先へ: 最後にクリアしたステップの次から、最初の cleared でないもの。最後まで無ければ頭から
-  const first = courseOrderFromNext(steps, progress)[0];
+  const first = courseOrderFromNext(steps, progress, shortcut)[0];
   // 2'. 章を出る前（次が別の章か、一周して頭に戻るとき）に、その章までで飛ばした必須のステップを拾う
   //     （予想を間違えたまま先へ進んだものなど。拾わないと章が完成しない）
   const leftover =
@@ -174,12 +189,14 @@ export function stepAfter(
   steps: StepSummary[],
   progress: ProgressLike[],
   currentId: string,
+  shortcut = false,
 ): StepSummary | null {
   const cleared = new Set(progress.filter((p) => p.status === 'cleared').map((p) => p.stepId));
   const start = steps.findIndex((s) => s.id === currentId) + 1;
+  const rest: StepSummary[] = [];
   for (let i = 0; i < steps.length; i++) {
     const step = steps[(start + i) % steps.length];
-    if (step.id !== currentId && !cleared.has(step.id)) return step;
+    if (step.id !== currentId && !cleared.has(step.id)) rest.push(step);
   }
-  return null;
+  return (shortcut ? deferOptional(rest) : rest)[0] ?? null;
 }

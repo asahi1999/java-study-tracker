@@ -24,6 +24,8 @@ export type ForecastInput = {
   /** meta.app.createdAt */
   createdAt: string | null;
   now: Date;
+  /** 近道ルート（後続 F-FC-2）: おかわりを後回しにしている。残りからおかわりを除いて計算する */
+  shortcut?: boolean;
 };
 
 export type ForecastResult =
@@ -162,11 +164,11 @@ export function forecast(input: ForecastInput): Forecast {
 
   const dateFor = (remaining: number) =>
     finishDate(input.now, Math.max(1, Math.ceil((remaining * k) / weekly)), input.restWeeks);
-  const date = dateFor(all.remaining);
+  const required = remainingMinutes(input, false);
+  const date = dateFor(input.shortcut ? required.remaining : all.remaining);
   if (date <= GOAL_DATE) return { ...base, result: { kind: 'date', date } };
 
   // 2/28 を超えるときは日付を出さず、おかわりを除いて計算し直す（超えたことは知らせない）
-  const required = remainingMinutes(input, false);
   const deferred = dateFor(required.remaining);
   if (deferred <= GOAL_DATE) {
     return { ...base, result: { kind: 'deferred-date', date: deferred } };
@@ -182,8 +184,17 @@ function monthDay(date: string): string {
   return `${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`;
 }
 
-/** ホームの「ペース」の文（設計書 9-7） */
-export function forecastText(result: ForecastResult): string {
+/** ホームの「ペース」の文（設計書 9-7）。shortcut は近道ルート（おかわりを後回しにしている。F-FC-2） */
+export function forecastText(result: ForecastResult, shortcut = false): string {
+  if (shortcut && result.kind !== 'done') {
+    const when =
+      result.kind === 'date' || result.kind === 'deferred-date'
+        ? `${monthDay(result.date)}ごろ（3月は予備）`
+        : result.kind === 'deferred-month'
+          ? `${result.month}月ごろ`
+          : '春ごろ';
+    return `おかわりを後回しにして ${when}`;
+  }
   switch (result.kind) {
     case 'done':
       return '本線は全部終わりました';

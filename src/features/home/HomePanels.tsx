@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { useServices } from '@/app/services';
 import { buttonClass } from '@/components/game/buttonStyles';
 import { v2db } from '@/db/v2/database';
+import { getMeta, setShortcut } from '@/db/v2/meta';
 import type { MetaApp } from '@/db/v2/types';
 import { setRestWeek } from '@/db/v2/welcome';
 import { latestCards } from '@/domain/progress/cards';
@@ -15,6 +16,7 @@ import { chooseNextStep, courseSteps } from '@/domain/progress/nextStep';
 import { weekOf } from '@/domain/progress/week';
 import { currentVersion, latestWork, workChapters } from '@/domain/progress/works';
 import { ChapterGoal, WORK_TITLE, WorkPicture } from '@/features/works/workParts';
+import { useShortcut } from '@/hooks/useShortcut';
 
 const panel = 'notch-2 border-2 border-line bg-panel p-6';
 
@@ -26,9 +28,10 @@ export function HomeWorkCard() {
   const works = useMemo(() => workChapters(chapters, progress ?? []), [chapters, progress]);
   const latest = latestWork(works);
   const version = currentVersion(chapters, progress ?? []);
+  const shortcut = useShortcut();
   const next = useMemo(
-    () => (progress ? chooseNextStep(courseSteps(content.course), progress) : null),
-    [content.course, progress],
+    () => (progress ? chooseNextStep(courseSteps(content.course), progress, shortcut) : null),
+    [content.course, progress, shortcut],
   );
   const nowChapter = next?.kind === 'step' ? next.step.chapter : null;
   const nowIndex = Math.max(
@@ -211,6 +214,7 @@ export function HomePace() {
       sessions: await v2db.sessions.toArray(),
       restWeeks: await v2db.restWeeks.toArray(),
       app: (await v2db.meta.get('app')) as MetaApp | undefined,
+      shortcut: (await getMeta('shortcut'))?.enabled ?? false,
     }),
     [],
   );
@@ -227,6 +231,7 @@ export function HomePace() {
             restWeeks: data.restWeeks,
             createdAt: data.app?.createdAt ?? null,
             now: today,
+            shortcut: data.shortcut,
           })
         : null,
     // today は毎回作り直すので、日付（週）だけを見る
@@ -235,6 +240,11 @@ export function HomePace() {
   );
   const resting = data?.restWeeks.some((r) => r.weekStart === thisWeek) ?? false;
   const toggle = () => void setRestWeek(thisWeek, !resting, now().toISOString());
+  const shortcut = data?.shortcut ?? false;
+  // 近道ルートの切り替えは、見込みが2月末を超えるとき（「おかわりを後回しにすると」の文が出るとき）と、使っているときだけ出す
+  const offerShortcut =
+    shortcut ||
+    (result !== null && ['deferred-date', 'deferred-month', 'spring'].includes(result.result.kind));
   return (
     <section aria-labelledby="home-pace-title" className={`${panel} grid content-start gap-3`}>
       <h2 id="home-pace-title" className="font-display text-display-s">
@@ -243,13 +253,13 @@ export function HomePace() {
       {result && (
         <>
           <p className="text-sm">
-            {forecastText(result.result)}
+            {forecastText(result.result, shortcut)}
             {result.provisional && result.result.kind !== 'done' && (
               <span className="ml-2 text-xs text-ink-dim">（仮: 1週3時間として計算）</span>
             )}
           </p>
           {/* 「おかわり」はここでしか出ない語なので、意味を添える */}
-          {['deferred-date', 'deferred-month', 'spring'].includes(result.result.kind) && (
+          {offerShortcut && (
             <p className="text-xs text-ink-dim">
               おかわり = 地図で点線の枠のステップ。飛ばしても章は完成します。
             </p>
@@ -267,6 +277,30 @@ export function HomePace() {
             </p>
           </div>
         </>
+      )}
+      {offerShortcut && (
+        <div className="flex flex-wrap items-center gap-3">
+          {shortcut ? (
+            <>
+              <span className="text-sm">おかわりを後回しにしています</span>
+              <button
+                type="button"
+                onClick={() => void setShortcut(false, now().toISOString())}
+                className={buttonClass('ghost', 'sm')}
+              >
+                元に戻す
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void setShortcut(true, now().toISOString())}
+              className={buttonClass('ghost', 'md')}
+            >
+              おかわりを後回しにする
+            </button>
+          )}
+        </div>
       )}
       <div className="mt-2 flex flex-wrap items-center gap-3">
         {resting ? (

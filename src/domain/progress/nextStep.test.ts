@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { GeneratedCourse, StepSummary } from '../../content/schema.ts';
-import { chooseNextStep, placeOf, type ProgressLike, stepAfter } from './nextStep.ts';
+import {
+  chooseNextStep,
+  courseOrderFromNext,
+  placeOf,
+  type ProgressLike,
+  stepAfter,
+} from './nextStep.ts';
 
 function step(id: string, part = 1): StepSummary {
   return {
@@ -114,6 +120,35 @@ describe('chooseNextStep（設計書 9-1）', () => {
   it('今のコースに無い ID の記録は飛ばす', () => {
     const r = chooseNextStep(STEPS, [p('ch09.gone', 'trying', { opened: '2026-12-01T10:00:00Z' })]);
     expect(r).toMatchObject({ step: { id: 'ch00.a' } });
+  });
+});
+
+describe('近道ルート（後続 F-FC-2）', () => {
+  const steps = [
+    step('ch00.a'),
+    { ...step('ch00.b'), optional: true },
+    step('ch00.c'),
+    { ...step('ch01.d'), optional: true },
+  ];
+
+  it('先へ進むとき、おかわりを飛ばす（切り替えていなければ順に出す）', () => {
+    const cleared = [p('ch00.a', 'cleared', { cleared: '2026-12-01T09:00:00Z' })];
+    expect(chooseNextStep(steps, cleared)).toMatchObject({ step: { id: 'ch00.b' } });
+    expect(chooseNextStep(steps, cleared, true)).toMatchObject({ step: { id: 'ch00.c' } });
+    expect(stepAfter(steps, [], 'ch00.a', true)?.id).toBe('ch00.c');
+    expect(stepAfter(steps, [], 'ch00.a')?.id).toBe('ch00.b');
+  });
+
+  it('必須を全部終えたら、後回しにしたおかわりを出す（全部終わりにはしない）', () => {
+    const cleared = [
+      p('ch00.a', 'cleared', { cleared: '2026-12-01T09:00:00Z' }),
+      p('ch00.c', 'cleared', { cleared: '2026-12-01T09:10:00Z' }),
+    ];
+    expect(chooseNextStep(steps, cleared, true)).toMatchObject({ step: { id: 'ch01.d' } });
+    expect(courseOrderFromNext(steps, cleared, true).map((s) => s.id)).toEqual([
+      'ch01.d',
+      'ch00.b',
+    ]);
   });
 });
 

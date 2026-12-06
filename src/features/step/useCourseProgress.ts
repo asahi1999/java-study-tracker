@@ -7,6 +7,7 @@ import type { StepSummary } from '@/content/schema';
 import { v2db } from '@/db/v2/database';
 import type { Progress } from '@/db/v2/types';
 import { courseSteps, stepAfter } from '@/domain/progress/nextStep';
+import { useShortcut } from '@/hooks/useShortcut';
 
 export function useCourseProgress(): { steps: StepSummary[]; progress: Progress[] | undefined } {
   const { content } = useServices();
@@ -17,5 +18,9 @@ export function useCourseProgress(): { steps: StepSummary[]; progress: Progress[
 
 export function useNextAfter(currentId: string): StepSummary | null {
   const { steps, progress } = useCourseProgress();
-  return useMemo(() => stepAfter(steps, progress ?? [], currentId), [steps, progress, currentId]);
+  const shortcut = useShortcut();
+  return useMemo(
+    () => stepAfter(steps, progress ?? [], currentId, shortcut),
+    [steps, progress, currentId, shortcut],
+  );
 }

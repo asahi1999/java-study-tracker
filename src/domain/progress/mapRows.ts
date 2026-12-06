@@ -29,9 +29,13 @@ export type MapRow = {
   } | null;
 };
 
-export function mapRows(course: GeneratedCourse, progress: ProgressLike[]): MapRow[] {
+export function mapRows(
+  course: GeneratedCourse,
+  progress: ProgressLike[],
+  shortcut = false,
+): MapRow[] {
   const cleared = new Set(progress.filter((p) => p.status === 'cleared').map((p) => p.stepId));
-  const next = chooseNextStep(courseSteps(course), progress);
+  const next = chooseNextStep(courseSteps(course), progress, shortcut);
   const currentId = next.kind === 'step' ? next.step.id : null;
   return course.chapters.map((ch) => {
     const rowSteps = [...ch.steps, ...projectCourseSteps(course, ch.number)];

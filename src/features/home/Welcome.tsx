@@ -20,6 +20,7 @@ import { type ChestGrade, nextGift, reviewStep } from '@/domain/progress/welcome
 import { currentVersion } from '@/domain/progress/works';
 import { layoutTiles } from '@/domain/tiles/layout';
 import { STEP_TYPE_LABELS } from '@/features/step/labels';
+import { useShortcut } from '@/hooks/useShortcut';
 
 import { firstLines } from './NextStepCard';
 
@@ -195,7 +196,8 @@ function WelcomeModal({ open, onClose, welcome, review, gift }: ModalProps) {
   const goRef = useRef<HTMLButtonElement>(null);
   const progress = useLiveQuery(() => v2db.progress.toArray(), []);
   const steps = useMemo(() => courseSteps(content.course), [content.course]);
-  const next = progress ? chooseNextStep(steps, progress) : null;
+  const shortcut = useShortcut();
+  const next = progress ? chooseNextStep(steps, progress, shortcut) : null;
   const nextPlace = next?.kind === 'step' ? placeOf(content.course, next.step.id) : null;
   const version = currentVersion(content.course.chapters, progress ?? []) ?? 'v0.0';
   const grade = welcome.pendingChest?.grade ?? 'wood';

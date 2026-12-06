@@ -9,6 +9,7 @@ import { v2db } from '@/db/v2/database';
 import { type MapCell, type MapRow, mapRows } from '@/domain/progress/mapRows';
 import { stepHref } from '@/domain/progress/nextStep';
 import { STEP_TYPE_LABELS } from '@/features/step/labels';
+import { useShortcut } from '@/hooks/useShortcut';
 
 const STATE_LABEL: Record<MapCell['state'], string> = {
   cleared: '済',
@@ -37,7 +38,11 @@ function cellClass(cell: MapCell): string {
 export function MapPage() {
   const { content } = useServices();
   const progress = useLiveQuery(() => v2db.progress.toArray(), []);
-  const rows = useMemo(() => mapRows(content.course, progress ?? []), [content.course, progress]);
+  const shortcut = useShortcut();
+  const rows = useMemo(
+    () => mapRows(content.course, progress ?? [], shortcut),
+    [content.course, progress, shortcut],
+  );
 
   useEffect(() => {
     document.title = '地図 - Java ダンジョン工房';
