@@ -6,12 +6,15 @@ import { buttonClass } from '@/components/game/buttonStyles';
 import { Chip } from '@/components/game/Chip';
 import type { GeneratedChapter, StepSummary } from '@/content/schema';
 import { projectIdOf } from '@/domain/progress/nextStep';
+import { isEditingText } from '@/lib/browser';
 
 type Props = { step: StepSummary; chapter: GeneratedChapter | undefined };
 
 export function ProjectNextCard({ step, chapter }: Props) {
   const buttonRef = useRef<HTMLAnchorElement>(null);
+  // 先に文字を入れる欄にフォーカスがあれば奪わない（NextStepCard と同じ）
   useEffect(() => {
+    if (isEditingText()) return;
     buttonRef.current?.focus();
   }, [step.id]);
   const projectId = projectIdOf(step.id) ?? '';

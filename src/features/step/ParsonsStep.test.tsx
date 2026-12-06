@@ -87,14 +87,11 @@ describe('並べ替え（F-STEP-5）', () => {
     const first = await renderApp('/step/ch01.sample-parsons');
     await screen.findByRole('heading', { level: 1, name: '見本の並べ替え' });
     await first.user.click(screen.getByRole('button', { name: '「void main() {」を入れる' }));
-    await waitFor(
-      async () => {
-        const d = await v2db.drafts.get('ch01.sample-parsons');
-        expect(d?.files['Main.java']).toBe('void main() {\n');
-        expect(d?.files[PARSONS_ORDER_FILE]).toMatch(/^\[\d+\]$/);
-      },
-      { timeout: 8000 },
-    );
+    await waitFor(async () => {
+      const d = await v2db.drafts.get('ch01.sample-parsons');
+      expect(d?.files['Main.java']).toBe('void main() {\n');
+      expect(d?.files[PARSONS_ORDER_FILE]).toMatch(/^\[\d+\]$/);
+    });
     first.unmount();
 
     const second = await renderApp('/step/ch01.sample-parsons');

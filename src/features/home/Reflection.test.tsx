@@ -44,7 +44,9 @@ describe('振り返り（F-REFLECT-1）', () => {
     const card = await screen.findByRole('region', { name: '2週間のふり返り' });
     expect(within(card).getByText('0 日')).toBeInTheDocument();
     expect(card.textContent).not.toMatch(/遅れ|少な|サボ|目標|連続/);
-    await first.user.type(within(card).getByRole('textbox'), '画面が細かかった');
+    const box = within(card).getByRole('textbox');
+    await first.user.type(box, '画面が細かかった');
+    expect(box).toHaveValue('画面が細かかった');
     await first.user.click(within(card).getByRole('button', { name: '残す' }));
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: '2週間のふり返り' })).not.toBeInTheDocument(),
@@ -54,6 +56,28 @@ describe('振り返り（F-REFLECT-1）', () => {
 
     await renderApp('/journal');
     expect(await screen.findByText('画面が細かかった')).toBeInTheDocument();
+  });
+
+  it('次の1ステップが遅れて出ても、入力中の1行からフォーカスを奪わない（並列のテストで落ちた原因）', async () => {
+    await v2db.meta.put(app('2026-11-15T10:00:00.000Z'));
+    // 章の中身の読み込みを止めておき、振り返りに入力し始めてから読み込ませる（負荷が高いときの順番）
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const { user } = await renderApp('/', undefined, (c) => ({
+      ...c,
+      loadChapter: async (id) => {
+        await gate;
+        return c.loadChapter(id);
+      },
+    }));
+    const card = await screen.findByRole('region', { name: '2週間のふり返り' });
+    const box = within(card).getByRole('textbox');
+    await user.type(box, '画面が');
+    release();
+    expect(await screen.findByRole('link', { name: /つづける/ })).toBeInTheDocument();
+    expect(box).toHaveFocus();
+    await user.keyboard('細かかった');
+    expect(box).toHaveValue('画面が細かかった');
   });
 
   it('閉じても二度と出さない（何も残さない）', async () => {

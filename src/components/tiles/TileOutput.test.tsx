@@ -28,9 +28,7 @@ describe('出力のコマ送りと色（後続 F-TILE-3）', () => {
     await user.click(within(controls).getByRole('button', { name: '▶ 再生' }));
     expect(within(controls).getByText('コマ 1 / 3')).toBeInTheDocument();
     expect(within(controls).getByRole('button', { name: '■ 止める' })).toBeInTheDocument();
-    expect(
-      await within(controls).findByText('コマ 3 / 3', {}, { timeout: 3000 }),
-    ).toBeInTheDocument();
+    expect(await within(controls).findByText('コマ 3 / 3')).toBeInTheDocument();
     expect(within(controls).getByRole('button', { name: '▶ 再生' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '文字' }));

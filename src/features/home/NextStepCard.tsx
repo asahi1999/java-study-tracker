@@ -12,6 +12,7 @@ import type { Draft, Progress } from '@/db/v2/types';
 import type { StepPlace } from '@/domain/progress/nextStep';
 import { layoutTiles } from '@/domain/tiles/layout';
 import { STEP_TYPE_LABELS } from '@/features/step/labels';
+import { isEditingText } from '@/lib/browser';
 
 type Props = {
   step: StepContent;
@@ -140,8 +141,10 @@ export function NextStepCard({
   leftover = null,
 }: Props) {
   const buttonRef = useRef<HTMLAnchorElement>(null);
-  // 最初の表示で「つづける」にフォーカスを置き、Enter で押せるようにする（ページ全体で Enter を横取りしない）
+  // 最初の表示で「つづける」にフォーカスを置き、Enter で押せるようにする（ページ全体で Enter を横取りしない）。
+  // 先に文字を入れる欄（振り返りの1行など）にフォーカスがあれば奪わない（読み込みが遅いと、入力の途中で移ってしまう）
   useEffect(() => {
+    if (isEditingText()) return;
     buttonRef.current?.focus();
   }, [step.id]);
 
