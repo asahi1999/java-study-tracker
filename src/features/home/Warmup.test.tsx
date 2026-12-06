@@ -66,6 +66,28 @@ describe('ウォームアップの解き直し（F-REV-1）と技カードの銀
     expect(await v2db.cards.get('println')).toMatchObject({ rank: 'silver' });
   });
 
+  it('正解のあとにもう一度実行しても、箱・点・その日の数は1回分だけ進む（最終レビュー M1）', async () => {
+    await seed();
+    const { user, runner } = await renderApp('/step/ch00.sample-fill?review=warmup');
+    await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' });
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
+    await screen.findByText('ウォームアップの1問が終わりました。');
+    expect(await screen.findByText('解き直しの正解で 1 点（1日2点まで）')).toBeInTheDocument();
+    expect(await v2db.reviews.get('ch00.sample-fill')).toMatchObject({ box: 2 });
+    // 正解のあとも［実行］は押せる。もう一度押す（2回目の正解では点の行が出ない＝記録が済んだ）
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
+    await waitFor(() =>
+      expect(screen.queryByText('解き直しの正解で 1 点（1日2点まで）')).not.toBeInTheDocument(),
+    );
+    expect(runner.calls).toHaveLength(2);
+    expect(await v2db.reviews.get('ch00.sample-fill')).toMatchObject({
+      box: 2,
+      due: '2026-12-04',
+    });
+    expect(await getMeta('reviewPoints')).toMatchObject({ total: 1, today: 1 });
+    expect(await getMeta('warmup')).toMatchObject({ day: '2026-12-01', done: 1 });
+  });
+
   it('途中で間違えてから正解すると箱1に戻る', async () => {
     await seed();
     let n = 0;

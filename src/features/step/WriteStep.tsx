@@ -137,6 +137,8 @@ export function WriteStep({
   const mountedRef = useRef(true);
   // この画面で一度でも失敗かエラーになったか（解き直しの箱を進めるかに使う。F-REV-1）
   const missedRef = useRef(false);
+  // 解き直しの記録を、この画面で済ませたか
+  const reviewedRef = useRef(false);
   // このステップで最後に出たエラーの行（図鑑の捕獲の抜粋に使う。設計書 9-4）
   const lastErrorLines = useRef(new Map<string, number | null>());
   const [revNotice, setRevNotice] = useState(draft !== undefined && draft.rev !== step.rev);
@@ -252,8 +254,11 @@ export function WriteStep({
       if (step.showcase) {
         await saveShowcase(step.id, { [LEARNER_FILE]: code }, outputOf(r) ?? '');
       }
-      const reviewed = review
-        ? await recordReviewPass(step.id, review, !missedRef.current, new Date(at))
+      // 解き直しの記録（箱・点・その日の数）は1回の画面で1回だけ。正解のあとにもう一度実行しても進めない
+      const reviewKind = reviewedRef.current ? null : review;
+      if (reviewKind) reviewedRef.current = true;
+      const reviewed = reviewKind
+        ? await recordReviewPass(step.id, reviewKind, !missedRef.current, new Date(at))
         : null;
       const firstClear = progress?.firstClear ?? false;
       const got = await rewardsAfterClear(

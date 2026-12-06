@@ -63,6 +63,8 @@ export function PredictStep({ step, canRun, initialHints, review = null }: Props
   const mountedRef = useRef(true);
   // この画面で一度でも間違えたか（解き直しの箱を進めるかに使う。F-REV-1）
   const missedRef = useRef(false);
+  // 解き直しの記録を、この画面で済ませたか
+  const reviewedRef = useRef(false);
 
   // 画面を離れたら、実行中のものを止める
   useEffect(() => {
@@ -121,8 +123,11 @@ export function PredictStep({ step, canRun, initialHints, review = null }: Props
       missedRef.current = true;
       return;
     }
-    const reviewed = review
-      ? await recordReviewPass(step.id, review, !missedRef.current, now())
+    // 解き直しの記録（箱・点・その日の数）は1回の画面で1回だけ。正解のあとにもう一度答えても進めない
+    const reviewKind = reviewedRef.current ? null : review;
+    if (reviewKind) reviewedRef.current = true;
+    const reviewed = reviewKind
+      ? await recordReviewPass(step.id, reviewKind, !missedRef.current, now())
       : null;
     const got = await rewardsAfterClear(
       courseSteps(content.course),
