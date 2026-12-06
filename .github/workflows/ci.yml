@@ -52,7 +52,8 @@ jobs:
   content:
     name: 教材の検証（JDK 25 と teavm-javac）
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # main への最初の push では revamp のキャッシュを読めず全問を動かすので、余裕を持たせる（最終レビュー M-2）
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
 
@@ -74,8 +75,10 @@ jobs:
         run: npm ci
 
       # content-verify の通った結果を持ち越す（問題ごとのキーが同じものは動かさない。設計書 6-9）。
-      # restore-keys で直前の結果を戻し、変わった問題だけを動かす
-      - uses: actions/cache@v6
+      # restore-keys で直前の結果を戻し、変わった問題だけを動かす。
+      # 戻すのと保存するのを分け、検証が落ちても（時間切れでも）通った分は保存する（最終レビュー M-2）
+      - id: verify-cache
+        uses: actions/cache/restore@v6
         with:
           path: .cache/content-verify
           key: content-verify-${{ hashFiles('content/**', 'java/**', 'scripts/**', 'src/domain/java/**', 'src/runtime/java/**', 'src/content/**', 'public/java/**') }}
@@ -87,6 +90,16 @@ jobs:
 
       - name: 教材の検証
         run: npm run content:verify -- --jobs 4
+        # 4並列の CI は遅いので、実行時間の検査を timeoutMs の 1/2 までゆるめる（手元は 1/3。scripts/lib/verify.ts）
+        env:
+          JQ_SPEED_DIVISOR: '2'
+
+      - name: 通った結果を保存する（落ちても）
+        if: always() && steps.verify-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .cache/content-verify
+          key: ${{ steps.verify-cache.outputs.cache-primary-key }}
 
       # 手元課題の作業フォルダを組み立て、全課題の Check.java を JDK で動かす（設計書 6-9・12-1）
       - name: 手元課題の検証（Check.java）

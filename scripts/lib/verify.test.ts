@@ -9,6 +9,7 @@ import {
   compareOutputs,
   findDefaultToString,
   mapPool,
+  speedDivisor,
 } from './verify.ts';
 
 const errors = [
@@ -183,6 +184,14 @@ describe('checkSpeed', () => {
       /1001ms かかった（timeoutMs 3000 の 1\/3/,
     );
     expect(checkSpeed({ kind: 'output-limit', partialOutput: '' }, 3000)).toBeNull();
+  });
+
+  it('CI では JQ_SPEED_DIVISOR でゆるめられる（最終レビュー M-2）', () => {
+    expect(speedDivisor({})).toBe(3);
+    expect(speedDivisor({ JQ_SPEED_DIVISOR: '2' })).toBe(2);
+    expect(speedDivisor({ JQ_SPEED_DIVISOR: 'x' })).toBe(3);
+    expect(checkSpeed(judged(1, 1, { ms: 1400 }), 3000, 2)).toBeNull();
+    expect(checkSpeed(judged(1, 1, { ms: 1600 }), 3000, 2)).toMatch(/1\/2 以下/);
   });
 });
 

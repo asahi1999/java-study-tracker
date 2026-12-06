@@ -23,9 +23,10 @@ concurrency:
 jobs:
   build:
     name: ビルド
-    # main への push で CI が成功したときだけ公開する（pull request の CI では公開しない）
+    # main への push で CI が成功したときだけ公開する（pull request の CI では公開しない）。
+    # 手動（workflow_dispatch）は main を選んだときだけ（ほかのブランチを CI なしで公開しない。最終レビュー L-6）
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest

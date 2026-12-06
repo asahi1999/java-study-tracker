@@ -199,12 +199,25 @@ export function compareOutputs(jdk: RunResult, teavm: RunResult): string | null 
 }
 
 /**
+ * 実行時間の検査で、timeoutMs の何分の1以下にするか。ふだんは 3。
+ * CI（4並列で遅い）では環境変数 JQ_SPEED_DIVISOR（例: 2）でゆるめる（最終レビュー M-2）
+ */
+export function speedDivisor(env: Record<string, string | undefined> = process.env): number {
+  const n = Number(env.JQ_SPEED_DIVISOR);
+  return Number.isFinite(n) && n >= 1 ? n : 3;
+}
+
+/**
  * teavm（Node）での実行時間（コンパイルを除く）が timeoutMs の 1/3 以下か（設計書 6-9。
  * 遅い PC でも画面で時間切れにならないように）。合っていれば null
  */
-export function checkSpeed(result: RunResult, timeoutMs: number): string | null {
-  if (result.kind !== 'judged' || result.ms <= timeoutMs / 3) return null;
-  return `実行に ${Math.round(result.ms)}ms かかった（timeoutMs ${timeoutMs} の 1/3 以下にする）`;
+export function checkSpeed(
+  result: RunResult,
+  timeoutMs: number,
+  divisor: number = speedDivisor(),
+): string | null {
+  if (result.kind !== 'judged' || result.ms <= timeoutMs / divisor) return null;
+  return `実行に ${Math.round(result.ms)}ms かかった（timeoutMs ${timeoutMs} の 1/${divisor} 以下にする）`;
 }
 
 /** 既定の toString に見える文字列（Hero@1b6d3586）。設計書 6-9 */
