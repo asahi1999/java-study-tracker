@@ -153,6 +153,8 @@ export type MetaShortcut = { key: 'shortcut'; enabled: boolean; at: string };
 export type MetaWarmup = { key: 'warmup'; day: string; done: number; skipped: boolean };
 /** 解き直しの正解の点（1日2点まで。設計書 9-2）。合計と、その日の分 */
 export type MetaReviewPoints = { key: 'reviewPoints'; total: number; day: string; today: number };
+/** 使い始めて14日後の振り返り（後続 F-REFLECT-1）。1回だけ。text は空なら null */
+export type MetaReflection = { key: 'reflection'; doneAt: string; text: string | null };
 
 export type Meta =
   | MetaApp
@@ -163,5 +165,6 @@ export type Meta =
   | MetaJava
   | MetaShortcut
   | MetaWarmup
-  | MetaReviewPoints;
+  | MetaReviewPoints
+  | MetaReflection;
 export type MetaKey = Meta['key'];

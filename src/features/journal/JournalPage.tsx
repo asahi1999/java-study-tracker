@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { buttonClass } from '@/components/game/buttonStyles';
 import { Markdown } from '@/components/game/Markdown';
 import { v2db } from '@/db/v2/database';
+import { getMeta } from '@/db/v2/meta';
 import type { Legacy, MetaMigration } from '@/db/v2/types';
 import { type LegacyView, type LegacyWeek, readLegacy } from '@/domain/migration/v1ToV2';
 import { journalWeeks } from '@/domain/progress/week';
@@ -29,6 +30,7 @@ function ThisRecord() {
       progress: await v2db.progress.toArray(),
       sessions: await v2db.sessions.toArray(),
       restWeeks: await v2db.restWeeks.toArray(),
+      reflection: await getMeta('reflection'),
     }),
     [],
   );
@@ -78,6 +80,17 @@ function ThisRecord() {
             ))}
           </tbody>
         </table>
+      )}
+      {data.reflection?.text && (
+        <section aria-labelledby="journal-reflection" className="grid gap-1">
+          <h2 id="journal-reflection" className="font-display text-display-s">
+            2週間のふり返り
+          </h2>
+          <p className="text-sm">{data.reflection.text}</p>
+          <p className="text-xs text-ink-dim">
+            {formatDateTime(data.reflection.doneAt)} に残しました
+          </p>
+        </section>
       )}
     </div>
   );

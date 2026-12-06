@@ -24,6 +24,7 @@ import { JavaStatusChip } from './JavaStatusChip';
 import { MigrationBanner } from './MigrationBanner';
 import { NextStepCard } from './NextStepCard';
 import { ProjectNextCard } from './ProjectNextCard';
+import { ReflectionCard } from './ReflectionCard';
 import { WarmupBanner } from './WarmupBanner';
 import { WelcomeBanner } from './Welcome';
 
@@ -146,6 +147,7 @@ export function HomePage() {
         </div>
         <HomeWorkCard />
       </div>
+      <ReflectionCard />
       <div className="grid gap-6 lg:grid-cols-[repeat(3,minmax(0,1fr))]">
         <HomeCards />
         <HomeDex />

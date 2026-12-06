@@ -107,6 +107,7 @@ const metaSchema = z.discriminatedUnion('key', [
   }),
   z.object({ key: z.literal('shortcut'), enabled: z.boolean(), at: s }),
   z.object({ key: z.literal('warmup'), day: s, done: n.int().min(0), skipped: z.boolean() }),
+  z.object({ key: z.literal('reflection'), doneAt: s, text: sn }),
   z.object({
     key: z.literal('reviewPoints'),
     total: n.int().min(0),
