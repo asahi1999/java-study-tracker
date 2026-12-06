@@ -7,7 +7,7 @@ import { useRunnerStatus } from '@/app/useRunnerStatus';
 import { buttonClass } from '@/components/game/buttonStyles';
 import { loadStep } from '@/content/loader';
 import type { StepContent } from '@/content/schema';
-import { isWriteType } from '@/content/stepTypes';
+import { isJudgedType } from '@/content/stepTypes';
 import { getDraft } from '@/db/v2/drafts';
 import { markOpened } from '@/db/v2/progress';
 import type { Draft, Progress } from '@/db/v2/types';
@@ -94,11 +94,11 @@ function StepView({ stepId, review }: { stepId: string; review: boolean }) {
       <StepTopBar
         step={step}
         place={place}
-        save={isWriteType(step.type) && !review ? save : null}
+        save={isJudgedType(step.type) && !review ? save : null}
       />
       {review && <ReviewBanner />}
       {runnerStatus === 'unsupported' && step.type !== 'quiz' && <UnsupportedBanner />}
-      {isWriteType(step.type) ? (
+      {isJudgedType(step.type) ? (
         <WriteStep
           step={step}
           draft={draft}

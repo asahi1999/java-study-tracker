@@ -1,0 +1,2 @@
+    int gold = 3;
+    System.out.println("gold");

@@ -37,6 +37,8 @@ export function stepHash(p: LoadedProblem): string {
     program: p.program,
     example: p.example,
     expected: [...p.expected.entries()].sort((a, b) => a[0] - b[0]),
+    // 並べ替えは模範解答の行とダミーの行が問題そのもの（ほかの種類のハッシュは変えない）
+    ...(f.type === 'parsons' ? { parsons: [p.solution, p.distractors] } : {}),
   });
 }
 

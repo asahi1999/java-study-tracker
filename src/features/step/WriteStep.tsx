@@ -25,6 +25,7 @@ import { finishReview } from '@/db/v2/welcome';
 import type { ResultWhere } from '@/domain/ask/askText';
 import { dexHitsOf } from '@/domain/java/diagnostics';
 import { findOutputHazards, findProhibited, type ProhibitedHit } from '@/domain/java/prohibited';
+import { assembleParsons, PARSONS_ORDER_FILE, readParsonsOrder } from '@/domain/parsons/parsons';
 import type { DexChange } from '@/domain/progress/dex';
 import { courseSteps } from '@/domain/progress/nextStep';
 import { useAutoSave } from '@/hooks/useAutoSave';
@@ -38,6 +39,7 @@ import { HelperButtons } from './HelperButtons';
 import { HintList } from './HintList';
 import { STEP_TYPE_LABELS } from './labels';
 import { type AcceptedReading, LocalRunDialog } from './LocalRunDialog';
+import { ParsonsBoard, type ParsonsBoardHandle } from './ParsonsBoard';
 import { ReportButton } from './ReportButton';
 import {
   AsIsErrorNote,
@@ -111,8 +113,18 @@ export function WriteStep({
   const runnerState = useRunnerStatus(runner);
   const next = useNextAfter(step.id);
   const editorRef = useRef<JavaEditorHandle>(null);
+  // 並べ替え（F-STEP-5）はエディタの代わりに行を並べる盤。組み立てたコードを書く問題と同じく判定する
+  const isParsons = step.type === 'parsons';
+  const blocks = useMemo(() => step.parsons?.blocks ?? [], [step]);
+  const boardRef = useRef<ParsonsBoardHandle>(null);
+  const [order, setOrder] = useState<number[]>(() =>
+    readParsonsOrder(draft?.files[PARSONS_ORDER_FILE], blocks.length),
+  );
+  const orderRef = useRef(order);
   const starterCode = step.starter?.code ?? '';
-  const initialCode = draft?.files[LEARNER_FILE] ?? starterCode;
+  const initialCode = isParsons
+    ? assembleParsons(blocks, order)
+    : (draft?.files[LEARNER_FILE] ?? starterCode);
   const markers = useMemo(() => markersFor(step, initialCode), [step, initialCode]);
   const cases = useMemo(() => step.judge?.cases ?? [], [step]);
 
@@ -176,6 +188,15 @@ export function WriteStep({
     };
   }, [runner]);
 
+  /** 書きかけに残すファイル（並べ替えは、行の並びも残す） */
+  const draftFiles = useCallback(
+    (code: string): Record<string, string> =>
+      isParsons
+        ? { [LEARNER_FILE]: code, [PARSONS_ORDER_FILE]: JSON.stringify(orderRef.current) }
+        : { [LEARNER_FILE]: code },
+    [isParsons],
+  );
+
   const onChange = useCallback(
     (code: string, cursorLine: number) => {
       codeRef.current = code;
@@ -183,7 +204,7 @@ export function WriteStep({
       schedule({
         stepId: step.id,
         rev: draftRevRef.current,
-        files: { [LEARNER_FILE]: code },
+        files: draftFiles(code),
         cursorLine,
         updatedAt: now().toISOString(),
       });
@@ -192,7 +213,16 @@ export function WriteStep({
         void markTrying(step);
       }
     },
-    [schedule, step, now],
+    [schedule, step, now, draftFiles],
+  );
+
+  const onOrderChange = useCallback(
+    (next: number[]) => {
+      orderRef.current = next;
+      setOrder(next);
+      onChange(assembleParsons(blocks, next), next.length);
+    },
+    [blocks, onChange],
   );
 
   // 記録したあと: 図鑑の発見・捕獲を知らせ、クリアなら作品・技カード・レベルと解き直しの終わりを書く
@@ -344,7 +374,7 @@ export function WriteStep({
     void saveDraft({
       stepId: step.id,
       rev: step.rev,
-      files: { [LEARNER_FILE]: codeRef.current },
+      files: draftFiles(codeRef.current),
       cursorLine: cursorRef.current,
       updatedAt: now().toISOString(),
     });
@@ -355,10 +385,12 @@ export function WriteStep({
     setStaleDraft(false);
     // 印は教材の印に付け直す（書きかけに合わせて減らした印ではなく）
     resettingRef.current = true;
-    editorRef.current?.setValue(starterCode, {
-      writeLines: step.starter?.writeLines ?? [],
-      folds: step.starter?.folds ?? [],
-    });
+    if (isParsons) onOrderChange([]);
+    else
+      editorRef.current?.setValue(starterCode, {
+        writeLines: step.starter?.writeLines ?? [],
+        folds: step.starter?.folds ?? [],
+      });
     resettingRef.current = false;
     // 前のコードの結果は残さない
     setResult(null);
@@ -369,7 +401,8 @@ export function WriteStep({
     setAnnounce('最初のコードに戻しました');
     setConfirmReset(false);
     setRevNotice(false);
-    editorRef.current?.focus();
+    if (isParsons) boardRef.current?.focus();
+    else editorRef.current?.focus();
   };
 
   const openHint = (level: 1 | 2 | 3) => {
@@ -416,7 +449,9 @@ export function WriteStep({
         result={result}
         errors={errors}
         staleDraft={staleDraft}
-        onJumpToLine={(line) => editorRef.current?.focusLine(line)}
+        onJumpToLine={(line) =>
+          isParsons ? boardRef.current?.focusLine(line) : editorRef.current?.focusLine(line)
+        }
         onAsk={openAsk}
       />
     ) : null;
@@ -465,13 +500,13 @@ export function WriteStep({
             )}
             {confirmReset ? (
               <span className="flex items-center gap-2 px-3 text-xs text-well-dim">
-                最初のコードに戻しますか？
+                {isParsons ? '入れた行を全部外しますか？' : '最初のコードに戻しますか？'}
                 <button
                   type="button"
                   onClick={reset}
                   className="px-2 py-1 font-bold text-torch-hi underline focus-visible:shadow-focus-in focus-visible:outline-none"
                 >
-                  戻す
+                  {isParsons ? '外す' : '戻す'}
                 </button>
                 <button
                   type="button"
@@ -487,7 +522,7 @@ export function WriteStep({
                 onClick={() => setConfirmReset(true)}
                 className="px-4 text-xs text-well-dim underline-offset-2 hover:text-well-ink hover:underline focus-visible:shadow-focus-in focus-visible:outline-none"
               >
-                最初のコードに戻す
+                {isParsons ? '全部外す' : '最初のコードに戻す'}
               </button>
             )}
           </div>
@@ -502,18 +537,28 @@ export function WriteStep({
               </button>
             </p>
           )}
-          <div className="min-h-0 flex-1 overflow-hidden">
-            <JavaEditor
-              ref={editorRef}
-              initialValue={initialCode}
-              writeLines={markers.writeLines}
-              folds={markers.folds}
-              marks={marks}
-              ariaLabel={`${LEARNER_FILE} のコード`}
-              onChange={onChange}
+          {isParsons ? (
+            <ParsonsBoard
+              ref={boardRef}
+              blocks={blocks}
+              order={order}
+              onChange={onOrderChange}
               onRun={canRunInBrowser ? () => void run() : openLocal}
             />
-          </div>
+          ) : (
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <JavaEditor
+                ref={editorRef}
+                initialValue={initialCode}
+                writeLines={markers.writeLines}
+                folds={markers.folds}
+                marks={marks}
+                ariaLabel={`${LEARNER_FILE} のコード`}
+                onChange={onChange}
+                onRun={canRunInBrowser ? () => void run() : openLocal}
+              />
+            </div>
+          )}
           <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t-2 border-[#2f2b40] bg-well-2 px-4 py-3">
             {canRunInBrowser ? (
               <button
@@ -530,10 +575,12 @@ export function WriteStep({
                 <kbd className="kbd !bg-torch-ink/15">{isMac ? '⌘' : 'Ctrl'} Enter</kbd>
               </button>
             )}
-            <span className="text-xs text-well-faint">
-              Esc → Tab でエディタから出る
-              {hasFolds && `・畳んだ部分は ${isMac ? '⌘⌥]' : 'Ctrl+Shift+]'} で開く`}
-            </span>
+            {!isParsons && (
+              <span className="text-xs text-well-faint">
+                Esc → Tab でエディタから出る
+                {hasFolds && `・畳んだ部分は ${isMac ? '⌘⌥]' : 'Ctrl+Shift+]'} で開く`}
+              </span>
+            )}
             <span className="ml-auto font-mono text-xs">
               {running ? (
                 <span className="text-well-dim">

@@ -29,3 +29,6 @@ export const SOURCE_REQUIRED_TYPES = [
 ] as const satisfies readonly StepType[];
 
 export const isWriteType = (t: StepType): boolean => (WRITE_TYPES as readonly string[]).includes(t);
+
+/** 組み立てたコードを実行して判定する種類（書く問題と並べ替え。judge が必須） */
+export const isJudgedType = (t: StepType): boolean => isWriteType(t) || t === 'parsons';

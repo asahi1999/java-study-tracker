@@ -18,6 +18,7 @@ import type {
   StepSummary,
 } from '../src/content/schema.ts';
 import { samePredict } from '../src/domain/judge/predict.ts';
+import { distractorLines, parsonsBlocks, solutionLines } from '../src/domain/parsons/parsons.ts';
 import {
   type JavaManifest,
   JQ_SHIM_DIR,
@@ -100,6 +101,16 @@ export function toStepContent(p: LoadedProblem): StepContent {
       commentary: p.sections['解説'] ?? null,
     },
     starter: p.starter,
+    parsons:
+      f.type === 'parsons'
+        ? {
+            blocks: parsonsBlocks(
+              `${f.id}@${f.rev}`,
+              solutionLines(p.solution ?? ''),
+              distractorLines(p.distractors ?? ''),
+            ),
+          }
+        : null,
     given: p.given,
     tests: p.tests,
     program: p.program,

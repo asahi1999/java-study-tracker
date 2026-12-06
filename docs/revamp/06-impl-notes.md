@@ -845,3 +845,22 @@
 - GitHub Actions での content ジョブの時間（main への最初の push で全問）。07-release.md 0章のとおり、公開前に Actions の画面で見る
 - 自己破棄の `sw.js` を本番の GitHub Pages で使ったときの動き（手元の予行は本物の v1 のビルドで通った）
 - GitHub の Settings → Environments → github-pages の「Deployment branches」
+
+## 後続の実装
+
+- 範囲: 02-requirements.md の「後」の項目（03-design.md 13章「7〜 後続」の番号順）。教材の作成（5）は別の担当
+- 画面は見本の教材（`tests/content-fixtures/good`）の本番ビルドを `vite preview` で開き、Playwright で撮って確かめた
+
+### 1 確認クイズ（F-STEP-6）
+
+- MVP の時点で実装済みだった（`PredictStep` が `quiz` も扱う。スキーマ・content-build・画面のテストあり）。今回は変えていない
+
+### 2 並べ替え（F-STEP-5）
+
+- 教材: `problem.md`・`Solution.java`（空行でない1行が画面の1行）・任意の `distractors.txt`・`expected/<i>.txt`。`judge`・`source`・`concepts` が必須。`Starter.java`・`wrong/` は使わない（書き方は content/README.md 4章）
+- content-build: 模範解答の行とダミーの行を、`<ID>@<rev>` を種にした決まった順にかき混ぜ、`StepContent.parsons.blocks` に入れる（模範解答の順は JSON に残さない。かき混ぜた結果が模範解答の順のままなら1つずらす）。種と並べ方は `src/domain/parsons/parsons.ts`（Node と画面で共通）
+- content-verify: 模範解答の行を上から並べたもの（画面で正しく並べたときと同じコード）で全部の松明がともることを確かめる。`--update` も同じコードで expected を作る
+- ids.lock: 並べ替えだけ、ハッシュに `Solution.java` と `distractors.txt` を足した（ほかの種類のハッシュは変わらない）
+- 画面: 書く問題の画面（`WriteStep`）のエディタの場所に、行を並べる盤（`ParsonsBoard`）を出す。判定・松明・差分・手元で実行・質問文は書く問題と同じ。ドラッグは使わず［入れる］［↑］［↓］［外す］のボタンだけ（キーボードだけで操作できるように）。「最初のコードに戻す」は「全部外す」
+- 書きかけ: `drafts.files` に、組み立てたコード（`Main.java`。ホームの「前回の続き」に出る）と行の並び（`.parsons-order.json`）を残す
+- 見本: `tests/content-fixtures/good/ch01/sample-parsons`、`tests/content-fixtures/broken/ch00/parsons-wrong`

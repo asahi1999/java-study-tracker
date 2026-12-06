@@ -205,6 +205,22 @@ describe('loadContent', () => {
     expect(m).toContainEqual(expect.stringMatching(/一致する選択肢が2つ/));
   });
 
+  it('並べ替え: 行が少ない・印・ダミーの行が模範解答と同じ・Starter や wrong・ほかの種類の distractors.txt', () => {
+    const root = copy();
+    write('ch01/sample-parsons/Solution.java', 'void main() { //@write\n}\n');
+    write('ch01/sample-parsons/distractors.txt', '}\n');
+    write('ch01/sample-parsons/Starter.java', 'void main() {}\n');
+    write('ch00/sample-fill/distractors.txt', 'x\n');
+    const m = messages(root);
+    expect(m).toContainEqual(
+      expect.stringMatching(/sample-parsons\/Solution\.java: 並べる行が3行以上必要/),
+    );
+    expect(m).toContainEqual(expect.stringMatching(/印（\/\/@write など）は使わない/));
+    expect(m).toContainEqual(expect.stringMatching(/「}」は Solution\.java の行と同じ/));
+    expect(m).toContainEqual(expect.stringMatching(/Starter\.java は parsons では使わない/));
+    expect(m).toContainEqual(expect.stringMatching(/distractors\.txt は fill では使わない/));
+  });
+
   it('Jq で始まるクラス名・タイルの大きさ', () => {
     const root = copy();
     write('ch00/sample-fill/Solution.java', 'record JqX() {}\nvoid main() {}\n');

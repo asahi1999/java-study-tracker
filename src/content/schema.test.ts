@@ -117,6 +117,19 @@ describe('problemFrontSchema', () => {
     ).toEqual([]);
   });
 
+  it('並べ替え（parsons）は judge と source が必須。expectError は使わない', () => {
+    const { judge: _judge, ...noJudge } = fill;
+    const parsons = { ...noJudge, type: 'parsons' };
+    expect(errorsOf(parsons).some((e) => e.startsWith('judge'))).toBe(true);
+    const judged = { ...parsons, judge: { mode: 'output', cases: [{ name: 'a' }] } };
+    expect(errorsOf(judged)).toEqual([]);
+    expect(
+      errorsOf({ ...judged, expectError: { kind: 'test' } }).some((e) =>
+        e.startsWith('expectError'),
+      ),
+    ).toBe(true);
+  });
+
   it('種類と項目の組み合わせ: predict に judge、quiz の answer が範囲外', () => {
     const predict = { ...fill, type: 'predict', inputMode: 'text' };
     expect(errorsOf(predict).some((e) => e.startsWith('judge'))).toBe(true);

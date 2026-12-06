@@ -4,6 +4,7 @@ step ch00.dex-mismatch 1 30aef9067993
 step ch00.engine-mismatch 1 f251077127a1
 step ch00.exception-other 1 30aef9067993
 step ch00.not-allowed 1 30aef9067993
+step ch00.parsons-wrong 1 e387420260b8
 step ch00.predict-wrong-expected 1 16d038c3b186
 step ch00.prohibited-hash 1 30aef9067993
 step ch00.solution-wrong 1 30aef9067993

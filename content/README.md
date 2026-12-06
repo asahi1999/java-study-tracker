@@ -19,12 +19,13 @@ content/
 
 ## 2. 1問のフォルダ
 
-| 種類（`type`）                  | 置くファイル                                                                                                                                       |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `card`（説明カード）            | `problem.md`。任意で `Example.java`（あれば `source` が必須、`expected/0.txt` を作る）                                                             |
-| `predict`（予想）               | `problem.md`、`Program.java`（読むだけのコード）、`expected/0.txt`                                                                                 |
-| `quiz`（確認クイズ）            | `problem.md` だけ                                                                                                                                  |
-| `fill` `fix` `implement` `draw` | `problem.md`、`Starter.java`、`Solution.java`、`wrong/*.java`（2つ以上。`fix` は1つ以上）、`expected/<i>.txt`、任意で `alt/*.java`・`given/*.java` |
+| 種類（`type`）                  | 置くファイル                                                                                                                                          |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `card`（説明カード）            | `problem.md`。任意で `Example.java`（あれば `source` が必須、`expected/0.txt` を作る）                                                                |
+| `predict`（予想）               | `problem.md`、`Program.java`（読むだけのコード）、`expected/0.txt`                                                                                    |
+| `quiz`（確認クイズ）            | `problem.md` だけ                                                                                                                                     |
+| `fill` `fix` `implement` `draw` | `problem.md`、`Starter.java`、`Solution.java`、`wrong/*.java`（2つ以上。`fix` は1つ以上）、`expected/<i>.txt`、任意で `alt/*.java`・`given/*.java`    |
+| `parsons`（並べ替え）           | `problem.md`、`Solution.java`（並べる行の元）、`expected/<i>.txt`、任意で `distractors.txt`（ダミーの行）・`given/*.java`。書き方は 4章の「並べ替え」 |
 
 - `Starter.java`: 学習者が最初に見るコード（画面では `Main.java`）。`Solution.java`: 模範解答（**画面にもビルドにも入らない**）
 - `wrong/*.java`: よくある間違い。1行目に期待する落ち方を書く（4章）
@@ -40,7 +41,7 @@ content/
 ---
 id: ch00.sign # 必須。フォルダと一致
 rev: 1 # 必須。判定に関わる中身を変えたら上げる
-type: fill # 必須。card | predict | quiz | fill | fix | implement | draw
+type: fill # 必須。card | predict | quiz | fill | fix | implement | draw | parsons
 title: 看板を立てる # 必須。20文字まで
 chapter: 0 # 必須。フォルダの章と一致
 part: 1 # 必須。course.yaml の parts の n
@@ -52,7 +53,7 @@ source: compact # Java を含む種類で必須。第0〜3章は compact（void 
 render: tiles # 任意。tiles = 出力をタイルで描く（絵の問題）
 timeoutMs: 3000 # 任意。1000〜10000
 stdin: '' # 任意。「そのまま実行」の入力（Scanner で読む。書き方は 4章の「入力（Scanner）」）
-judge: # fill | fix | implement | draw で必須
+judge: # fill | fix | implement | draw | parsons で必須
   mode: output
   cases:
     - name: 看板 # 画面に出るケースの名前
@@ -73,14 +74,14 @@ reviewed: false # 必須。true のものだけ公開される
 
 ### 本文の見出し（これ以外の見出しはエラー）
 
-| 見出し       | card | predict・quiz | fill・fix・implement・draw               |
-| ------------ | ---- | ------------- | ---------------------------------------- |
-| `## 説明`    | 必須 | —             | —                                        |
-| `## 問題`    | —    | 必須          | 必須                                     |
-| `## ヒント1` | —    | 任意          | 必須                                     |
-| `## ヒント2` | —    | —             | 必須                                     |
-| `## ヒント3` | —    | —             | 必須（答えそのものにしない）             |
-| `## 解説`    | —    | 必須          | 必須（2〜5行。模範解答の全体は書かない） |
+| 見出し       | card | predict・quiz | fill・fix・implement・draw               | parsons        |
+| ------------ | ---- | ------------- | ---------------------------------------- | -------------- |
+| `## 説明`    | 必須 | —             | —                                        | —              |
+| `## 問題`    | —    | 必須          | 必須                                     | 必須           |
+| `## ヒント1` | —    | 任意          | 必須                                     | 任意           |
+| `## ヒント2` | —    | —             | 必須                                     | 任意           |
+| `## ヒント3` | —    | —             | 必須（答えそのものにしない）             | 任意           |
+| `## 解説`    | —    | 必須          | 必須（2〜5行。模範解答の全体は書かない） | 必須（2〜5行） |
 
 ## 4. 印と宣言
 
@@ -98,6 +99,25 @@ void main() {
 - 行の末尾の `//@write` … 「書くのはここ」の行
 - `//@fold <説明1行>` の行から `//@end` の行まで … 折りたたむ範囲。印の行そのものは消える
 - content-build が印を取り除き、行番号にして JSON に入れる。検証も印を取り除いたコードで動かす
+
+### 並べ替え（`parsons`）
+
+学習者は、混ぜて出された行を「組み立てたコード」に入れて並べ、実行して判定する（書く問題と同じ判定。松明・差分・手元で実行も同じ）。
+
+```
+ch01/gold-count/
+  problem.md        # type: parsons。judge・source・concepts が必須
+  Solution.java     # 並べる行の元。空行は捨て、1行が1つの行になる（字下げはそのまま見せる）
+  distractors.txt   # 任意。ダミーの行（1行に1つ）
+  expected/1.txt    # 5章の --update で作る
+```
+
+- `Solution.java` の空行でない行が、そのまま画面の行になる。3行以上にする。`//@write` などの印は使わない
+- 行は、問題 ID と `rev` から決まる順にかき混ぜて JSON に入れる（模範解答の順は JSON に残らない）
+- `distractors.txt` の行は、`Solution.java` のどの行とも同じにしない（同じだと、どちらを使っても正解になる）。前後の空白を除いて比べる
+- 判定は「組み立てたコード」を実行した結果で決まる。順番を入れ替えても同じ出力になる行は、どちらの順でも正解になる
+- 検証（5章）は、`Solution.java` の行を上から順に並べたもの（画面で正しく並べたものと同じ）が全部の松明をともすことを確かめる。`Starter.java`・`wrong/` は使わない
+- 見本は `tests/content-fixtures/good/ch01/sample-parsons`
 
 ### wrong/*.java の1行目（期待する落ち方。必須）
 

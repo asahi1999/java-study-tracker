@@ -17,6 +17,7 @@ import type { ErrorEntry, StepContent } from '../src/content/schema.ts';
 import { findProhibited } from '../src/domain/java/prohibited.ts';
 import { maskCommentsAndStrings, unescapeUnicode } from '../src/domain/java/strip.ts';
 import { normalizeOutput } from '../src/domain/java/text.ts';
+import { assembleParsons, solutionLines } from '../src/domain/parsons/parsons.ts';
 import type { RunJob, RunResult } from '../src/runtime/java/JavaRunner.ts';
 import { toStepContent } from './content-build.ts';
 import { allowFor, declaredNames, findNotAllowed } from './lib/allowlist.ts';
@@ -351,6 +352,15 @@ async function verifyProblem(baseCtx: Ctx, p: LoadedProblem): Promise<ItemReport
           out,
         );
       }
+    } else if (f.type === 'parsons') {
+      // 並べ替え: 模範解答の行を正しい順に組み立てたもの（画面で並べて実行するのと同じ形）が通る
+      const program = assembleParsons(solutionLines(p.solution ?? ''), [
+        ...solutionLines(p.solution ?? '').keys(),
+      ]);
+      if (ctx.opts.update)
+        await updateExpected(ctx, { ...p, solution: program }, toStepContent(p), out, log);
+      if (out.length > 0) return done();
+      await expectPass(ctx, 'Solution', buildRunJob(toStepContent(p), program), out, true);
     } else if (f.type === 'predict' || (f.type === 'card' && p.example !== null)) {
       const code = (f.type === 'predict' ? p.program : p.example) ?? '';
       const label = f.type === 'predict' ? 'Program.java' : 'Example.java';

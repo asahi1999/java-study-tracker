@@ -2,7 +2,13 @@
 // scripts/（Node で直接動かす）と画面の両方が読むので、型を取り除くだけで動く書き方にする。
 import { z } from 'zod';
 
-import { isWriteType, SOURCE_REQUIRED_TYPES, STEP_TYPES, type StepType } from './stepTypes.ts';
+import {
+  isJudgedType,
+  isWriteType,
+  SOURCE_REQUIRED_TYPES,
+  STEP_TYPES,
+  type StepType,
+} from './stepTypes.ts';
 
 // ---------------------------------------------------------------------------
 // 共通
@@ -15,6 +21,7 @@ export const CONTENT_VERSION_RE = /^\d{4}\.\d{2}\.\d{2}-\d+$/;
 
 // ステップの種類は Zod を使わない別のファイルに置く（ステップ画面が Zod ごと最初の JS に入らないように）
 export {
+  isJudgedType,
   isWriteType,
   SOURCE_REQUIRED_TYPES,
   STEP_TYPES,
@@ -123,6 +130,7 @@ export const problemFrontSchema = z
     const issue = (path: string, message: string) =>
       ctx.addIssue({ code: 'custom', path: [path], message });
     const write = isWriteType(p.type);
+    const judged = isJudgedType(p.type);
 
     if (p.type !== 'card' && p.type !== 'quiz' && (!p.concepts || p.concepts.length === 0)) {
       issue('concepts', `${p.type} では必須（1つ以上）`);
@@ -133,8 +141,8 @@ export const problemFrontSchema = z
     if (p.type === 'quiz' && p.source) issue('source', 'quiz では使わない');
 
     // judge
-    if (write && !p.judge) issue('judge', `${p.type} では必須`);
-    if (!write && p.judge) issue('judge', `${p.type} では使わない`);
+    if (judged && !p.judge) issue('judge', `${p.type} では必須`);
+    if (!judged && p.judge) issue('judge', `${p.type} では使わない`);
     if (p.judge) {
       const needsCases = p.judge.mode === 'output' || p.judge.mode === 'both';
       if (needsCases && (!p.judge.cases || p.judge.cases.length === 0)) {
@@ -481,6 +489,8 @@ export type StepContent = Omit<StepSummary, 'type'> & {
     commentary: string | null;
   };
   starter: StarterContent | null;
+  /** 並べ替えの行（模範解答の行とダミーの行を、決まった順にかき混ぜたもの）。parsons だけ */
+  parsons: { blocks: string[] } | null;
   given: { path: string; content: string }[];
   tests: string | null;
   program: string | null; // predict の Program.java

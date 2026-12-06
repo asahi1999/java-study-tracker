@@ -30,6 +30,7 @@ import {
 import { maskCommentsAndStrings, unescapeUnicode } from '../../src/domain/java/strip.ts';
 import type { SourceFile } from '../../src/domain/java/types.ts';
 import { samePredict } from '../../src/domain/judge/predict.ts';
+import { distractorLines, solutionLines } from '../../src/domain/parsons/parsons.ts';
 import { checkLock, readLock } from './ids-lock.ts';
 
 export type Issue = {
@@ -66,6 +67,8 @@ export type LoadedProblem = {
   tests: string | null;
   program: string | null;
   example: string | null;
+  /** parsons のダミーの行（distractors.txt）。無ければ null */
+  distractors: string | null;
   given: SourceFile[];
   wrong: JavaVariant[];
   alt: JavaVariant[];
@@ -445,7 +448,7 @@ function loadProblem(
     if (found[name] === undefined)
       issues.push({ file: at('problem.md'), message: `見出し「## ${name}」が無い` });
   }
-  if (isWriteType(front.type) && found['解説'] !== undefined) {
+  if ((isWriteType(front.type) || front.type === 'parsons') && found['解説'] !== undefined) {
     const lines = found['解説'].split('\n').filter((l) => l.trim() !== '').length;
     if (lines < 2 || lines > 5) {
       issues.push({ file: at('problem.md'), message: `「## 解説」は2〜5行（今は${lines}行）` });
@@ -465,6 +468,7 @@ function loadProblem(
   const tests = javaFile('Tests.java');
   const program = javaFile('Program.java');
   const example = javaFile('Example.java');
+  const distractors = readText(path.join(dir, 'distractors.txt'));
   const given = listFiles(path.join(dir, 'given'), '.java').map((f) => ({
     path: f,
     content: readText(path.join(dir, 'given', f)) ?? '',
@@ -531,17 +535,57 @@ function loadProblem(
       if (n < 1 || n > cases.length)
         issues.push({ file: at(`expected/${n}.txt`), message: '対応するケースが無い' });
     }
+  } else if (t === 'parsons') {
+    // 並べ替え（設計書 6-1）: Solution.java の行を並べ、組み立てたコードを判定する。ひな形・wrong は使わない
+    forbid(starterRaw, 'Starter.java');
+    forbid(wrong, 'wrong/');
+    forbid(alt, 'alt/');
+    forbid(program, 'Program.java');
+    forbid(example, 'Example.java');
+    need(solution !== null, 'Solution.java が無い');
+    const mode = front.judge?.mode;
+    need(
+      mode !== 'tests' && mode !== 'both' ? true : tests !== null,
+      'Tests.java が無い（mode: tests・both）',
+    );
+    if (mode === 'output') forbid(tests, 'Tests.java');
+    const lines = solutionLines(solution ?? '');
+    if (solution !== null && lines.length < 3)
+      issues.push({ file: at('Solution.java'), message: '並べる行が3行以上必要' });
+    if (solution !== null && /\/\/@(write|fold|end)\b/.test(solution))
+      issues.push({ file: at('Solution.java'), message: '印（//@write など）は使わない' });
+    const dummies = distractorLines(distractors ?? '');
+    for (const d of dummies) {
+      if (lines.some((l) => l.trim() === d.trim()))
+        issues.push({
+          file: at('distractors.txt'),
+          message: `「${d.trim()}」は Solution.java の行と同じ（どちらを使っても正解になってしまう）`,
+        });
+    }
+    const cases = front.judge?.cases ?? [];
+    cases.forEach((_, i) => {
+      if (!expected.has(i + 1)) {
+        issues.push({
+          file: r,
+          message: `expected/${i + 1}.txt が無い（npm run content:verify -- --only ${front.id} --update で作る）`,
+          code: 'missing-expected',
+        });
+      }
+    });
+    for (const n of expected.keys()) {
+      if (n < 1 || n > cases.length)
+        issues.push({ file: at(`expected/${n}.txt`), message: '対応するケースが無い' });
+    }
   } else {
     forbid(starterRaw, 'Starter.java');
     forbid(tests, 'Tests.java');
     forbid(wrong, 'wrong/');
     forbid(alt, 'alt/');
     forbid(given, 'given/');
-    if (t !== 'parsons') forbid(solution, 'Solution.java');
+    forbid(solution, 'Solution.java');
     if (t !== 'predict') forbid(program, 'Program.java');
     if (t !== 'card') forbid(example, 'Example.java');
     if (t === 'predict') need(program !== null, 'Program.java が無い');
-    if (t === 'parsons') need(solution !== null, 'Solution.java が無い');
     const needsOutput = t === 'predict' || (t === 'card' && example !== null);
     if (needsOutput && !expected.has(0)) {
       issues.push({
@@ -558,6 +602,8 @@ function loadProblem(
       issues.push({ file: at('problem.md'), message: 'Example.java があるときは source が必須' });
     }
   }
+
+  if (t !== 'parsons' && distractors !== null) forbid(distractors, 'distractors.txt');
 
   // predict の選択肢: expected/0.txt と一致するものがちょうど1つ（設計書 6-9）
   if (t === 'predict' && front.inputMode === 'choice' && front.choices && expected.has(0)) {
@@ -622,6 +668,7 @@ function loadProblem(
     tests,
     program,
     example,
+    distractors,
     given,
     wrong,
     alt,

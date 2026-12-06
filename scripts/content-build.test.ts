@@ -79,8 +79,32 @@ describe('content-build', () => {
     expect(fix?.expectError).toEqual({ kind: 'compile', dex: 'unclosed-string', type: null });
     // ch01 はテスト関数（mode: both）の見本。Tests.java は入れる（画面には出さない）
     const ch01 = read<GeneratedChapterContent>('ch01.json').steps;
-    expect(ch01.map((s) => s.id)).toEqual(['ch01.sample-tests', 'ch01.sample-scanner']);
+    expect(ch01.map((s) => s.id)).toEqual([
+      'ch01.sample-tests',
+      'ch01.sample-scanner',
+      'ch01.sample-parsons',
+    ]);
     expect(ch01[0].tests).toContain('final class JqProblemTests extends JqTests');
+  });
+
+  it('並べ替え: 模範解答の行とダミーの行を混ぜた blocks だけを入れる（模範解答の順は残さない）', () => {
+    const { read } = build(false);
+    const ch01 = read<GeneratedChapterContent>('ch01.json').steps;
+    const parsons = ch01.find((s) => s.id === 'ch01.sample-parsons');
+    const solution = [
+      'void main() {',
+      '    int gold = 2;',
+      '    System.out.println("金貨");',
+      '    gold = gold * 3;',
+      '    System.out.println(gold);',
+      '}',
+    ];
+    expect([...(parsons?.parsons?.blocks ?? [])].sort()).toEqual(
+      [...solution, '    int gold = 3;', '    System.out.println("gold");'].sort(),
+    );
+    expect(parsons?.parsons?.blocks.slice(0, solution.length)).not.toEqual(solution);
+    expect(parsons?.starter).toBeNull();
+    expect(ch01.find((s) => s.id === 'ch01.sample-tests')?.parsons).toBeNull();
   });
 
   it('public/java/manifest.json に teavm-javac のファイルの大きさを書く', () => {
