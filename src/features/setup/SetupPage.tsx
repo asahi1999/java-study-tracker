@@ -102,6 +102,41 @@ export function SetupPage() {
         </p>
       </section>
 
+      {/* ログイン時に自動で開く（後続 F-SETUP-2）。Chrome と Apple の公式のヘルプに書かれている手順だけを書く */}
+      <section aria-labelledby="setup-login" className={panel}>
+        <h2 id="setup-login" className="font-display text-display-s">
+          （任意）Mac にログインしたときに開く
+        </h2>
+        <p className="mt-2 text-sm text-ink-dim">
+          インストールしたあとで、どちらか一方を設定します。開いても、何もせずに閉じてかまいません。
+        </p>
+        <h3 className="mt-4 text-sm font-bold">Chrome で設定する</h3>
+        <ol className="mt-2 grid list-decimal gap-2 pl-5 text-sm">
+          <li>
+            Chrome のアドレスバーに <Code>chrome://apps</Code> と入れて開きます。
+          </li>
+          <li>このアプリのアイコンを右クリックします。</li>
+          <li>
+            「Launch at
+            startup」を選びます（日本語の表示では名前が違うことがあります）。やめるときは、同じ操作でチェックを外します。
+          </li>
+        </ol>
+        <h3 className="mt-4 text-sm font-bold">macOS で設定する</h3>
+        <ol className="mt-2 grid list-decimal gap-2 pl-5 text-sm">
+          <li>アップルメニュー →「システム設定」を開き、サイドバーの「一般」を押します。</li>
+          <li>
+            「ログイン項目と機能拡張」を押します（macOS の版によって名前が違うことがあります）。
+          </li>
+          <li>
+            項目のリストの下の追加ボタンを押し、インストールしたこのアプリを選んで「追加」を押します。やめるときは、リストで選んで削除ボタンを押します。
+          </li>
+        </ol>
+        <p className="mt-3 text-xs text-ink-dim">
+          どちらも Chrome と Apple
+          のヘルプに書かれている手順です。このアプリで動きを確かめたものではありません。
+        </p>
+      </section>
+
       <section aria-labelledby="setup-local" className={panel}>
         <h2 id="setup-local" className="font-display text-display-s">
           3. 手元の準備（JDK 25・VS Code・作業フォルダ）

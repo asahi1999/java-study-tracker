@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { withProject } from '../../../tests/projectFixture';
@@ -20,5 +20,18 @@ describe('準備の手順（F-SETUP-1）', () => {
       'href',
       '/project/p01',
     );
+  });
+
+  it('（任意）ログインしたときに開く（F-SETUP-2）: Chrome と macOS の手順と、確かめていないこと', async () => {
+    await renderApp('/setup', undefined, withProject());
+    const section = await screen.findByRole('region', {
+      name: '（任意）Mac にログインしたときに開く',
+    });
+    expect(within(section).getByText('chrome://apps')).toBeInTheDocument();
+    expect(within(section).getByText(/「Launch at startup」を選びます/)).toBeInTheDocument();
+    expect(within(section).getByText(/「ログイン項目と機能拡張」を押します/)).toBeInTheDocument();
+    expect(
+      within(section).getByText(/このアプリで動きを確かめたものではありません/),
+    ).toBeInTheDocument();
   });
 });
