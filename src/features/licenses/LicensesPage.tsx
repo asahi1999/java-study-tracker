@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 
 import { Markdown } from '@/components/game/Markdown';
-import { TEAVM_DIR, TEAVM_VERSION } from '@/runtime/java/assets';
+import { JQ_SHIM_DIR, TEAVM_DIR, TEAVM_VERSION } from '@/runtime/java/assets';
 
 const panel = 'notch-2 border-2 border-line bg-panel p-6';
 
@@ -46,6 +46,47 @@ function Notice({ title, path }: { title: string; path: string }) {
   );
 }
 
+/**
+ * アプリの JS に入れている npm のパッケージ（React・CodeMirror・Dexie・フォントなど）のライセンス。
+ * ビルドで Vite が書き出す licenses.md（vite.config.ts の build.license）を、開いたときに読む（最終レビュー M-4）。
+ * 開発サーバーでは作られないので「本番のビルドにだけある」と出す
+ */
+function BundledLicenses() {
+  const [open, setOpen] = useState(false);
+  return (
+    <section aria-labelledby="bundled-licenses" className={panel}>
+      <h2 id="bundled-licenses" className="font-display text-display-s">
+        アプリに入れているライブラリ
+      </h2>
+      <p className="mt-1 text-sm text-ink-dim">
+        React・CodeMirror・Dexie・react-markdown・Zod・フォントなど、アプリの JS と CSS
+        に入れているパッケージの著作権表示とライセンスの本文です。
+      </p>
+      <details className="mt-3" onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary className="cursor-pointer text-sm underline">全文を開く（長い）</summary>
+        {open && <BundledLicenseText />}
+      </details>
+    </section>
+  );
+}
+
+function BundledLicenseText() {
+  const doc = useText('licenses.md');
+  if (doc.status === 'loading') return <p className="mt-2 text-sm text-ink-dim">読み込み中…</p>;
+  if (doc.status === 'error') {
+    return (
+      <p className="mt-2 text-sm">
+        読み込めませんでした（本番のビルドにだけあるファイルです。開発サーバーでは作られません）。
+      </p>
+    );
+  }
+  return (
+    <pre className="on-well mt-2 max-h-[60vh] overflow-auto whitespace-pre-wrap bg-well p-3 font-mono text-code-sm text-well-ink">
+      {doc.text}
+    </pre>
+  );
+}
+
 const ROWS: { name: string; license: string; source: string }[] = [
   {
     name: `teavm-javac ${TEAVM_VERSION}`,
@@ -63,6 +104,16 @@ const ROWS: { name: string; license: string; source: string }[] = [
     source: 'https://github.com/openjdk/jdk25u',
   },
   {
+    name: 'jq-shim（javac に見せる標準ライブラリ。teavm-javac の compile-classlib-teavm.bin を直したもの）',
+    license: 'Apache License 2.0 と GPLv2 with the Classpath Exception（元のファイルと同じ）',
+    source: 'https://github.com/asahi1999/java-study-tracker/tree/main/public/java/jq-shim',
+  },
+  {
+    name: 'Workbox（Service Worker の中。sw.js・workbox-*.js）',
+    license: 'MIT License（本文は下の「アプリに入れているライブラリ」の workbox-window と同じ）',
+    source: 'https://github.com/GoogleChrome/workbox',
+  },
+  {
     name: 'フォント DotGothic16・BIZ UDPGothic・IBM Plex Mono',
     license: 'SIL Open Font License 1.1',
     source: 'https://fontsource.org/',
@@ -78,8 +129,10 @@ export function LicensesPage() {
       <header>
         <h1 className="font-display text-display-m">ライセンス</h1>
         <p className="mt-1 text-sm text-ink-dim">
-          ブラウザの中で Java
-          を動かすために、次のソフトウェアを同梱しています。中身は直していません。
+          ブラウザの中で Java を動かすために、次のソフトウェアを同梱しています。teavm-javac
+          の配布物は直していません。javac に見せる標準ライブラリ（jq-shim）だけ、代わりの Scanner
+          を足し、TeaVM の内部の API を除いたものを使っています（直したことは jq-shim の
+          SOURCE.md）。
         </p>
       </header>
       <section aria-labelledby="licenses-list" className={panel}>
@@ -111,6 +164,12 @@ export function LicensesPage() {
       </section>
       <Notice title="THIRD_PARTY_NOTICES.md" path={`${TEAVM_DIR}THIRD_PARTY_NOTICES.md`} />
       <Notice title="SOURCE.md" path={`${TEAVM_DIR}SOURCE.md`} />
+      <Notice title="jq-shim の SOURCE.md" path={`${JQ_SHIM_DIR}SOURCE.md`} />
+      <Notice
+        title="jq-shim の THIRD_PARTY_NOTICES.md"
+        path={`${JQ_SHIM_DIR}THIRD_PARTY_NOTICES.md`}
+      />
+      <BundledLicenses />
     </div>
   );
 }

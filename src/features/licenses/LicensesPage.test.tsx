@@ -11,16 +11,26 @@ describe('ライセンス（F-SET-3）', () => {
       'fetch',
       vi.fn(
         async (url: string) =>
-          new Response(url.endsWith('SOURCE.md') ? '# 取得元の見本' : '# 告知の見本', {
-            status: 200,
-          }),
+          new Response(
+            url.endsWith('licenses.md')
+              ? 'react の著作権表示の見本'
+              : url.includes('jq-shim')
+                ? url.endsWith('SOURCE.md')
+                  ? '# 直したことの見本'
+                  : '# jq-shim の告知の見本'
+                : url.endsWith('SOURCE.md')
+                  ? '# 取得元の見本'
+                  : '# 告知の見本',
+            { status: 200 },
+          ),
       ),
     );
-    await renderApp('/licenses');
+    const { user } = await renderApp('/licenses');
     expect(
       await screen.findByRole('heading', { level: 1, name: 'ライセンス' }),
     ).toBeInTheDocument();
     expect(screen.getAllByText('Apache License 2.0')).toHaveLength(2);
+    expect(screen.getByText(/^jq-shim（/)).toBeInTheDocument();
     expect(
       screen.getByText('GNU General Public License v2 with the Classpath Exception'),
     ).toBeInTheDocument();
@@ -29,6 +39,12 @@ describe('ライセンス（F-SET-3）', () => {
     ).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: '告知の見本' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: '取得元の見本' })).toBeInTheDocument();
+    // jq-shim は直したもの（最終レビュー M-3）
+    expect(await screen.findByRole('heading', { name: '直したことの見本' })).toBeInTheDocument();
+    expect(screen.getByText(/teavm-javac\s*の配布物は直していません/)).toBeInTheDocument();
+    // アプリに入れているライブラリのライセンス（M-4）は、開いたときに licenses.md を読む
+    await user.click(screen.getByText('全文を開く（長い）'));
+    expect(await screen.findByText('react の著作権表示の見本')).toBeInTheDocument();
   });
 
   it('読めないときはリンクを出す', async () => {

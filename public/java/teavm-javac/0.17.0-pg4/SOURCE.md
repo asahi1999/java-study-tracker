@@ -23,6 +23,10 @@
   - playground/4 の配布物が、このコミットからビルドされたものかは確かめられない（配布物にコミットの記録がない）。取得日の時点で最新だったコミットを記録している
 - TeaVM: 0.17.0（teavm-javac の `gradle/libs.versions.toml`）。https://github.com/konsoletyper/teavm
 - OpenJDK の javac: https://github.com/openjdk/jdk25u のコミット `6c48f4ed707bf0b15f9b6098de30db8aae6fa40f`（teavm-javac の `gradle.properties` の `jdk.revision`。タグではなくコミットで指定されている）
+- ソースのまとまり（GPLv2 の3条のため。上のコミットの tarball）
+  - teavm-javac: https://github.com/konsoletyper/teavm-javac/archive/b89345ad7448692ca06fc5e77dfef96eccdbea88.tar.gz
+  - TeaVM 0.17.0: https://github.com/konsoletyper/teavm/archive/refs/tags/0.17.0.tar.gz
+  - OpenJDK（jdk25u）: https://github.com/openjdk/jdk25u/archive/6c48f4ed707bf0b15f9b6098de30db8aae6fa40f.tar.gz
 
 ## ライセンス
 

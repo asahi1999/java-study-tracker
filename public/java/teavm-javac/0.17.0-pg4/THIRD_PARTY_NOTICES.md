@@ -13,7 +13,7 @@
   - teavm-javac: https://github.com/konsoletyper/teavm-javac
   - TeaVM: https://github.com/konsoletyper/teavm
   - OpenJDK（jdk25u）: https://github.com/openjdk/jdk25u
-- このリポジトリでは、これらのファイルを直していない
+- このリポジトリでは、これらのファイルを直していない。javac に見せる標準ライブラリだけ、`compile-classlib-teavm.bin` を直したものを別のフォルダ（`../../jq-shim/1/`）に置いて使っている（直したことはそのフォルダの SOURCE.md）
 
 ## TeaVM の NOTICE
 
