@@ -6,6 +6,7 @@ import { v2db } from '@/db/v2/database';
 import { createFakeRunner, passedResult } from '@/runtime/java/fakeRunner';
 import type { RunJob, RunResult } from '@/runtime/java/JavaRunner';
 import { createUnsupportedRunner } from '@/runtime/java/support';
+import { useToastStore } from '@/stores/toastStore';
 
 import { renderApp } from '../../../tests/renderApp';
 
@@ -47,7 +48,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
 
     await user.click(screen.getByRole('button', { name: /^実行/ }));
 
-    expect(await within(tests).findByText('1 本の松明が全部ともった')).toBeInTheDocument();
+    expect(await within(tests).findByText('松明がともった')).toBeInTheDocument();
     expect(within(tests).getByText('通過')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'ステップクリア' })).toBeInTheDocument();
     expect(screen.getByText('文字列は " で囲む。', { exact: false })).toBeInTheDocument();
@@ -386,6 +387,43 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
       await screen.findByText(/main が 4行目で止まりました（ArrayIndexOutOfBoundsException/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/同じ文字が出ます/)).not.toBeInTheDocument();
+  });
+
+  it('説明カードの例が例外で止まったら、行と型を出す（最終レビュー 中-1）', async () => {
+    const runner = createFakeRunner({
+      respond: (job) => {
+        const base = passedResult(job, '');
+        if (base.kind !== 'judged' || !base.asIs) throw new Error();
+        return {
+          ...base,
+          asIs: {
+            ...base.asIs,
+            error: {
+              type: 'java.util.InputMismatchException',
+              line: 5,
+              file: 'Main.java',
+              message: null,
+            },
+          },
+        };
+      },
+    });
+    const { user } = await renderApp('/step/ch00.sample-card', runner);
+    await screen.findByRole('heading', { level: 1, name: '見本の説明カード' });
+    await user.click(screen.getByRole('button', { name: /動かしてみる/ }));
+    expect(
+      await screen.findByText(/main が 5行目で止まりました（InputMismatchException/),
+    ).toBeInTheDocument();
+  });
+
+  it('［ここで終える］でホームに戻ると、区切りの一言を出す（最終レビュー 低-2）', async () => {
+    const { user } = await renderApp('/step/ch00.sample-fill');
+    await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' });
+    await user.click(screen.getByRole('button', { name: /^実行/ }));
+    await user.click(await screen.findByRole('link', { name: 'ここで終える' }));
+    expect(useToastStore.getState().toasts.map((t) => t.title)).toContain(
+      'おつかれさまでした。続きはホームの「次の1ステップ」から。',
+    );
   });
 
   it('見つからないステップ', async () => {

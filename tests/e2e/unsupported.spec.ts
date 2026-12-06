@@ -97,7 +97,7 @@ test('5. 非対応のブラウザ → 「Chrome で開く」の案内。書く�
 
   await expect(dialog).toBeHidden();
   const tests = page.getByRole('region', { name: 'テスト' });
-  await expect(tests.getByText('1 本の松明が全部ともった')).toBeVisible();
+  await expect(tests.getByText('松明がともった')).toBeVisible();
   await expect(page.getByText('手元（JDK 25）で動かして貼った結果です')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'ステップクリア' })).toBeVisible();
 

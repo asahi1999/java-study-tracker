@@ -28,7 +28,8 @@ export function StepTopBar({ step, place, save }: Props) {
       </Link>
       <nav aria-label="パンくず" className="min-w-0 flex-1">
         <ol className="flex min-w-0 items-center gap-2 text-sm text-ink-dim">
-          <li>
+          {/* スマホ幅で「ホーム」が1文字ずつ折れないように（最終レビュー 低-11） */}
+          <li className="shrink-0 whitespace-nowrap">
             <Link to="/" className="hover:text-ink hover:underline">
               ホーム
             </Link>

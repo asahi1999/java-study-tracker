@@ -57,6 +57,8 @@ describe('松明（05-visual-design.md 7-6）', () => {
     expect(torchSummary(torchesOf(judged([true, true]), CASES), false)).toBe(
       '2 本の松明が全部ともった',
     );
+    // 1本のときは「全部」と言わない（最終レビュー 低-7）
+    expect(torchSummary([{ name: 'a', lit: true }], false)).toBe('松明がともった');
     expect(torchSummary(items, true)).toBe('コンパイルが通ると松明に火が入ります');
     expect(torchSummary([], false)).toBe('実行すると、テストの数だけ松明が並びます');
   });

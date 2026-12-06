@@ -173,10 +173,14 @@ function ProjectView({ summary, project }: { summary: ProjectSummary; project: P
             opened={stageProgress?.maxHint ?? 0}
             onOpen={(level) => void recordHint(stageRef(summary, selected), level)}
           />
-          {allCleared && project.summary && (
+          {allCleared && (
             <section className="mt-6 bg-panel-2 p-4 shadow-[inset_2px_0_0_rgb(var(--moss))]">
               <h3 className="text-sm font-bold text-moss">全部の段階をクリアしました</h3>
-              <Markdown text={project.summary} className="mt-1 !text-sm" />
+              {project.summary && <Markdown text={project.summary} className="mt-1 !text-sm" />}
+              {/* 次へ進む入口（パンくずを探さなくてよいように。最終レビュー 低-4） */}
+              <Link to="/" className={buttonClass('primary', 'md', 'mt-4')}>
+                ホームへ（次の1ステップ）
+              </Link>
             </section>
           )}
         </section>
@@ -226,7 +230,8 @@ function messageOf(
     case 'result': {
       const lines: string[] = [];
       if (newly.length > 0)
-        lines.push(`${newly.join('、')} をクリアしました（+${newly.length * 10}点）。`);
+        // 「点」が何の点か分かるように（レベルの点。設計書 9-2。最終レビュー 低-7）
+        lines.push(`${newly.join('、')} をクリアしました（レベルの点 +${newly.length * 10}）。`);
       if (levelUp) lines.push(levelUp);
       if (reading.passed === reading.total) lines.push('全部の段階をクリアしました。');
       else

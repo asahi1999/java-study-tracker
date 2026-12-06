@@ -90,24 +90,40 @@ describe('1週の学習時間 P', () => {
     });
   });
 
-  it('今週を除く直近4週の平均。使い始めたあとの0分の週は含める', () => {
+  it('今週を除く直近4週の平均。使い始めた週（途中から）と0分の週は入れない（最終レビュー 中-4）', () => {
     const r = weeklyMinutes({
-      sessions: [s('2026-11-09', 300), s('2026-11-30', 999)],
+      sessions: [
+        s('2026-11-02', 50),
+        s('2026-11-09', 300),
+        s('2026-11-23', 100),
+        s('2026-11-30', 999),
+      ],
       restWeeks: [],
-      createdAt: iso('2026-11-09'),
+      createdAt: iso('2026-11-02'),
       now: NOW,
     });
-    expect(r).toEqual({ weekly: 100, provisional: false });
+    // 11/23 の100分と 11/09 の300分。11/16（0分）と 11/02（使い始めた週）は入れない
+    expect(r).toEqual({ weekly: 200, provisional: false });
+  });
+
+  it('1日だけの最初の週のあとに空けても、見込みは仮のまま（急に悪くならない）', () => {
+    const r = weeklyMinutes({
+      sessions: [s('2026-11-16', 29)],
+      restWeeks: [],
+      createdAt: iso('2026-11-22'),
+      now: NOW,
+    });
+    expect(r).toEqual({ weekly: 180, provisional: true });
   });
 
   it('使い始める前の週は数えない（createdAt の週と最初の記録の週の遅いほう）', () => {
-    const sessions = [s('2026-11-16', 120), s('2026-11-23', 60)];
+    const sessions = [s('2026-11-09', 30), s('2026-11-16', 120), s('2026-11-23', 60)];
     expect(
-      weeklyMinutes({ sessions, restWeeks: [], createdAt: iso('2026-11-20'), now: NOW }),
+      weeklyMinutes({ sessions, restWeeks: [], createdAt: iso('2026-11-10'), now: NOW }),
     ).toEqual({ weekly: 90, provisional: false });
-    // 使い始めが 11/25 なら 11/23 の週だけ → 2週未満で仮
+    // 使い始めが 11/20 なら 11/23 の週だけ → 2週未満で仮
     expect(
-      weeklyMinutes({ sessions, restWeeks: [], createdAt: iso('2026-11-25'), now: NOW })
+      weeklyMinutes({ sessions, restWeeks: [], createdAt: iso('2026-11-20'), now: NOW })
         .provisional,
     ).toBe(true);
     // 記録が 11/23 の週からなら、createdAt が前でもそれより前の週は数えない
@@ -122,7 +138,12 @@ describe('1週の学習時間 P', () => {
   });
 
   it('休みの週は外す。下限 30 分', () => {
-    const sessions = [s('2026-11-09', 300), s('2026-11-16', 10)];
+    const sessions = [
+      s('2026-11-02', 5),
+      s('2026-11-09', 300),
+      s('2026-11-16', 10),
+      s('2026-11-23', 300),
+    ];
     expect(
       weeklyMinutes({
         sessions,
@@ -130,9 +151,14 @@ describe('1週の学習時間 P', () => {
         createdAt: null,
         now: NOW,
       }),
-    ).toEqual({ weekly: 150, provisional: false });
+    ).toEqual({ weekly: 300, provisional: false });
     expect(
-      weeklyMinutes({ sessions: [s('2026-11-09', 10)], restWeeks: [], createdAt: null, now: NOW }),
+      weeklyMinutes({
+        sessions: [s('2026-11-02', 5), s('2026-11-09', 10), s('2026-11-16', 10)],
+        restWeeks: [],
+        createdAt: null,
+        now: NOW,
+      }),
     ).toEqual({ weekly: 30, provisional: false });
   });
 });

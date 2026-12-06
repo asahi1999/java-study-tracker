@@ -22,7 +22,7 @@ import { EndActions } from './EndActions';
 import { HintList } from './HintList';
 import { STEP_TYPE_LABELS } from './labels';
 import { ReportButton } from './ReportButton';
-import { ErrorPanel, InputBlock } from './ResultParts';
+import { AsIsErrorNote, ErrorPanel, InputBlock } from './ResultParts';
 import { ReviewDoneActions } from './ReviewBanner';
 import { RewardLine } from './RewardLine';
 import { outputOf, runStatusText } from './runSummary';
@@ -286,11 +286,16 @@ export function PredictStep({ step, canRun, initialHints, review = false }: Prop
                 </div>
                 {result &&
                   (result.kind === 'judged' ? (
-                    <TileOutput
-                      tileSize={tileSize}
-                      output={outputOf(result)}
-                      render={step.render}
-                    />
+                    <div>
+                      <TileOutput
+                        tileSize={tileSize}
+                        output={outputOf(result)}
+                        render={step.render}
+                      />
+                      {result.asIs?.error && (
+                        <AsIsErrorNote error={result.asIs.error} errors={content.course.errors} />
+                      )}
+                    </div>
                   ) : (
                     <ErrorPanel result={result} errors={content.course.errors} />
                   ))}

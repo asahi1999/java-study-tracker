@@ -12,7 +12,7 @@ import { loadStep } from '@/content/loader';
 import type { StepContent } from '@/content/schema';
 import { v2db } from '@/db/v2/database';
 import { chooseNextStep, courseSteps, placeOf } from '@/domain/progress/nextStep';
-import { suggestProjectStage } from '@/domain/progress/projects';
+import { projectForFinishedChapter, suggestProjectStage } from '@/domain/progress/projects';
 import { reviewStep } from '@/domain/progress/welcome';
 import { chapterRemaining } from '@/domain/progress/works';
 import { schedulePrefetch } from '@/runtime/java/prefetch';
@@ -66,6 +66,10 @@ export function HomePage() {
         ? suggestProjectStage(content.course, progress ?? [], next.step.chapter)
         : null,
     [content.course, next, progress],
+  );
+  const finishedProject = useMemo(
+    () => (progress ? projectForFinishedChapter(content.course, progress) : null),
+    [content.course, progress],
   );
   const again = useMemo(
     () => (next?.kind === 'done' ? reviewStep(steps, progress ?? []) : null),
@@ -127,10 +131,18 @@ export function HomePage() {
               読み込み中…
             </p>
           )}
+          {finishedProject && !nextProject && (
+            <FinishedChapterProject
+              projectId={finishedProject.project.id}
+              title={finishedProject.project.title}
+              chapter={finishedProject.project.chapter}
+              stage={finishedProject.stage}
+            />
+          )}
         </div>
         <HomeWorkCard />
       </div>
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 lg:grid-cols-[repeat(3,minmax(0,1fr))]">
         <HomeCards />
         <HomeDex />
         <HomePace />
@@ -139,5 +151,42 @@ export function HomePage() {
         <JavaStatusChip status={runnerState.status} progress={runnerState.progress} />
       </div>
     </div>
+  );
+}
+
+/**
+ * 小問を終えた章の手元課題（設計書 9-1「章の小問を全部終えると、ホームの手元課題の枠を目立たせる」。最終レビュー 中-6）。
+ * 手元課題は次の1ステップには入れないので、持ち時間を押さなくても気づけるように出す。急かさない文にする
+ */
+function FinishedChapterProject({
+  projectId,
+  title,
+  chapter,
+  stage,
+}: {
+  projectId: string;
+  title: string;
+  chapter: number;
+  stage: { n: number; title: string; minutes: number };
+}) {
+  return (
+    <section
+      aria-labelledby="home-finished-project"
+      className="notch-2 border-2 border-dashed border-torch/50 bg-panel p-5"
+    >
+      <h2 id="home-finished-project" className="text-sm font-bold">
+        第{chapter}章の手元課題 {projectId}「{title}」
+      </h2>
+      <p className="mt-1 text-xs text-ink-dim">
+        第{chapter}章の小問を終えました。VS Code で書く課題です。段階{stage.n}「{stage.title}」は約
+        {stage.minutes}分。時間のある日にどうぞ。
+      </p>
+      <Link
+        to={`/project/${projectId}?stage=${stage.n}`}
+        className={buttonClass('secondary', 'sm', 'mt-3')}
+      >
+        手元課題を開く
+      </Link>
+    </section>
   );
 }

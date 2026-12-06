@@ -35,7 +35,7 @@ test('4. 初回の訪問 → 先読み → オフラインで再読み込みし�
   );
   await page.getByRole('button', { name: /^実行/ }).click();
   await expect(
-    page.getByRole('region', { name: 'テスト' }).getByText('1 本の松明が全部ともった'),
+    page.getByRole('region', { name: 'テスト' }).getByText('松明がともった'),
   ).toBeVisible({ timeout: 60_000 });
 
   await context.setOffline(false);

@@ -1,7 +1,7 @@
 // 図鑑（#/dex。設計書 1-3、F-CARD-1・F-DEX-2、05-visual-design.md 7-11）。タブ: 技カード／エラー図鑑。
 // 集めるのはこの2つだけ（01-decisions.md）
 import { useLiveQuery } from 'dexie-react-hooks';
-import { type KeyboardEvent, useEffect, useMemo, useRef } from 'react';
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { useServices } from '@/app/services';
@@ -18,13 +18,26 @@ function shortDate(iso: string): string {
   return formatShortDate(toDateString(new Date(iso)));
 }
 
-/** 技カード（96×120px。未発見は斜線の地＋「?」） */
-function TechCardTile({ view }: { view: CardView }) {
+// 題は語の途中で折らない（「コンパイルエラ／ー」にならないように。はみ出すときだけ折る。最終レビュー 低-3）
+const CARD_TITLE =
+  'line-clamp-2 shrink-0 font-mono text-xs font-bold text-torch-text [overflow-wrap:anywhere] [word-break:keep-all]';
+const CARD_BOX = 'notch-2 flex h-[148px] w-full flex-col border-2 border-line';
+
+/** 技カード（128×148px。未発見は斜線の地＋「?」）。持っているカードは押すと詳しく見られる */
+function TechCardTile({
+  view,
+  selected,
+  onSelect,
+}: {
+  view: CardView;
+  selected: boolean;
+  onSelect: () => void;
+}) {
   const { concept, card } = view;
   if (!card) {
     return (
       <li
-        className="notch-2 flex h-[120px] w-[96px] flex-col items-center justify-center gap-1 border-2 border-line bg-[repeating-linear-gradient(135deg,rgb(var(--panel-2))_0_6px,transparent_6px_12px)] text-ink-faint"
+        className={`${CARD_BOX} items-center justify-center gap-1 bg-[repeating-linear-gradient(135deg,rgb(var(--panel-2))_0_6px,transparent_6px_12px)] text-ink-faint`}
         aria-label={`まだ持っていない技カード（第${concept.chapter}章）`}
       >
         <span aria-hidden="true" className="font-display text-display-m">
@@ -37,32 +50,59 @@ function TechCardTile({ view }: { view: CardView }) {
     );
   }
   return (
-    <li className="notch-2 flex h-[120px] w-[96px] flex-col border-2 border-line bg-panel-2 p-2">
-      <span className="line-clamp-2 shrink-0 break-all font-mono text-xs font-bold text-torch-text">
-        {concept.name}
-      </span>
-      <span className="mt-1 line-clamp-3 min-h-0 overflow-hidden text-xs text-ink-dim">
-        {concept.oneLine}
-      </span>
-      <span className="mt-auto shrink-0 pt-1 text-xs text-ink-faint">
-        <span className="sr-only">ランク</span>銅 {shortDate(card.bronzeAt)}
-      </span>
+    <li>
+      <button
+        type="button"
+        aria-pressed={selected}
+        onClick={onSelect}
+        className={`${CARD_BOX} bg-panel-2 p-2 text-left hover:border-line-strong focus-visible:shadow-focus-in focus-visible:outline-none ${
+          selected ? '!border-torch' : ''
+        }`}
+      >
+        <span className={CARD_TITLE}>{concept.name}</span>
+        <span className="mt-1 line-clamp-3 text-xs text-ink-dim">{concept.oneLine}</span>
+        <span className="mt-auto shrink-0 pt-1 text-xs text-ink-faint">
+          <span className="sr-only">ランク</span>銅 {shortDate(card.bronzeAt)}
+        </span>
+      </button>
     </li>
   );
 }
 
 function CardsTab({ views }: { views: CardView[] }) {
   const have = views.filter((v) => v.card).length;
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = views.find((v) => v.concept.id === selectedId && v.card) ?? null;
   return (
     <div className="grid gap-4">
       <p className="text-sm text-ink-dim">
         {have === 0
           ? `技カード 0 / ${views.length} 枚。最初の1枚は第0章で。`
-          : `技カード ${have} / ${views.length} 枚。その技を使うステップを初めてクリアすると、銅のカードになります。`}
+          : `技カード ${have} / ${views.length} 枚。その技を使うステップを初めてクリアすると、銅のカードになります。カードを押すと詳しく見られます。`}
       </p>
-      <ul className="flex flex-wrap gap-3" aria-label="技カードの一覧">
+      {selected?.card && (
+        <section
+          aria-label={`技カード「${selected.concept.name}」`}
+          className="notch-2 border-2 border-torch/60 bg-panel p-4"
+        >
+          <p className="font-mono text-sm font-bold text-torch-text">{selected.concept.name}</p>
+          <p className="mt-1 text-sm">{selected.concept.oneLine}</p>
+          <p className="mt-2 text-xs text-ink-dim">
+            第{selected.concept.chapter}章 ・ 銅 {shortDate(selected.card.bronzeAt)}
+          </p>
+        </section>
+      )}
+      <ul
+        className="grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-3"
+        aria-label="技カードの一覧"
+      >
         {views.map((v) => (
-          <TechCardTile key={v.concept.id} view={v} />
+          <TechCardTile
+            key={v.concept.id}
+            view={v}
+            selected={v.concept.id === selectedId}
+            onSelect={() => setSelectedId(v.concept.id === selectedId ? null : v.concept.id)}
+          />
         ))}
       </ul>
     </div>

@@ -17,7 +17,7 @@ import type { RunResult } from '@/runtime/java/JavaRunner';
 import { ClearPanel } from './ClearPanel';
 import { STEP_TYPE_LABELS } from './labels';
 import { ReportButton } from './ReportButton';
-import { ErrorPanel, InputBlock } from './ResultParts';
+import { AsIsErrorNote, ErrorPanel, InputBlock } from './ResultParts';
 import { outputOf, runStatusText } from './runSummary';
 import { useNextAfter } from './useCourseProgress';
 
@@ -56,9 +56,11 @@ export function CardStep({ step, canRun }: Props) {
     setResult(r);
     setAnnounce(
       r.kind === 'judged'
-        ? outputOf(r) === ''
-          ? '何も出力されませんでした'
-          : '出力が出ました'
+        ? r.asIs?.error
+          ? `main が止まりました（${r.asIs.error.type.split('.').pop()}）`
+          : outputOf(r) === ''
+            ? '何も出力されませんでした'
+            : '出力が出ました'
         : (runStatusText(r)?.text ?? ''),
     );
   };
@@ -143,6 +145,10 @@ export function CardStep({ step, canRun }: Props) {
                       output={outputOf(result)}
                       render={step.render}
                     />
+                    {/* 例が例外で止まったら、行と型を出す（「InputMismatchException で止まる」を試す説明カードのため。最終レビュー 中-1） */}
+                    {result.kind === 'judged' && result.asIs?.error && (
+                      <AsIsErrorNote error={result.asIs.error} errors={content.course.errors} />
+                    )}
                   </div>
                 )}
               </div>

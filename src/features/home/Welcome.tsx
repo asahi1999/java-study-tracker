@@ -253,7 +253,7 @@ function WelcomeModal({ open, onClose, welcome, review, gift }: ModalProps) {
               <span aria-hidden="true">▶</span> {review ? '1問だけやる' : '受け取る'}
             </button>
             <button type="button" onClick={onClose} className={buttonClass('ghost', 'lg')}>
-              宝箱はあとで開ける
+              今はやめておく（宝箱は残ります）
             </button>
           </div>
           {nextPlace && next?.kind === 'step' && (

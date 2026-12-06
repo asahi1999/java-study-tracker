@@ -86,7 +86,7 @@ describe('手元で実行（設計書 5-6、F-STEP-10）', () => {
     await pasteAndJudge(user, dialog, localOutput());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     const tests = screen.getByRole('region', { name: 'テスト' });
-    expect(await within(tests).findByText('1 本の松明が全部ともった')).toBeInTheDocument();
+    expect(await within(tests).findByText('松明がともった')).toBeInTheDocument();
     expect(screen.getByText('手元（JDK 25）で動かして貼った結果です')).toBeInTheDocument();
     expect(screen.getByText('手元（JDK）の結果')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'ステップクリア' })).toBeInTheDocument();

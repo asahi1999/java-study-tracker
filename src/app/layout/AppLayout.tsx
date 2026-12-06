@@ -1,23 +1,13 @@
 // ホームなどの枠（05-visual-design.md 7-10）。上の帯 56px。スマホ幅（768px 未満）はナビを下のバーに出す
-import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 
 import { LevelMeter } from '@/components/game/LevelMeter';
 import { PixelTorchLogo } from '@/components/game/PixelTorchLogo';
-import { v2db } from '@/db/v2/database';
 
 import { NavIcon } from './NavIcon';
 import { NAV_ITEMS } from './navigation';
 
-/** 図鑑の横の数（技カードの枚数＋発見したエラーの数。05-visual-design.md 7-10） */
-function useDexCount(): number | null {
-  return (
-    useLiveQuery(async () => (await v2db.cards.count()) + (await v2db.dex.count()), []) ?? null
-  );
-}
-
 export function AppLayout() {
-  const dexCount = useDexCount();
   return (
     <div className="min-h-screen bg-bg pb-14 md:pb-0">
       <header className="sticky top-0 z-10 border-b-2 border-line bg-topbar">
@@ -40,15 +30,8 @@ export function AppLayout() {
                       }`
                     }
                   >
+                    {/* 図鑑の横の数は出さない（未読の通知に見えて急かされるため。最終レビュー 低-9） */}
                     {item.label}
-                    {item.to === '/dex' && dexCount !== null && dexCount > 0 && (
-                      <span
-                        aria-hidden="true"
-                        className="ml-1 font-mono text-xs font-normal text-ink-faint"
-                      >
-                        {dexCount}
-                      </span>
-                    )}
                   </NavLink>
                 </li>
               ))}

@@ -421,7 +421,7 @@ export function WriteStep({
     ) : null;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[320px_minmax(0,1fr)_400px] min-[1440px]:grid-cols-[360px_minmax(0,1fr)_440px]">
+    <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[280px_minmax(0,1fr)_380px] min-[1440px]:grid-cols-[360px_minmax(0,1fr)_440px]">
       {/* 左: 問題文 */}
       <section
         aria-labelledby="step-title"
@@ -604,7 +604,14 @@ export function WriteStep({
               render={step.render}
               target={target}
               emptyText={emptyOutputText(result, canRunInBrowser)}
-              localNote={notices.length === 0 && where === 'browser' && asIsError === null}
+              // 時間切れ・出力の上限で止めたときは、手元では同じにならない（手元では止まらない。最終レビュー 低-5）
+              localNote={
+                notices.length === 0 &&
+                where === 'browser' &&
+                asIsError === null &&
+                result?.kind !== 'timeout' &&
+                result?.kind !== 'output-limit'
+              }
             />
             {asIsError && <AsIsErrorNote error={asIsError} errors={errors} />}
             {notices.length > 0 && (

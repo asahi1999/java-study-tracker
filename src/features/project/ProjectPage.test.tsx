@@ -40,7 +40,7 @@ describe('手元課題の画面（F-PROJ）', () => {
     );
     await user.click(screen.getByRole('button', { name: '記録する' }));
     expect(
-      await screen.findByText(/段階1「見本の段階1」 をクリアしました（\+10点）/),
+      await screen.findByText(/段階1「見本の段階1」 をクリアしました（レベルの点 \+10）/),
     ).toBeInTheDocument();
     const p = await v2db.progress.get('p01.one');
     expect(p).toMatchObject({ status: 'cleared', points: 10, kind: 'project-stage' });

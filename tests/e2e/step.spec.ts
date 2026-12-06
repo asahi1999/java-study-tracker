@@ -57,7 +57,7 @@ test('1. 初回起動 → ホームに最初のステップ → 小問を解い�
   await page.getByRole('button', { name: /^実行/ }).click();
 
   const tests = page.getByRole('region', { name: 'テスト' });
-  await expect(tests.getByText('1 本の松明が全部ともった')).toBeVisible();
+  await expect(tests.getByText('松明がともった')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'ステップクリア' })).toBeVisible();
   await expect(page.getByText(/コンパイル OK ・ 結果まで/)).toBeVisible();
 
@@ -93,7 +93,7 @@ test('2. 無限ループのコード → 時間切れの表示、画面は固ま
   );
   await page.keyboard.press('ControlOrMeta+Enter');
   await expect(
-    page.getByRole('region', { name: 'テスト' }).getByText('1 本の松明が全部ともった'),
+    page.getByRole('region', { name: 'テスト' }).getByText('松明がともった'),
   ).toBeVisible();
 
   expect(errors).toEqual([]);

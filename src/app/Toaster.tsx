@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import { type Toast, useToastStore } from '@/stores/toastStore';
 
@@ -9,15 +9,19 @@ export const TOAST_DURATION_MS = 6000;
 
 /**
  * 通知（トースト）を出す場所。全画面で1つだけ置く（v1 の components/layout から移した）。
- * スマホは下のナビのバーの上、PC は右下
+ * スマホは下のナビのバーの上、PC は右下（ステップ画面は右上）
  */
 export function Toaster() {
   const toasts = useToastStore((state) => state.toasts);
+  // ステップ画面では、結果の列の下の［次のステップへ］［ここで終える］をふさがないように、PC は右上に出す（最終レビュー 低-1）
+  const onStep = useLocation().pathname.startsWith('/step/');
 
   return (
     <section
       aria-label="通知"
-      className="pointer-events-none fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 md:inset-x-auto md:bottom-5 md:right-6 md:w-80"
+      className={`pointer-events-none fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 md:inset-x-auto md:right-6 md:w-80 ${
+        onStep ? 'md:bottom-auto md:top-16' : 'md:bottom-5'
+      }`}
     >
       {/* 読み上げの通知領域は、中身が入る前から置いておく必要がある */}
       <ol aria-live="polite" className="flex flex-col gap-2">

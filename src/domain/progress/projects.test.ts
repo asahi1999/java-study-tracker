@@ -5,7 +5,12 @@ import type { ProjectSummary } from '../../content/schema.ts';
 import { levelInfo } from './level.ts';
 import { mapRows } from './mapRows.ts';
 import { chooseNextStep, courseSteps, projectIdOf, stepHref } from './nextStep.ts';
-import { firstOpenStage, stageStates, suggestProjectStage } from './projects.ts';
+import {
+  firstOpenStage,
+  projectForFinishedChapter,
+  stageStates,
+  suggestProjectStage,
+} from './projects.ts';
 
 function project(id: string, chapter: number, n = 3): ProjectSummary {
   return {
@@ -121,5 +126,17 @@ describe('地図の手元課題', () => {
     expect(rows[0].project).toBeNull();
     expect(rows[1].project?.summary.id).toBe('p01');
     expect(rows[1].project?.stages.map((s) => s.state)).toEqual(['cleared', 'current', 'todo']);
+  });
+});
+
+describe('小問を終えた章の手元課題（最終レビュー 中-6）', () => {
+  it('必須を全部クリアした章で、未クリアの段階がある一番前の課題。p00 は除く', () => {
+    expect(projectForFinishedChapter(course, [cleared('ch00.a'), cleared('ch00.b')])).toBeNull();
+    expect(projectForFinishedChapter(course, [cleared('ch01.a')])).toMatchObject({
+      project: { id: 'p01' },
+      stage: { n: 1 },
+    });
+    const done = ['p01.s1', 'p01.s2', 'p01.s3'].map((id) => cleared(id));
+    expect(projectForFinishedChapter(course, [cleared('ch01.a'), ...done])).toBeNull();
   });
 });

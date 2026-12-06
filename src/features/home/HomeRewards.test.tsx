@@ -108,7 +108,9 @@ describe('おかえりの宝箱（設計書 9-5、F-BACK）', () => {
       expect(within(dialog).getByRole('button', { name: /1問だけやる/ })).toHaveFocus(),
     );
     // あとで開ける → 宝箱は残る
-    await user.click(within(dialog).getByRole('button', { name: '宝箱はあとで開ける' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: '今はやめておく（宝箱は残ります）' }),
+    );
     expect(await screen.findByRole('button', { name: '開ける' })).toBeInTheDocument();
     expect((await v2db.meta.get('welcome')) as MetaWelcome).toMatchObject({
       pendingChest: { grade: 'silver' },

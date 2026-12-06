@@ -157,7 +157,11 @@ export function HomeDex() {
   const found = (records ?? []).filter((r) => ids.has(r.errorId));
   const caught = found.filter((r) => r.capturedAt).length;
   return (
-    <section aria-labelledby="home-dex-title" className={`${panel} grid content-start gap-3`}>
+    // min-w-0: 長い英語名があっても、行と「発見」「捕獲」が枠の外に出ないように（最終レビュー 中-3）
+    <section
+      aria-labelledby="home-dex-title"
+      className={`${panel} grid min-w-0 content-start gap-3`}
+    >
       <h2 id="home-dex-title" className="font-display text-display-s text-rune">
         エラー図鑑
       </h2>
@@ -167,9 +171,9 @@ export function HomeDex() {
           : `${found.length} 種を発見、そのうち ${caught} 種を捕獲（直した）`}
       </p>
       {latest.length > 0 && (
-        <ul className="grid gap-1.5" aria-label="最近のエラー">
+        <ul className="grid min-w-0 gap-1.5" aria-label="最近のエラー">
           {latest.map(({ entry, record }) => (
-            <li key={entry.id} className="flex items-center gap-3 bg-panel-2 px-3 py-2">
+            <li key={entry.id} className="flex min-w-0 items-center gap-3 bg-panel-2 px-3 py-2">
               <span className="font-mono text-xs text-ink-faint">{dexNo(entry.no)}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm">{entry.name}</span>
@@ -178,7 +182,7 @@ export function HomeDex() {
                 </span>
               </span>
               <span
-                className={`notch-2 px-2 py-0.5 text-xs ${
+                className={`notch-2 shrink-0 px-2 py-0.5 text-xs ${
                   record.capturedAt
                     ? 'bg-rune font-bold text-well'
                     : 'text-rune shadow-[inset_0_0_0_2px_rgb(var(--rune))]'
@@ -243,6 +247,12 @@ export function HomePace() {
               <span className="ml-2 text-xs text-ink-dim">（仮: 1週3時間として計算）</span>
             )}
           </p>
+          {/* 「おかわり」はここでしか出ない語なので、意味を添える（最終レビュー 中-4） */}
+          {['deferred-date', 'deferred-month', 'spring'].includes(result.result.kind) && (
+            <p className="text-xs text-ink-dim">
+              おかわり = 地図で点線の枠のステップ。飛ばしても章は完成します。
+            </p>
+          )}
           <div>
             <div
               role="img"

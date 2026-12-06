@@ -101,10 +101,12 @@ export function actualRatio(
 }
 
 /**
- * 1週の学習時間 P（分）: 今週を除く直近4週のうち、使い始めた週以降で、休みでない週の合計の平均
- * （使い始めたあとの0分の週は含める）。そういう週が2つ未満なら 180（仮）。下限 30。
+ * 1週の学習時間 P（分）: 今週を除く直近4週のうち、使い始めた週より後で、休みでなく、学習時間が0分でない週の合計の平均。
+ * そういう週が2つ未満なら 180（仮）。下限 30。
  * 「使い始めた週」は meta.app.createdAt の週と、最初の学習時間の記録の週の遅いほう
- * （学習時間の記録はフェーズ4b から。それより前の週を0分と数えないため）
+ * （学習時間の記録はフェーズ4b から。それより前の週を0分と数えないため）。
+ * 使い始めた週は途中からなので数えない。0分の週（空けた週）も休みと同じく数えない
+ * （1日だけの最初の週や、空けた週で見込みが急に悪くならないように。最終レビュー 中-4）
  */
 export function weeklyMinutes(
   input: Pick<ForecastInput, 'sessions' | 'restWeeks' | 'createdAt' | 'now'>,
@@ -125,8 +127,9 @@ export function weeklyMinutes(
   const weeks: number[] = [];
   for (let i = 1; i <= 4; i++) {
     const w = addDaysToDate(thisWeek, -7 * i);
-    if (w < since || rest.has(w)) continue;
-    weeks.push((seconds.get(w) ?? 0) / 60);
+    const minutes = (seconds.get(w) ?? 0) / 60;
+    if (w <= since || rest.has(w) || minutes <= 0) continue;
+    weeks.push(minutes);
   }
   if (weeks.length < 2) return { weekly: DEFAULT_WEEKLY, provisional: true };
   const avg = weeks.reduce((a, b) => a + b, 0) / weeks.length;
