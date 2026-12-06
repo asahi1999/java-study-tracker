@@ -845,3 +845,53 @@
 - GitHub Actions での content ジョブの時間（main への最初の push で全問）。07-release.md 0章のとおり、公開前に Actions の画面で見る
 - 自己破棄の `sw.js` を本番の GitHub Pages で使ったときの動き（手元の予行は本物の v1 のビルドで通った）
 - GitHub の Settings → Environments → github-pages の「Deployment branches」
+
+## 手元課題の仕上げ
+
+- 実施: 2026-12-07（実装担当）。範囲: 作業フォルダ全体を開いたときのクラスの重複、Windows（CRLF・パス・`mvnw.cmd`）、p09 の Maven のコンパイルエラーの読み取り、LICENSE
+- 教材の小問（`content/ch*`）と、手元課題の判定に関わる中身（ひな形・Tests.java・expected）は変えていない（ids.lock はそのまま）。p09 の `spring/` に `mvnw.cmd` を足しただけ
+
+### 作業フォルダ全体を開いたときの `Check` の重複
+
+| 案                                                    | 採否     | 理由                                                                                                                                                                                                                                                     |
+| ----------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 章ごとに package を分ける                             | 採らない | 第0〜3章の学習者のファイルはコンパクトソース（`void main()`）で、package を宣言できない。Check.java だけ package にすると、章のフォルダをソースのフォルダとしたときに合わない                                                                            |
+| `.vscode/settings.json` の `java.project.sourcePaths` | 採らない | 章のフォルダを並べても1つのプロジェクトの無名パッケージに入るので、同じ名前のクラスは重複のまま                                                                                                                                                          |
+| Check.java の中のクラス名を章ごとにする               | **採る** | ファイル名は `Check.java` のまま（手順・タスク・画面の文は変わらない）。クラスは `final class JqCheckCh02`（`public` を外す。ソースファイルのまま実行はファイルの最初のクラスを動かすので、ファイル名と違ってよい）。`Jq` で始まる名前は学習者が使わない |
+
+- `scripts/lib/workspace.ts` の `buildChapterCheckJava` が、雛形の `public class Check {` を書き換える（雛形 `java/workspace/Check.java` は `Check` のまま。clear-code.json の検証が `Check.clearCode` を呼ぶため）
+- 重複していたのは `Check` だけだった（学習者・配るファイルの名前は章をまたいで重ならない。p04 と p09 の `Hero` は、p09 が Maven のプロジェクトで package も違う）
+- `workspace:verify` に「全体のコンパイル」を足した: 作業フォルダの `.java`（`.jq/`・`.vscode/` と spring の章を除く）を1回の `javac` でまとめてコンパイルする。ひな形のままと、模範解答を入れたあとの2回。直す前の作業フォルダでは `クラスCheckが重複しています` が8件出た。直したあとは0件
+- `.jq/` を除いた理由: `.jq` はパッケージの名前にならないフォルダなので、Java の拡張（Eclipse JDT）はソースとして数えない（はず）。ハーネスは章ごとに同じ名前なので、数えられると重複する
+- 作業フォルダの README に「全体を開いてもよい（課題のファイルを開いて `Cmd+Shift+B`。ch09 は章のフォルダを開く）」を足した。手元課題の画面・準備の手順の案内（章のフォルダを開く）はそのまま
+
+### Windows
+
+- Check.java: 学習者のファイルの先頭の BOM を外す（javac が `'\ufeff'は不正な文字です` にする）。期待・実際・そのまま実行の出力の表示で `\r\n` を `\n` に（判定は前から JqText が同じことをしている）。判定の行（`@@jq`）の読み取りは前から `\r` を外していた
+- `workspace:verify` で、模範解答を CRLF・BOM 付きにしても全段階 PASS とクリアコードになることを確かめる（直す前の Check.java では BOM でコンパイルエラーになることを手元で確かめた）
+- 貼り付けの読み取り（`readCheckOutput`）: 改行は `\r\n`・`\r`・`\n` のどれでも、端末の色（ANSI のエスケープ）を消す、`JQ-COMPILE` にパスが付いていてもファイル名だけにする
+- JqCheck（`readLocalOutput`）: Windows の println が出す `\r\n` を、ケースの期待・実際・そのまま実行の出力で `\n` にそろえる。`C:\…\JqCheck.java:5: エラー:` は前から読めていた（テストを足した）
+- p09: `spring/mvnw.cmd`（Maven Wrapper 3.3.4 の `only-script`。`maven-wrapper-plugin:3.3.4:wrapper` で作り、`mvnw` と `maven-wrapper.properties` が今のものと同じことを確かめた）を足した。改行は CRLF（`spring/.gitattributes` の `*.cmd text eol=crlf`）。`ch09/.vscode/tasks.json` に `windows: cmd.exe /d /c mvnw.cmd test` の上書き。上の「教材担当（第9章・p09）」の表の「`mvnw.cmd`・`HELP.md` は入れない／Windows は対象外」は、`mvnw.cmd` について改めた
+- 作業フォルダの README に「Windows のとき」（`Ctrl` に読みかえ、置き場所、`mvnw.cmd`）を足した。アプリの画面の文（`Cmd+Shift+B`・`~/java-quest`）は macOS のまま
+
+### p09 の Maven のコンパイルエラー
+
+- `./mvnw test` をわざと壊したコードで動かして集めた形（Maven 3.10.2・maven-compiler-plugin 3.16.0・JDK 25.0.5）: `[ERROR] /…/src/main/java/com/example/dungeon/Hero.java:[5,22] ';'がありません`。同じエラーが「COMPILATION ERROR」の節と最後の「Failed to execute goal」の節の2回出る。2行目からの説明（`symbol:`）は、前の節では字下げだけ、後の節では `[ERROR]   ` の後ろ。テストのコンパイル（`testCompile`）も同じ形。`-q` でも同じ行が出る。英語は `MAVEN_OPTS=-Duser.language=en` で取った
+- `readCheckOutput` は、`maven: true`（`source: spring` の課題の画面）のときだけ `[ERROR] <パス>/X.java:[行,列] 文言` を読み、ファイル名・行・最初の行の文言で重複を除いて `compile-error` にする（JQ-COMPILE と同じ扱い。図鑑の判定と、次の段階の `compile-error` の記録）。Windows のパス（`C:\…`・`/C:/…`）・CRLF・色の付いた出力もテストした。テストのデータのパスは見本に置き換えた
+- 手元で: zip（`java-quest-ch09.zip`）を展開し、模範解答で `sh mvnw test` → 6段階 PASS とクリアコード、壊したコードの出力 → `ScoreService.java` の2件。判定の Spring は `server.port=0` で動くので、決まったポートは使っていない
+
+### LICENSE
+
+- リポジトリの直下に MIT License（`Copyright (c) 2026 asahi1999`）。README の「ライセンス表記」と、ライセンスの画面の一番上（「このアプリ」。同梱しているものの表の前）に書いた。`mvnw`・`mvnw.cmd` は Apache License 2.0 の見出しのまま配る（README に書いた）
+
+### 確かめたこと
+
+- `npm run lint`・`format:check`・`typecheck`・`build`・`workspace:verify`（12 OK）・`workspace:verify -- --only p09`（Maven）
+- `npm test`: 全部の並列（既定）では、画面のテストのうち4〜5件が時間切れで落ちることがある（このブランチの分かれ目の 6d04246 でも同じ。1つずつなら通る）。`--maxWorkers=3` で 762件すべて通った
+- `npm run build` の zip を `unzip` と `ditto -x -k` で展開し、全体を1回の `javac` でコンパイル（エラー0）、各章で `java Check.java`（ひな形は段階1が FAIL）、章だけの zip（ch02）に CRLF・BOM の模範解答 → 全段階 PASS、コンパイルエラー → 正しい行の `JQ-COMPILE`、`\r\n` を出すコード（Windows の println の代わり）→ PASS と表示の崩れなし
+
+### 未確認のまま
+
+- VS Code の Java の拡張そのもの（全体を開いたときに Problems が0件か、`.jq` をソースに数えないか）。`javac` で同じ集まりをコンパイルしただけ
+- Windows の実機（`mvnw.cmd`・`cmd.exe` のタスク・PowerShell の文言）。テストデータと、CRLF・BOM を作って確かめただけ
+- Windows のコンソール（コードページ 932 など）で JqCheck.java を動かしたときの、学習者の日本語の出力の表示（ハーネスは UTF-8 のバイトをそのまま書く。判定の行は ASCII だけなので読み取りには関係しない）
