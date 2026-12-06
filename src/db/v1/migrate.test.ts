@@ -7,7 +7,7 @@ import type { MetaSettings } from '@/db/v2/types';
 import { readLegacy } from '@/domain/migration/v1ToV2';
 
 import { createV1Database, snapshotV1, V1_FIXTURES } from '../../../tests/v1Db';
-import { migrateFromV1 } from './migrate';
+import { checkV1Deletable, migrateFromV1, sameValue } from './migrate';
 import { exportV1 } from './v1Export';
 
 const NOW = '2026-12-01T10:00:00.000Z';
@@ -169,5 +169,37 @@ describe('v1 のデータを JSON で書き出す（F-DATA-4）', () => {
   it('v1 の DB が無ければ not-found（DB を作らない）', async () => {
     expect(await exportV1(new Date(NOW))).toEqual({ kind: 'not-found' });
     expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('java-study-tracker');
+  });
+});
+
+describe('旧データを消してよいか（checkV1Deletable、最終レビュー H1）', () => {
+  it('移行したばかりなら ok。v1 が無い・旧記録が無い・ファイルからのとき・中身が違うときは消さない', async () => {
+    expect(await checkV1Deletable()).toEqual({ kind: 'not-found' });
+    expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('java-study-tracker');
+
+    await createV1Database(V1_FIXTURES.invalid);
+    expect(await checkV1Deletable()).toEqual({ kind: 'no-legacy' });
+    await migrateFromV1(NOW);
+    // 検査を通らない v1 でも、そのまま旧記録に入っていれば ok
+    expect(await checkV1Deletable()).toMatchObject({ kind: 'ok' });
+
+    const legacy = (await v2db.legacy.get('v1'))!;
+    await v2db.legacy.put({ ...legacy, source: 'json' });
+    expect(await checkV1Deletable()).toEqual({ kind: 'from-file' });
+    await v2db.legacy.put({ ...legacy, raw: { ...(legacy.raw as object), logs: [] } });
+    expect(await checkV1Deletable()).toEqual({ kind: 'differs' });
+    expect(await checkV1Deletable({ read: () => Promise.reject(new Error('開けない')) })).toEqual({
+      kind: 'failed',
+      error: '開けない',
+    });
+  });
+
+  it('sameValue はキーの順を見ない', () => {
+    expect(sameValue({ a: 1, b: [1, { c: 'x' }] }, { b: [1, { c: 'x' }], a: 1 })).toBe(true);
+    expect(sameValue({ a: 1, b: undefined }, { a: 1 })).toBe(true);
+    expect(sameValue({ a: 1 }, { a: 1, b: 2 })).toBe(false);
+    expect(sameValue([1, 2], [2, 1])).toBe(false);
+    expect(sameValue({ a: null }, { a: {} })).toBe(false);
+    expect(sameValue([], {})).toBe(false);
   });
 });

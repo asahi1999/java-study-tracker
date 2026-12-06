@@ -5,7 +5,7 @@
 import { v2db } from '@/db/v2/database';
 import { getMeta } from '@/db/v2/meta';
 import { DEFAULT_SETTINGS } from '@/db/v2/settings';
-import type { MetaMigration, MetaSettings } from '@/db/v2/types';
+import type { Legacy, MetaMigration, MetaSettings } from '@/db/v2/types';
 import { v1ToV2 } from '@/domain/migration/v1ToV2';
 
 import { readV1Database, v1Exists, type V1Tables } from './v1Database';
@@ -117,4 +117,58 @@ export async function migrateFromV1(
     }
     return { kind: 'failed', error };
   }
+}
+
+/** 旧データ（v1 の DB）を消してよいかの結果 */
+export type V1DeleteCheck =
+  | { kind: 'ok'; summary: Legacy['summary'] }
+  | { kind: 'not-found' }
+  | { kind: 'no-legacy' }
+  | { kind: 'from-file' }
+  | { kind: 'differs' }
+  | { kind: 'failed'; error: string };
+
+/**
+ * v1 の DB を消してよいか（後続 F-DATA-3）。このブラウザの v1 の中身が、そのまま v2 の旧記録に入っているときだけ ok。
+ * - 旧記録が無い・ファイルから読み込んだもの（`source: 'json'`）は、このブラウザの v1 と同じか確かめられないので消さない
+ * - v1 をもう一度読んで旧記録に直し、今の旧記録と中身（valid・data・raw）を比べる。
+ *   v2 のバックアップで入れた別のブラウザの旧記録や、移行のあとで v1 に増えた記録は、ここで違いになる
+ */
+export async function checkV1Deletable({
+  exists = v1Exists,
+  read = readV1Database,
+}: Pick<MigrateOptions, 'exists' | 'read'> = {}): Promise<V1DeleteCheck> {
+  try {
+    // 無い DB を開くと作ってしまうので、先に確かめる
+    if (!(await exists())) return { kind: 'not-found' };
+    const legacy = await v2db.legacy.get('v1');
+    if (!legacy) return { kind: 'no-legacy' };
+    if (legacy.source !== 'indexeddb') return { kind: 'from-file' };
+    const fresh = v1ToV2(parseV1Data(tablesToData(await read())), legacy.importedAt, 'indexeddb');
+    const same =
+      fresh.legacy.valid === legacy.valid &&
+      sameValue(fresh.legacy.data, legacy.data) &&
+      sameValue(fresh.legacy.raw, legacy.raw);
+    return same ? { kind: 'ok', summary: fresh.legacy.summary } : { kind: 'differs' };
+  } catch (e) {
+    return { kind: 'failed', error: errorMessage(e) };
+  }
+}
+
+/** JSON で表せる値の比べ（オブジェクトのキーの順は見ない。undefined のキーは無いのと同じ） */
+export function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((v, i) => sameValue(v, b[i]));
+  }
+  const ra = a as Record<string, unknown>;
+  const rb = b as Record<string, unknown>;
+  const keys = (r: Record<string, unknown>) => Object.keys(r).filter((k) => r[k] !== undefined);
+  const ka = keys(ra);
+  const kb = keys(rb);
+  return (
+    ka.length === kb.length && ka.every((k) => Object.hasOwn(rb, k) && sameValue(ra[k], rb[k]))
+  );
 }

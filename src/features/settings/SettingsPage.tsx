@@ -8,7 +8,7 @@ import { useServices } from '@/app/services';
 import { useRunnerStatus } from '@/app/useRunnerStatus';
 import { buttonClass } from '@/components/game/buttonStyles';
 import { Modal } from '@/components/ui/Modal';
-import { migrateFromV1 } from '@/db/v1/migrate';
+import { checkV1Deletable, migrateFromV1, type V1DeleteCheck } from '@/db/v1/migrate';
 import { deleteV1Database } from '@/db/v1/v1Database';
 import { applyImport, exportV2, type PreparedImport, prepareImport } from '@/db/v2/backup';
 import { v2db } from '@/db/v2/database';
@@ -499,7 +499,6 @@ function MigrationSection() {
       </p>
       {v1.available && (
         <DeleteV1
-          migrated={migration?.status === 'done'}
           onDeleted={async () => {
             await v1.recheck();
             setResult('v1 のデータを削除しました。旧記録はそのまま残っています');
@@ -510,23 +509,68 @@ function MigrationSection() {
   );
 }
 
+/** 押せないときの理由（null は押せる） */
+function deleteBlockedText(check: V1DeleteCheck | null): string | null {
+  const reread = '先に上の［v1 のデータから読み直す］を押すと、削除できるようになります';
+  if (!check) return '旧記録と v1 のデータを照らしています…';
+  switch (check.kind) {
+    case 'ok':
+      return null;
+    case 'not-found':
+      return V1_NOT_FOUND_TEXT;
+    case 'no-legacy':
+      return '旧記録への移行が済んでから削除できます（今の状態は上のとおり）';
+    case 'from-file':
+      return `今の旧記録はファイルから読み込んだもので、このブラウザの v1 のデータが入っているか確かめられません。${reread}`;
+    case 'differs':
+      return `今の旧記録と、このブラウザの v1 のデータの中身が違います（別のブラウザの記録か、移行のあとに v1 で足した記録があります）。${reread}`;
+    case 'failed':
+      return `v1 のデータを読めないので、削除できません（${check.error}）`;
+  }
+}
+
 /**
  * 旧データ（v1 の DB）を削除する（後続 F-DATA-3。確認あり）。
- * 移行が済んで旧記録が v2 にあるときだけ押せる。消すと v1 のデータからの読み直しと JSON の書き出しはできなくなる
+ * このブラウザの v1 の中身が v2 の旧記録に入っていると確かめられたとき（checkV1Deletable）だけ押せる。
+ * ［削除する］を押したときにも、もう一度確かめてから消す。消すと v1 のデータからの読み直しと JSON の書き出しはできなくなる
  */
-function DeleteV1({ migrated, onDeleted }: { migrated: boolean; onDeleted: () => Promise<void> }) {
-  const [confirm, setConfirm] = useState(false);
+function DeleteV1({ onDeleted }: { onDeleted: () => Promise<void> }) {
+  const legacy = useLiveQuery(() => v2db.legacy.get('v1'));
+  const legacyKey = legacy ? `${legacy.source}@${legacy.importedAt}` : 'none';
+  // 照らした結果と確認の文は、旧記録が変わったら（読み直し・インポート）使わない
+  const [checked, setChecked] = useState<{ key: string; result: V1DeleteCheck } | null>(null);
+  const check = checked?.key === legacyKey ? checked.result : null;
+  const [confirmFor, setConfirmFor] = useState<string | null>(null);
+  const confirm = confirmFor === legacyKey;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const confirmRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void checkV1Deletable().then((result) => {
+      if (!cancelled) setChecked({ key: legacyKey, result });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [legacyKey]);
   useEffect(() => {
     if (confirm) confirmRef.current?.focus();
   }, [confirm]);
   const remove = async () => {
     setBusy(true);
+    setError('');
     try {
+      // 確認の文を出してから、ほかのタブで v1・旧記録が変わっていないか
+      const again = await checkV1Deletable();
+      if (again.kind !== 'ok') {
+        setChecked({ key: legacyKey, result: again });
+        setConfirmFor(null);
+        setError('削除しませんでした。v1 のデータか旧記録が変わっています');
+        return;
+      }
       await deleteV1Database();
-      setConfirm(false);
+      setConfirmFor(null);
       await onDeleted();
     } catch (e) {
       setError(`削除できませんでした: ${e instanceof Error ? e.message : String(e)}`);
@@ -534,15 +578,27 @@ function DeleteV1({ migrated, onDeleted }: { migrated: boolean; onDeleted: () =>
       setBusy(false);
     }
   };
+  const blocked = deleteBlockedText(check);
+  const summary = check?.kind === 'ok' ? check.summary : null;
   return (
     <div className="grid gap-2 border-t-2 border-dashed border-line pt-3">
-      {confirm ? (
+      {confirm && summary ? (
         <div className="grid gap-2 text-sm">
+          <p>このブラウザの v1 のデータを、すべて削除しますか？ 消えるのは次のものです。</p>
+          <ul className="list-disc pl-5">
+            <li>
+              学習ログ {summary.logCount}件（合計 {formatMinutes(summary.totalMinutes)}）
+            </li>
+            <li>
+              週のメモ {summary.memoCount}件・バッジ {summary.badgeCount}個
+            </li>
+            <li>週の状態・スキルのチェック・リポジトリの URL・v1 の設定</li>
+          </ul>
           <p>
-            このブラウザから v1 のデータを削除しますか？ v2
-            の旧記録はそのまま残ります。削除すると元に戻せず、v1 のデータから読み直すことと、v1
-            のデータを JSON で書き出すことはできなくなります。先に JSON
-            で書き出して保管しておくと安心です。
+            同じ中身が v2
+            の旧記録に入っていることを確かめたので、「記録」の「旧記録」ではこのまま読めます。削除すると元に戻せず、v1
+            のデータから読み直すことと、v1 のデータを JSON で書き出すことはできなくなります。先に
+            JSON で書き出して保管しておくと安心です。
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -556,7 +612,7 @@ function DeleteV1({ migrated, onDeleted }: { migrated: boolean; onDeleted: () =>
             </button>
             <button
               type="button"
-              onClick={() => setConfirm(false)}
+              onClick={() => setConfirmFor(null)}
               className={buttonClass('link', 'sm')}
             >
               やめる
@@ -567,17 +623,16 @@ function DeleteV1({ migrated, onDeleted }: { migrated: boolean; onDeleted: () =>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled={!migrated}
-            onClick={() => setConfirm(true)}
+            disabled={blocked !== null}
+            onClick={() => {
+              setError('');
+              setConfirmFor(legacyKey);
+            }}
             className={buttonClass('ghost', 'md', DISABLED_LOOK)}
           >
             v1 のデータを削除する
           </button>
-          {!migrated && (
-            <span className="text-xs text-ink-dim">
-              旧記録への移行が済んでから削除できます（今の状態は上のとおり）
-            </span>
-          )}
+          {blocked && <span className="text-xs text-ink-dim">{blocked}</span>}
         </div>
       )}
       {error && (
