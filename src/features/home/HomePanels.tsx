@@ -123,9 +123,9 @@ export function HomeCards() {
         {latest.map(({ concept }) => (
           <li
             key={concept.id}
-            className="notch-2 flex h-[104px] w-[76px] flex-col border-2 border-line bg-panel-2 p-2"
+            className="notch-2 flex h-[104px] w-[80px] flex-col border-2 border-line bg-panel-2 p-2"
           >
-            <span className="line-clamp-2 break-all font-mono text-xs font-bold text-torch-text">
+            <span className="line-clamp-2 font-mono text-xs font-bold text-torch-text [overflow-wrap:anywhere] [word-break:keep-all]">
               {concept.name}
             </span>
             <span className="mt-auto line-clamp-2 text-xs text-ink-dim">{concept.oneLine}</span>
@@ -134,7 +134,7 @@ export function HomeCards() {
         {have < concepts.length && (
           <li
             aria-hidden="true"
-            className="notch-2 grid h-[104px] w-[76px] place-items-center border-2 border-line bg-[repeating-linear-gradient(135deg,rgb(var(--panel-2))_0_6px,transparent_6px_12px)] font-display text-display-m text-ink-faint"
+            className="notch-2 grid h-[104px] w-[80px] place-items-center border-2 border-line bg-[repeating-linear-gradient(135deg,rgb(var(--panel-2))_0_6px,transparent_6px_12px)] font-display text-display-m text-ink-faint"
           >
             ?
           </li>
