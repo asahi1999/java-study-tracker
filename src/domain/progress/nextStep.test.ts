@@ -78,7 +78,7 @@ describe('chooseNextStep（設計書 9-1）', () => {
     expect(chooseNextStep(STEPS, all)).toEqual({ kind: 'done' });
   });
 
-  it('章を出る前に、その章で飛ばした必須のステップを拾う（最終レビュー 高-1）', () => {
+  it('章を出る前に、その章で飛ばした必須のステップを拾う', () => {
     // ch00.a は予想を間違えたまま（trying）先へ進んだ。ch00.b・ch00.c をクリアし、次は第1章
     const r = chooseNextStep(STEPS, [
       p('ch00.a', 'trying', { opened: '2026-12-01T09:00:00Z' }),

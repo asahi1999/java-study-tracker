@@ -14,7 +14,7 @@ type Props = {
   target?: string | null;
   tileSize?: 16 | 24 | 32;
   emptyText?: string;
-  /** 出力の下に「手元の VS Code で動かしても…」を出す（出力があり、文字が見えているときだけ。コードレビュー 1b L13） */
+  /** 出力の下に「手元の VS Code で動かしても…」を出す（出力があり、文字が見えているときだけ） */
   localNote?: boolean;
 };
 

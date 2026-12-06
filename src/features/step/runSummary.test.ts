@@ -57,7 +57,7 @@ describe('松明（05-visual-design.md 7-6）', () => {
     expect(torchSummary(torchesOf(judged([true, true]), CASES), false)).toBe(
       '2 本の松明が全部ともった',
     );
-    // 1本のときは「全部」と言わない（最終レビュー 低-7）
+    // 1本のときは「全部」と言わない
     expect(torchSummary([{ name: 'a', lit: true }], false)).toBe('松明がともった');
     expect(torchSummary(items, true)).toBe('コンパイルが通ると松明に火が入ります');
     expect(torchSummary([], false)).toBe('実行すると、テストの数だけ松明が並びます');
@@ -93,7 +93,7 @@ describe('記録（attempts）の形', () => {
     expect(attemptOf(result, 2)?.result ?? null).toBe(expected);
   });
 
-  it('時間切れでも、それまでに通ったケースを数える（コードレビュー 1b L7）', () => {
+  it('時間切れでも、それまでに通ったケースを数える', () => {
     const done = judged([true, false]);
     if (done.kind !== 'judged') throw new Error();
     const r: RunResult = {
@@ -120,7 +120,7 @@ describe('記録（attempts）の形', () => {
 
 describe('表示の文', () => {
   it('実行ボタンの横は、状態を文字で書く', () => {
-    // 押してから結果まで（コンパイルを含む）と、実行だけの時間を言い分ける（コードレビュー 1b L9）
+    // 押してから結果まで（コンパイルを含む）と、実行だけの時間を言い分ける
     expect(runStatusText(judged([true, true]), 700)).toEqual({
       text: 'コンパイル OK ・ 結果まで 0.7 秒',
       tone: 'moss',

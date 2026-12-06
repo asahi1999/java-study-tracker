@@ -1,5 +1,5 @@
 // 図鑑（#/dex。設計書 1-3、F-CARD-1・F-DEX-2、05-visual-design.md 7-11）。タブ: 技カード／エラー図鑑。
-// 集めるのはこの2つだけ（01-decisions.md）
+// 集めるのはこの2つだけ
 import { useLiveQuery } from 'dexie-react-hooks';
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -18,7 +18,7 @@ function shortDate(iso: string): string {
   return formatShortDate(toDateString(new Date(iso)));
 }
 
-// 題は語の途中で折らない（「コンパイルエラ／ー」にならないように。はみ出すときだけ折る。最終レビュー 低-3）
+// 題は語の途中で折らない（「コンパイルエラ／ー」にならないように。はみ出すときだけ折る）
 const CARD_TITLE =
   'line-clamp-2 shrink-0 font-mono text-xs font-bold text-torch-text [overflow-wrap:anywhere] [word-break:keep-all]';
 const CARD_BOX = 'notch-2 flex h-[148px] w-full flex-col border-2 border-line';

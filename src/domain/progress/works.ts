@@ -34,7 +34,7 @@ export function chapterRemaining(
 
 /**
  * 次に完成する章: 必須のステップがあって、まだ完成していない章のうち一番前のもの。
- * 「v0.0 の完成まで あと 1 ステップ」と、そのステップへの入口に使う（最終レビュー 高-1）
+ * 「v0.0 の完成まで あと 1 ステップ」と、そのステップへの入口に使う
  */
 export function nextChapterGoal(
   chapters: GeneratedChapter[],

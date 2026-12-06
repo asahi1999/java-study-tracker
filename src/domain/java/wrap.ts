@@ -27,7 +27,7 @@ export type WrappedSource = {
 /** 最後の import 文の ; の位置（0始まりの文字位置）。無ければ -1 */
 export function findLastImportEnd(src: string): number {
   const masked = maskCommentsAndStrings(src);
-  // { } をまたがない（; を忘れた import のあとの本体に外枠が入らないように。コードレビュー 1a L-13）
+  // { } をまたがない（; を忘れた import のあとの本体に外枠が入らないように）
   const re = /(^|[^\w$.])import\s[^;{}]*;/g;
   let last = -1;
   for (let m = re.exec(masked); m !== null; m = re.exec(masked)) {

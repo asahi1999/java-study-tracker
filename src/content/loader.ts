@@ -16,7 +16,7 @@ export type ContentSource = {
 };
 
 // @content-generated は vite.config.ts の別名。ふだんは src/content/generated、e2e のビルドでは
-// 見本の教材の出力先（.cache/e2e-generated）を指す（src/content/generated を上書きしない。コードレビュー 1b M4）
+// 見本の教材の出力先（.cache/e2e-generated）を指す（src/content/generated を上書きしない）
 const courseModules = import.meta.glob<GeneratedCourse>('@content-generated/course.json', {
   eager: true,
   import: 'default',

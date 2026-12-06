@@ -1,4 +1,4 @@
-// 次の1ステップのカード（F-HOME-1・2、05-visual-design.md 7-3、mockups/home.html）
+// 次の1ステップのカード（F-HOME-1・2、05-visual-design.md 7-3）
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -31,7 +31,7 @@ export type ProjectSuggestion = {
 
 /**
  * 問題文の冒頭3行（空行は数えない）。コードブロック・見出し・リスト・表・引用は飛ばす
- * （3行目がコードブロックの開きだと、閉じのない空の黒い帯になるため。コードレビュー 1b M3）
+ * （3行目がコードブロックの開きだと、閉じのない空の黒い帯になるため）
  */
 export function firstLines(markdown: string | null, max = 3): string {
   if (!markdown) return '';

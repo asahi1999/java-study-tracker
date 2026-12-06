@@ -110,7 +110,7 @@ export function MapPage() {
   );
 }
 
-/** 章の完成（版が上がる）までの残り。飛ばしたステップがあれば、その最初のものを開ける（最終レビュー 高-1） */
+/** 章の完成（版が上がる）までの残り。飛ばしたステップがあれば、その最初のものを開ける */
 function ChapterRemaining({ row }: { row: MapRow }) {
   const skipped = row.cells.find((c) => c.state === 'skipped');
   const target = skipped?.step ?? row.remaining[0];

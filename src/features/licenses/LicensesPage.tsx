@@ -48,7 +48,7 @@ function Notice({ title, path }: { title: string; path: string }) {
 
 /**
  * アプリの JS に入れている npm のパッケージ（React・CodeMirror・Dexie・フォントなど）のライセンス。
- * ビルドで Vite が書き出す licenses.md（vite.config.ts の build.license）を、開いたときに読む（最終レビュー M-4）。
+ * ビルドで Vite が書き出す licenses.md（vite.config.ts の build.license）を、開いたときに読む。
  * 開発サーバーでは作られないので「本番のビルドにだけある」と出す
  */
 function BundledLicenses() {

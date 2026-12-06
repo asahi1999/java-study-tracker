@@ -9,7 +9,7 @@ export type DiffLine = {
   same: boolean;
   expected: DiffSegment[] | null; // その行が無ければ null
   actual: DiffSegment[] | null;
-  /** 実際の行が期待より短いとき、足りない文字の数（実際の側の末尾に印を出す。コードレビュー 1b L8） */
+  /** 実際の行が期待より短いとき、足りない文字の数（実際の側の末尾に印を出す） */
   missing: number;
 };
 

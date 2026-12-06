@@ -129,7 +129,7 @@ describe('地図の手元課題', () => {
   });
 });
 
-describe('小問を終えた章の手元課題（最終レビュー 中-6）', () => {
+describe('小問を終えた章の手元課題', () => {
   it('必須を全部クリアした章で、未クリアの段階がある一番前の課題。p00 は除く', () => {
     expect(projectForFinishedChapter(course, [cleared('ch00.a'), cleared('ch00.b')])).toBeNull();
     expect(projectForFinishedChapter(course, [cleared('ch01.a')])).toMatchObject({

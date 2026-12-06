@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Markdown } from './Markdown';
 
-describe('Markdown（学習者の文章。コードレビュー 2〜4a L-5）', () => {
+describe('Markdown（学習者の文章）', () => {
   it('画像は読み込まず、文字として出す（外への通信をしない）', () => {
     const { container } = render(
       <Markdown text={'![猫](https://example.com/cat.png) です'} html="text" />,

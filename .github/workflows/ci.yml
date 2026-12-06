@@ -52,7 +52,7 @@ jobs:
   content:
     name: 教材の検証（JDK 25 と teavm-javac）
     runs-on: ubuntu-latest
-    # main への最初の push では revamp のキャッシュを読めず全問を動かすので、余裕を持たせる（最終レビュー M-2）
+    # main への最初の push では revamp のキャッシュを読めず全問を動かすので、余裕を持たせる
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -76,7 +76,7 @@ jobs:
 
       # content-verify の通った結果を持ち越す（問題ごとのキーが同じものは動かさない。設計書 6-9）。
       # restore-keys で直前の結果を戻し、変わった問題だけを動かす。
-      # 戻すのと保存するのを分け、検証が落ちても（時間切れでも）通った分は保存する（最終レビュー M-2）
+      # 戻すのと保存するのを分け、検証が落ちても（時間切れでも）通った分は保存する
       - id: verify-cache
         uses: actions/cache/restore@v6
         with:

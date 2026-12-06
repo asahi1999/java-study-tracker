@@ -261,7 +261,7 @@ describe('問題を報告（10-3）', () => {
     expect(body).toContain('クリップボードに入れています');
   });
 
-  it('上限はエンコードしたあとの長さ。日本語は短く切る（コードレビュー 2〜4a M-4）', () => {
+  it('上限はエンコードしたあとの長さ。日本語は短く切る', () => {
     const cut = reportUrl({ ...report, body: 'あ'.repeat(5000) });
     expect(cut.truncated).toBe(true);
     const body = new URL(cut.url).searchParams.get('body') ?? '';

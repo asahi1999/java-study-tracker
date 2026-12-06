@@ -1,7 +1,7 @@
 // 代わりの Scanner（java/shim）を、teavm-javac の javac 用の標準ライブラリに足す（npm run classlib:patch。設計書 4-6）。
 // JDK（java/JDK_VERSION の版）が必要。作るもの（public/java/jq-shim/<版>/）:
 //   compile-classlib-teavm.jq.bin … 同梱の compile-classlib-teavm.bin から org/teavm/ を除き、代わりのクラスを足したもの
-//                                    （学習者の Java から JSBody などで JavaScript を呼べないように。コードレビュー 1a H-1）
+//                                    （学習者の Java から JSBody などで JavaScript を呼べないように）
 //   shim-classes.bin             … 代わりのクラスだけ（TeaVM に addClassFile で渡す。gzip しない）
 //   SHA256SUMS
 // --check: 作り直して、展開後のバイト列が同梱のものと一致するか確かめる（npm run classlib:verify。CI の content ジョブ）

@@ -5,7 +5,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 /**
- * 実行の単位ごとに状態を新しくする（JDK 版。コードレビュー 2〜4a H-1）。
+ * 実行の単位ごとに状態を新しくする（JDK 版）。
  * 単位ごとに新しいクラスローダーで、JDK のもの以外のクラス（学習者・配るファイル・テスト・ハーネス）を読み直し、
  * その中の JqRun.unit を呼ぶ。static なフィールドや static な Scanner は、単位ごとに初めから作られる
  * （「java Main.java」で1回ずつ動かすのと同じ）。「ソースファイルのまま実行」（JqCheck.java）でも

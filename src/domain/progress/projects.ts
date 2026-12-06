@@ -50,7 +50,7 @@ export function suggestProjectStage(
 
 /**
  * 小問を全部終えた章（必須のステップが全部クリア）のうち、手元課題に未クリアの段階があるもので一番前のもの。
- * ホームで「この章の手元課題」を目立たせる（設計書 9-1。最終レビュー 中-6。持ち時間を押さなくても気づけるように）
+ * ホームで「この章の手元課題」を目立たせる（設計書 9-1。持ち時間を押さなくても気づけるように）
  */
 export function projectForFinishedChapter(
   course: GeneratedCourse,

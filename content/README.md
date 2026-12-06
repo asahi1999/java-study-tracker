@@ -140,7 +140,7 @@ void main() {
 - 使えるメソッド: `next` `nextInt` `nextLong` `nextDouble` `nextBoolean` `nextLine` `hasNext` `hasNextInt` `hasNextLine` `close`（これ以外はブラウザでコンパイルエラー）
 - 入力は問題が渡す。学習者は入力しない。入力の最後は改行で終える（`"3\n"`）
 - **入力を読む問題はケースを2つ以上**にし、ケースごとに違う入力を渡す（入力によらず同じ文字を出す答えを落とすため）
-- `Scanner` は `main` の中で作るのが基本（02-requirements.md 8-3）。ただし判定はケースごとに状態を新しくするので、`static` な `Scanner`・`static` なフィールドを書いた正しいコードも通る（設計書 5-3。コードレビュー 2〜4a H-1）。`new Scanner(System.in)` を2回作ると、2つ目には何も残らない（JDK と同じ）
+- `Scanner` は `main` の中で作るのが基本（02-requirements.md 8-3）。ただし判定はケースごとに状態を新しくするので、`static` な `Scanner`・`static` なフィールドを書いた正しいコードも通る（設計書 5-3）。`new Scanner(System.in)` を2回作ると、2つ目には何も残らない（JDK と同じ）
 - `wrong` でよく使う落ち方: 入力の順番を間違える → `// expect: exception java.util.InputMismatchException`、読む回数が多い → `// expect: exception java.util.NoSuchElementException`
 - 図鑑: `InputMismatchException` は `number-format`（errors.yaml）に当たる
 

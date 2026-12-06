@@ -168,7 +168,7 @@ describe('JqCheck.java を JDK で動かす（設計書 5-6）', () => {
     expect(r.result).toMatchObject({ passed: 3, total: 3 });
   });
 
-  it('static なフィールド・static な Scanner も、ケースごとに新しく作る（コードレビュー 2〜4a H-1）', () => {
+  it('static なフィールド・static な Scanner も、ケースごとに新しく作る', () => {
     const code = [
       'static Scanner sc = new Scanner(System.in);',
       'static int calls = 0;',

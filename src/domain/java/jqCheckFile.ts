@@ -43,7 +43,7 @@ export type JqCheckSegment = {
   to: number;
 };
 
-/** 1行目にまとめた学習者の import が、元はどこにあったか（コードレビュー 2〜4a M-1） */
+/** 1行目にまとめた学習者の import が、元はどこにあったか */
 export type MovedImport = {
   /** 1行目の列（1始まり、両端を含む） */
   from: number;
@@ -57,7 +57,7 @@ export type JqCheckFile = {
   source: string;
   /** 1行目に移した学習者の import */
   learnerImports: MovedImport[];
-  /** 学習者のコードの短いハッシュ（hello に入る。貼られた出力が今のコードのものか見分ける。L-11） */
+  /** 学習者のコードの短いハッシュ（hello に入る。貼られた出力が今のコードのものか見分ける） */
   codeHash: string;
   /** 学習者のコードの行数 */
   learnerLines: number;
@@ -207,7 +207,7 @@ export type JqCheckPosition = {
 
 /** JqCheck.java の行・列（1始まり。列が分からなければ 0）を、元のファイルの位置に直す */
 export function locateInJqCheck(file: JqCheckFile, line: number, column = 0): JqCheckPosition {
-  // 1行目にまとめた学習者の import は、元の行に戻す（M-1）
+  // 1行目にまとめた学習者の import は、元の行に戻す
   if (line === 1 && column > 0) {
     const imp = file.learnerImports.find((i) => column >= i.from && column <= i.to);
     if (imp)
@@ -247,7 +247,7 @@ export type RawJavacDiagnostic = Omit<Diagnostic, 'origin'>;
 
 /**
  * javac のエラー出力（File.java:3: error: msg ＋ ソースの行 ＋ ^ の行 ＋ 詳しい説明）を読む。
- * 貼られた出力なので、前にフォルダの名前（/Users/... や C:\...）が付いていてもよい。日本語の JDK（エラー:）も読む
+ * 貼られた出力なので、前にフォルダの名前（/home/... や C:\...）が付いていてもよい。日本語の JDK（エラー:）も読む
  */
 export function parseJavacText(text: string): RawJavacDiagnostic[] {
   const lines = text.replace(/\r\n/g, '\n').split('\n');
@@ -288,12 +288,12 @@ export type LocalReading =
       /** old-rev = 古い版の問題で作った JqCheck.java の結果 */
       check: 'same' | 'old-rev';
       rev: number;
-      /** 今のエディタのコードと違うコードで作った JqCheck.java の結果（行がずれることがある。L-11） */
+      /** 今のエディタのコードと違うコードで作った JqCheck.java の結果（行がずれることがある） */
       staleCode: boolean;
     }
-  /** 2回分の出力が混ざっている（hello と done の問題・版が違う。M-8） */
+  /** 2回分の出力が混ざっている（hello と done の問題・版が違う） */
   | { kind: 'mixed' }
-  /** JDK 25 より古い JDK で動かしたらしい（M-2） */
+  /** JDK 25 より古い JDK で動かしたらしい */
   | { kind: 'old-jdk' }
   /** 別の問題の JqCheck.java の出力。記録しない */
   | { kind: 'other-step'; step: string }
@@ -355,7 +355,7 @@ export function readLocalOutput(
   rev: number,
 ): LocalReading {
   const normalized = text.replace(/\r\n/g, '\n');
-  // 2回分の出力が続いていたら、最後の1回分だけを読む（M-8）。最後の hello のあとにコンパイルエラーがあれば、
+  // 2回分の出力が続いていたら、最後の1回分だけを読む。最後の hello のあとにコンパイルエラーがあれば、
   // そのあとでもう一度動かしてコンパイルエラーになったもの
   const helloAt = lastHelloIndex(normalized);
   const after = helloAt < 0 ? normalized : normalized.slice(helloAt);
@@ -434,7 +434,7 @@ function lastHelloIndex(text: string): number {
 }
 
 /**
- * JDK 25 より古い JDK で動かしたらしいか（M-2）。1行目の import module java.base; は JDK 25 から。
+ * JDK 25 より古い JDK で動かしたらしいか。1行目の import module java.base; は JDK 25 から。
  * 学習者の import の外の1行目のエラー（JDK 21 は文法のエラー、23・24 はプレビューのエラー）、クラスファイルの版の違い、
  * ソースファイルのまま実行が無い JDK（8）
  */

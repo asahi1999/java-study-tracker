@@ -122,14 +122,14 @@ export function findNotAllowed(source: string, ctx: AllowContext): AllowHit[] {
   // import・package の文の中身は見ない（import のキーワードだけ数える）
   const blank = (text: string) => text.replace(/[^\n]/g, ' ');
   const stripped = maskCommentsAndStrings(raw);
-  // import static は、そのクラスの名前を書かずにメソッドを呼べるので、キーワードとして数える（コードレビュー 2〜4a M-6）
+  // import static は、そのクラスの名前を書かずにメソッドを呼べるので、キーワードとして数える
   const staticImports = [...stripped.matchAll(/\bimport\s+static\b/g)].map((m) => m.index ?? 0);
   const masked = stripped
     .replace(
       /\b(import|package)(\s[^;{}]*);/g,
       (_all, kw: string, rest: string) => `${kw}${blank(rest)};`,
     )
-    // パッケージ名つきの名前（java.util.Arrays・new java.util.ArrayList）は、最後の型の名前で見る（M-6）
+    // パッケージ名つきの名前（java.util.Arrays・new java.util.ArrayList）は、最後の型の名前で見る
     .replace(/(?<![\w$.])(?:[a-z][\w$]*\s*\.\s*)+(?=[A-Z])/g, blank);
   const keywords = new Set(ctx.allow.keywords);
   const apis = new Set(ctx.allow.apis);
@@ -175,7 +175,7 @@ export function findNotAllowed(source: string, ctx: AllowContext): AllowHit[] {
       before.lastIndexOf('{'),
       before.lastIndexOf('}'),
     );
-    // case の直後の1つだけを矢印とみなす（case 1 -> run(() -> 1) の2つ目はラムダ。M-6）
+    // case の直後の1つだけを矢印とみなす（case 1 -> run(() -> 1) の2つ目はラムダ）
     const head = masked.slice(start + 1, i);
     const open = (head.match(/\(/g) ?? []).length - (head.match(/\)/g) ?? []).length;
     const isCase = /^\s*(?:case\b|default\b)/.test(head) && !head.includes('->') && open <= 0;
@@ -226,7 +226,7 @@ export function findNotAllowed(source: string, ctx: AllowContext): AllowHit[] {
     }
   }
 
-  // 全部大文字の型の生成（new URI(…)・new UUID(…)。M-6）
+  // 全部大文字の型の生成（new URI(…)・new UUID(…)）
   for (const m of masked.matchAll(/\bnew\s+([A-Z][A-Z0-9_]*)\s*[(<]/g)) {
     const name = m[1];
     if (declared.has(name)) continue;

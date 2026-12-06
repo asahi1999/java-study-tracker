@@ -235,7 +235,7 @@ const PRIMARY_KEYS = {
 } as const satisfies Record<V2TableName, string>;
 
 /**
- * 主キーが重なっていないか（重なると書き込みで失敗し、何度試しても直らない。コードレビュー 2〜4a L-4）。
+ * 主キーが重なっていないか（重なると書き込みで失敗し、何度試しても直らない）。
  * 書く前に、どの表のどの行かを知らせる
  */
 const v2DataUniqueSchema = v2DataSchema.superRefine((data, ctx) => {
@@ -291,7 +291,7 @@ export function parseBackupText(text: string): ParsedBackup {
   }
   if (json.schemaVersion === 1) {
     if (!('data' in json)) return { ok: false, errors: ['data：項目がありません'] };
-    // null・配列は読まない（読むと確認の画面が 0件のまま、今の旧記録を空で上書きする。L-3）
+    // null・配列は読まない（読むと確認の画面が 0件のまま、今の旧記録を空で上書きする）
     if (!isRecord(json.data))
       return { ok: false, errors: ['data：v1 のデータ（オブジェクト）ではありません'] };
     return { ok: true, schemaVersion: 1, json };

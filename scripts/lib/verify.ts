@@ -200,7 +200,7 @@ export function compareOutputs(jdk: RunResult, teavm: RunResult): string | null 
 
 /**
  * 実行時間の検査で、timeoutMs の何分の1以下にするか。ふだんは 3。
- * CI（4並列で遅い）では環境変数 JQ_SPEED_DIVISOR（例: 2）でゆるめる（最終レビュー M-2）
+ * CI（4並列で遅い）では環境変数 JQ_SPEED_DIVISOR（例: 2）でゆるめる
  */
 export function speedDivisor(env: Record<string, string | undefined> = process.env): number {
   const n = Number(env.JQ_SPEED_DIVISOR);

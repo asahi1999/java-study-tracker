@@ -13,7 +13,7 @@ export const CHAPTER_ID_RE = /^ch\d{2}$/;
 export const PROJECT_ID_RE = /^p\d{2}$/;
 export const CONTENT_VERSION_RE = /^\d{4}\.\d{2}\.\d{2}-\d+$/;
 
-// ステップの種類は Zod を使わない別のファイルに置く（ステップ画面が Zod ごと最初の JS に入らないように。最終レビュー M-1）
+// ステップの種類は Zod を使わない別のファイルに置く（ステップ画面が Zod ごと最初の JS に入らないように）
 export {
   isWriteType,
   SOURCE_REQUIRED_TYPES,

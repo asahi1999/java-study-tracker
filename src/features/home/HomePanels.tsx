@@ -1,4 +1,4 @@
-// ホームの残り（05-visual-design.md 5-1、mockups/home.html）: 作品のカードと、下段（技カード・エラー図鑑・ペース）
+// ホームの残り（05-visual-design.md 5-1）: 作品のカードと、下段（技カード・エラー図鑑・ペース）
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
@@ -157,7 +157,7 @@ export function HomeDex() {
   const found = (records ?? []).filter((r) => ids.has(r.errorId));
   const caught = found.filter((r) => r.capturedAt).length;
   return (
-    // min-w-0: 長い英語名があっても、行と「発見」「捕獲」が枠の外に出ないように（最終レビュー 中-3）
+    // min-w-0: 長い英語名があっても、行と「発見」「捕獲」が枠の外に出ないように
     <section
       aria-labelledby="home-dex-title"
       className={`${panel} grid min-w-0 content-start gap-3`}
@@ -247,7 +247,7 @@ export function HomePace() {
               <span className="ml-2 text-xs text-ink-dim">（仮: 1週3時間として計算）</span>
             )}
           </p>
-          {/* 「おかわり」はここでしか出ない語なので、意味を添える（最終レビュー 中-4） */}
+          {/* 「おかわり」はここでしか出ない語なので、意味を添える */}
           {['deferred-date', 'deferred-month', 'spring'].includes(result.result.kind) && (
             <p className="text-xs text-ink-dim">
               おかわり = 地図で点線の枠のステップ。飛ばしても章は完成します。

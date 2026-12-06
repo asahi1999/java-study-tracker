@@ -174,7 +174,7 @@ describe('parseJavacText', () => {
       "C:\\Users\\me\\JqCheck.java:5: error: ';' expected",
       '    int x = 1',
       '             ^',
-      '/Users/me/JqCheck.java:6: error: cannot find symbol',
+      '/home/me/JqCheck.java:6: error: cannot find symbol',
       '    Lst.of(1);',
       '    ^',
       '  symbol:   variable Lst',
@@ -324,7 +324,7 @@ describe('readLocalOutput（貼られた出力。設計書 5-4・5-6）', () => 
     expect(readLocalOutput('', f, 'ch00.sample', 2)).toEqual({ kind: 'nothing' });
   });
 
-  it('2回分を続けて貼ると、最後の1回分だけを読む（コードレビュー 2〜4a M-8）', () => {
+  it('2回分を続けて貼ると、最後の1回分だけを読む', () => {
     const passedRun = [
       hello(),
       asIs,
@@ -347,7 +347,7 @@ describe('readLocalOutput（貼られた出力。設計書 5-4・5-6）', () => 
     );
   });
 
-  it('hello と done の問題が違えば、混ざっている（M-8）', () => {
+  it('hello と done の問題が違えば、混ざっている', () => {
     expect(
       readLocalOutput([hello('ch02.other'), done(1, 1)].join('\n'), f, 'ch00.sample', 2),
     ).toEqual({
@@ -355,12 +355,12 @@ describe('readLocalOutput（貼られた出力。設計書 5-4・5-6）', () => 
     });
   });
 
-  it('行の頭の空白と、@@jq の前の1文字（化けた U+001E）は許す（L-9）', () => {
+  it('行の頭の空白と、@@jq の前の1文字（化けた U+001E）は許す', () => {
     const text = [`  ▲${hello().slice(1)}`, ` ▲${done(1, 1).slice(1)}`].join('\n');
     expect(readLocalOutput(text, f, 'ch00.sample', 2)).toMatchObject({ kind: 'result' });
   });
 
-  it('学習者の import の書き間違い（1行目に移したもの）は、元の行と列に戻す（M-1）', () => {
+  it('学習者の import の書き間違い（1行目に移したもの）は、元の行と列に戻す', () => {
     const file = buildJqCheckFile(
       job({
         learnerFiles: [
@@ -385,7 +385,7 @@ describe('readLocalOutput（貼られた出力。設計書 5-4・5-6）', () => 
     });
   });
 
-  it('1行目の import module のエラー・クラスファイルの版の違いは、古い JDK（M-2）', () => {
+  it('1行目の import module のエラー・クラスファイルの版の違いは、古い JDK', () => {
     const text = `JqCheck.java:1: error: class, interface, enum, or record expected\nimport module java.base;\n^\n`;
     expect(readLocalOutput(text, f, 'ch00.sample', 2)).toEqual({ kind: 'old-jdk' });
     expect(
@@ -398,7 +398,7 @@ describe('readLocalOutput（貼られた出力。設計書 5-4・5-6）', () => 
     ).toEqual({ kind: 'old-jdk' });
   });
 
-  it('今のコードと違うコードで作った JqCheck.java の結果なら staleCode（L-11）', () => {
+  it('今のコードと違うコードで作った JqCheck.java の結果なら staleCode', () => {
     const withCode = (code: string) =>
       `${RS}@@jq {"t":"hello","v":2,"step":"ch00.sample","rev":2,"source":"compact","code":"${code}"}`;
     const same = readLocalOutput(

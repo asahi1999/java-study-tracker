@@ -18,7 +18,7 @@ import { simpleTypeName, stopReason } from './runSummary';
 type ErrorProps = {
   result: RunResult;
   errors: ErrorEntry[];
-  /** 無ければ「◯行目へ移動」を出さない（読むだけのコードなど。コードレビュー 1b L5） */
+  /** 無ければ「◯行目へ移動」を出さない（読むだけのコードなど） */
   onJumpToLine?: (line: number) => void;
   /** 書きかけが古い版の問題のときに「問題が新しくなりました」を足す（4-7 の判定用のファイルの行） */
   staleDraft?: boolean;
@@ -161,7 +161,7 @@ export function ErrorPanel({
   }
   const reason = stopReason(result);
   if (!reason) return null;
-  // 例外のときも、学習者のファイルの行が分かれば移動できる（L6）
+  // 例外のときも、学習者のファイルの行が分かれば移動できる
   const line =
     result.kind === 'precheck' ? result.line : result.kind === 'crash' ? result.error.line : null;
   const dex = result.kind === 'crash' ? matchExceptionDex(result.error.type, errors) : null;
@@ -206,8 +206,7 @@ function ErrorLine({ error, errors }: { error: RuntimeErrorInfo; errors: ErrorEn
 }
 
 /**
- * そのまま実行（main）が例外で止まったときの1行（出力欄の下。テスト関数の問題では失敗の一覧に出ないため。
- * コードレビュー 2〜4a M-7）
+ * そのまま実行（main）が例外で止まったときの1行（出力欄の下。テスト関数の問題では失敗の一覧に出ないため）
  */
 export function AsIsErrorNote({
   error,

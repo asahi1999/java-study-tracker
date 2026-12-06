@@ -9,7 +9,7 @@ import { cleanupOldTeavmCaches, FLUSH_DRAFTS_EVENT } from './pwa';
 
 /** 保存待ちの書きかけを書き終えるまで待つ時間 */
 const FLUSH_WAIT_MS = 400;
-/** 開いたままの PWA でも、教材の更新に気づけるように確かめ直す間隔（最終レビュー L-4） */
+/** 開いたままの PWA でも、教材の更新に気づけるように確かめ直す間隔 */
 const UPDATE_CHECK_MS = 60 * 60 * 1000;
 
 export function PwaUpdate() {
@@ -35,7 +35,7 @@ export function PwaUpdate() {
     window.dispatchEvent(new Event(FLUSH_DRAFTS_EVENT));
     await new Promise((r) => window.setTimeout(r, FLUSH_WAIT_MS));
     // 初めて開いた画面のまま更新が来たとき（最初の SW を clientsClaim で後から管理下にしたとき）は、
-    // workbox-window が「更新」とみなさず読み直さない。新しい SW に切り替わったら自分で読み直す（最終レビュー M-5 の e2e で分かった）
+    // workbox-window が「更新」とみなさず読み直さない。新しい SW に切り替わったら自分で読み直す（e2e で分かった）
     navigator.serviceWorker?.addEventListener('controllerchange', () => window.location.reload(), {
       once: true,
     });

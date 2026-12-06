@@ -195,8 +195,8 @@ export function buildAskText(input: AskInput): string {
 
 export const ISSUE_NEW_URL = 'https://github.com/asahi1999/java-study-tracker/issues/new';
 /**
- * URL に入れる本文の上限。エンコードしたあとの長さ（%E3%81%82 で9文字）で数える（日本語で URL が9倍になるため。
- * コードレビュー 2〜4a M-4）。長い URL は開けないことがあるため。正確な上限は確かめていない
+ * URL に入れる本文の上限。エンコードしたあとの長さ（%E3%81%82 で9文字）で数える（日本語で URL が9倍になるため）。
+ * 長い URL は開けないことがあるため。正確な上限は確かめていない
  */
 export const REPORT_BODY_LIMIT = 6_000;
 
@@ -251,7 +251,7 @@ export function reportUrl(report: { title: string; body: string }): {
 } {
   const head = encodedPrefix(report.body, REPORT_BODY_LIMIT);
   const truncated = head.length < report.body.length;
-  // コピーできたかは、URL を作ったあとで分かるので、言い切らない（L-8）
+  // コピーできたかは、URL を作ったあとで分かるので、言い切らない
   const body = truncated
     ? `${head}\n\n…（長いので、ここまで。全文はアプリがクリップボードに入れています。入っていれば、上の続きに貼ってください）\n`
     : report.body;

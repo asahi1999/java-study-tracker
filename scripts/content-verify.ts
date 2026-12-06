@@ -310,7 +310,7 @@ async function verifyProblem(baseCtx: Ctx, p: LoadedProblem): Promise<ItemReport
   const log = baseCtx.opts.log ?? (() => {});
   const out: string[] = [];
   const f = p.front;
-  // runtime: local はブラウザで動かさないので、JDK だけで確かめる（コードレビュー 1a M-2）
+  // runtime: local はブラウザで動かさないので、JDK だけで確かめる
   const ctx: Ctx = f.runtime === 'local' ? { ...baseCtx, engines: ['jdk'] } : baseCtx;
   // JDK を使わない検査の結果は最後に足す（エンジンの結果も一緒に見られるように、ここでは止めない）
   const statics = staticChecks(ctx, p);

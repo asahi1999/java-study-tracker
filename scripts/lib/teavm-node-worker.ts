@@ -1,7 +1,7 @@
 // Node の Worker スレッドで app.wasm を動かす（teavm-node.ts から使う）。
 // teavm の読み込み用 JS は、Node では System.exit のときに process.exit を呼ぶ。
 // Worker スレッドの process.exit はこのスレッドだけを終わらせるので、その前に終わりを知らせる。
-// 判定（JqRun）は単位ごとにインスタンスを作り直す（runUnits。コードレビュー 2〜4a H-1）ので、
+// 判定（JqRun）は単位ごとにインスタンスを作り直す（runUnits）ので、
 // そのときは本当には終わらず、TeaVMExitError を投げて Wasm の実行だけを止める（最後は親が terminate する）。
 import { parentPort, workerData } from 'node:worker_threads';
 

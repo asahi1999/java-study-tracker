@@ -134,14 +134,14 @@ describe('インポート', () => {
     expect(await errorsOf(big)).toEqual(['20MB を超えるファイルは読み込めません。']);
   });
 
-  it('v1 形式で data が null・配列なら読まない（コードレビュー 2〜4a L-3）', async () => {
+  it('v1 形式で data が null・配列なら読まない', async () => {
     for (const data of [null, []]) {
       const r = await prepareImport(blob({ app: 'java-study-tracker', schemaVersion: 1, data }));
       expect(r.ok).toBe(false);
     }
   });
 
-  it('v2 で主キーが重なっていたら、書く前に落とす（L-4）', async () => {
+  it('v2 で主キーが重なっていたら、書く前に落とす', async () => {
     const file = JSON.parse((await exportV2(NOW, 'x')).text);
     file.data.progress = [emptyProgress(FILL), emptyProgress(FILL)];
     const r = await prepareImport(blob(file));
@@ -150,7 +150,7 @@ describe('インポート', () => {
       expect(r.errors[0]).toMatch(/^data\.progress\[1\]\.stepId：同じ値（ch00\.a）が2つあります/);
   });
 
-  it('v1 のファイルを読み込んだら移行は済み。失敗の帯は消え、自動の読み直しで上書きしない（M-3）', async () => {
+  it('v1 のファイルを読み込んだら移行は済み。失敗の帯は消え、自動の読み直しで上書きしない', async () => {
     await createV1Database(withRecords);
     await migrateFromV1(NOW.toISOString(), { read: () => Promise.reject(new Error('開けない')) });
     expect(await getMeta('migration')).toMatchObject({ status: 'failed' });

@@ -1,4 +1,4 @@
-// ホーム（05-visual-design.md 5-1、mockups/home.html。F-HOME-1〜6、F-BACK、F-REST、F-FC-1、F-DATA-4）。
+// ホーム（05-visual-design.md 5-1。F-HOME-1〜6、F-BACK、F-REST、F-FC-1、F-DATA-4）。
 // 上段: 次の1ステップ | 作品。下段: 技カード | エラー図鑑 | ペース
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
@@ -155,7 +155,7 @@ export function HomePage() {
 }
 
 /**
- * 小問を終えた章の手元課題（設計書 9-1「章の小問を全部終えると、ホームの手元課題の枠を目立たせる」。最終レビュー 中-6）。
+ * 小問を終えた章の手元課題（設計書 9-1「章の小問を全部終えると、ホームの手元課題の枠を目立たせる」）。
  * 手元課題は次の1ステップには入れないので、持ち時間を押さなくても気づけるように出す。急かさない文にする
  */
 function FinishedChapterProject({

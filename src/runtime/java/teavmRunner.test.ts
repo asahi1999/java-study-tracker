@@ -400,7 +400,7 @@ describe('createTeavmRunner', () => {
     expect(await runner.run(job)).toMatchObject({ kind: 'internal-error' });
   });
 
-  it('作り直した compile.worker の準備に失敗しても reject せず internal-error（コードレビュー 1a H-2）', async () => {
+  it('作り直した compile.worker の準備に失敗しても reject せず internal-error', async () => {
     const { runner } = setup({}, { recycleAfter: 1, failInit: (n) => n === 2 });
     expect((await runner.run(job)).kind).toBe('judged');
     const second = await runner.run(job);
@@ -408,7 +408,7 @@ describe('createTeavmRunner', () => {
     expect(runner.status).toBe('failed');
   });
 
-  it('内部のエラーのあと、作り直しの準備に失敗しても internal-error（H-2）', async () => {
+  it('内部のエラーのあと、作り直しの準備に失敗しても internal-error', async () => {
     const { runner } = setup(
       {
         compile: (msg, w) =>
@@ -422,7 +422,7 @@ describe('createTeavmRunner', () => {
     });
   });
 
-  it('コンパイル中に止めたら、返事を待たずに cancelled（L-5）', async () => {
+  it('コンパイル中に止めたら、返事を待たずに cancelled', async () => {
     const { runner, runWorkers } = setup({ compile: () => {} });
     const promise = runner.run(job);
     await vi.waitFor(() => expect(runner.status).toBe('ready'));
@@ -431,7 +431,7 @@ describe('createTeavmRunner', () => {
     expect(runWorkers).toHaveLength(0);
   });
 
-  it('started が来ないまま上限を過ぎたら internal-error（L-6）', async () => {
+  it('started が来ないまま上限を過ぎたら internal-error', async () => {
     vi.useFakeTimers();
     const { runner, runWorkers } = setup({ run: () => {} }, { startTimeoutMs: 30_000 });
     const promise = runner.run(job);

@@ -79,7 +79,7 @@ export default {
         },
         sweep: { from: { left: '-40%' }, to: { left: '120%' } },
         breathe: { '50%': { opacity: '0.6' } },
-        // レベルアップの「Lv 4 → 5」がドットらしく跳ねる（05-visual-design.md 4-6。最終レビュー 中-5）
+        // レベルアップの「Lv 4 → 5」がドットらしく跳ねる（05-visual-design.md 4-6）
         levelup: {
           '0%': { opacity: '0', transform: 'scale(.6)' },
           '60%': { opacity: '1', transform: 'scale(1.15)' },

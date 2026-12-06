@@ -31,7 +31,7 @@ describe('findProhibited（02-requirements.md 8-3）', () => {
     ['octal-escape', "char c = '\\0';"],
     ['tiny-double', 'System.out.println(Double.MIN_VALUE);'],
     ['tiny-double', 'double d = 1e-310;'],
-    // コードレビュー 2〜4a M-5 で足したもの
+    // あとから足したもの
     ['format-exponent', 'System.out.printf("%g%n", 1e-4);'],
     ['format-exponent', 'String s = String.format("%a", 1.0);'],
     ['exception-message', 'try { f(); } catch (Exception e) { System.out.println(e.toString()); }'],
@@ -61,7 +61,7 @@ describe('findProhibited（02-requirements.md 8-3）', () => {
     ).toEqual([]);
   });
 
-  it('static なフィールド・static な Scanner は当たらない（判定は単位ごとに状態を新しくする。H-1）', () => {
+  it('static なフィールド・static な Scanner は当たらない（判定は単位ごとに状態を新しくする）', () => {
     expect(
       ids('static Scanner sc = new Scanner(System.in);\nstatic int n;\nvoid main() {}\n'),
     ).toEqual([]);
@@ -104,7 +104,7 @@ describe('findProhibited（02-requirements.md 8-3）', () => {
     expect(ids('void main() {\n    System.\\u0065xit(0);\n}')).toContain('thread-exit');
   });
 
-  it('出力に既定の toString（配列・オブジェクト）があれば注意（コードレビュー 2〜4a M-5）', () => {
+  it('出力に既定の toString（配列・オブジェクト）があれば注意', () => {
     expect(findOutputHazards(['[I@17046283\n']).map((h) => h.id)).toEqual(['default-to-string']);
     expect(findOutputHazards(['Hero@1b6d3586\n']).map((h) => h.id)).toEqual(['default-to-string']);
     expect(findOutputHazards(['[Ljava.lang.String;@2b10cd1f\n'])).toHaveLength(1);

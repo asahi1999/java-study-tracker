@@ -161,7 +161,7 @@ describe('loadContent', () => {
     expect(m).toContainEqual(expect.stringMatching(/図鑑 ID「no-such-error」/));
   });
 
-  it('図鑑 ID の種類が落ち方と合わない（コードレビュー 1a M-4）', () => {
+  it('図鑑 ID の種類が落ち方と合わない', () => {
     const root = copy();
     write(
       'ch00/sample-fill/wrong/NoSemicolon.java',

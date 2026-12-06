@@ -34,7 +34,7 @@ export default defineConfig({
         start_url: BASE,
         scope: BASE,
         display: 'standalone',
-        // index.html の theme-color（ダークの上の帯 --topbar）と、起動の画面の地（--bg）にそろえる（最終レビュー L-5）
+        // index.html の theme-color（ダークの上の帯 --topbar）と、起動の画面の地（--bg）にそろえる
         background_color: '#1a1824',
         theme_color: '#14121b',
         icons: [
@@ -50,13 +50,13 @@ export default defineConfig({
       },
       workbox: {
         cacheId: 'java-study-tracker', // 同じオリジンのほかのサイトと分ける
-        clientsClaim: true, // 初回の訪問から SW の管理下にする（無いと初回の先読みがキャッシュに入らない。04-spikes.md 3章）
+        clientsClaim: true, // 初回の訪問から SW の管理下にする（無いと初回の先読みがキャッシュに入らない）
         // フォント（woff2）は事前キャッシュしない（05-visual-design.md 4-3）
         // md は licenses.md（ライセンスの画面。オフラインでも見られるように）
         globPatterns: ['**/*.{js,css,html,svg,png,json,md}'],
         globIgnores: ['java/**', 'java-quest/**'],
         navigateFallback: 'index.html',
-        // 告知の Markdown・teavm-javac・作業フォルダへ直接移動したときに、アプリの index.html を返さない（最終レビュー L-3）
+        // 告知の Markdown・teavm-javac・作業フォルダへ直接移動したときに、アプリの index.html を返さない
         navigateFallbackDenylist: [/\/java\//, /\/java-quest\//, /\.md$/],
         cleanupOutdatedCaches: true,
         // urlPattern は SW に文字として書き出されるので、外の変数を使わない正規表現で書く
@@ -94,7 +94,7 @@ export default defineConfig({
     // ホーム以外の画面は遅延読み込み（src/app/routes.tsx）。最初に読む JS は gzip で約235KB（N-PERF-2 の 250KB 以下）。
     // 最初のチャンクは React・Dexie・Markdown をまとめているので圧縮前で 500KB を少し超える。警告の線をそこに合わせる
     chunkSizeWarningLimit: 700,
-    // 本番の JS に入れた npm のパッケージのライセンスを licenses.md に書き出し、ライセンスの画面で出す（最終レビュー M-4）
+    // 本番の JS に入れた npm のパッケージのライセンスを licenses.md に書き出し、ライセンスの画面で出す
     license: { fileName: 'licenses.md' },
     // 小さいフォントを data: URI にしない（CSP の font-src 'self' で止められるため。設計書 11-4）
     assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),

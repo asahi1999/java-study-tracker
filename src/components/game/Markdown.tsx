@@ -1,6 +1,6 @@
 // 教材の本文（Markdown）。生の HTML は描かない（設計書 6-3）。
 // 学習者が書いた文章（v1 の週のメモ）は html="text" で、HTML を消さずに文字として出す（書いた文を必ず読めるように）。
-// 学習者の文章の画像（![](https://…)）は読み込まず、文字として出す（外への通信をしない。コードレビュー 2〜4a L-5）。
+// 学習者の文章の画像（![](https://…)）は読み込まず、文字として出す（外への通信をしない）。
 // 消毒で URL が空になったリンク（javascript: など）は、リンクにせず文字だけにする
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';

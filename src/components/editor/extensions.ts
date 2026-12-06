@@ -31,7 +31,7 @@ import { styleTags, tags } from '@lezer/highlight';
 export type EditorFold = { from: number; to: number; label: string };
 export type EditorMark = { line: number; column: number; message: string };
 
-/** Java 25 の record・sealed・permits に色を足す（04-spikes.md 4章） */
+/** Java 25 の record・sealed・permits に色を足す */
 const javaWithNewKeywords = new LanguageSupport(
   javaLanguage.configure({
     props: [styleTags({ 'record sealed permits': tags.definitionKeyword })],
@@ -181,7 +181,7 @@ class ErrorNoteWidget extends WidgetType {
   }
 }
 
-/** 「書くのはここ」の行を作り直す（最初のコードに戻したとき。コードレビュー 1b M1） */
+/** 「書くのはここ」の行を作り直す（最初のコードに戻したとき） */
 export const setWriteLines = StateEffect.define<number[]>();
 
 function writeLineDecorations(doc: Text, lines: number[]): DecorationSet {
@@ -307,7 +307,7 @@ export function editorExtensions(options: EditorOptions): Extension[] {
     history(),
     drawSelection(),
     // Esc のあと Tab でエディタから出られる（N-A11Y-1。indentWithTab の決まり）。
-    // 畳んだ部分は Ctrl+Shift+]（Mac は ⌘⌥]）で開ける（コードレビュー 1b M5）
+    // 畳んだ部分は Ctrl+Shift+]（Mac は ⌘⌥]）で開ける
     keymap.of([...runKey, indentWithTab, ...foldKeymap, ...defaultKeymap, ...historyKeymap]),
     javaWithNewKeywords,
     syntaxHighlighting(highlight),

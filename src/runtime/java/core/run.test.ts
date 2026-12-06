@@ -97,7 +97,7 @@ describe('runApp', () => {
   });
 });
 
-describe('runUnits（単位ごとにインスタンスを作り直す。コードレビュー 2〜4a H-1）', () => {
+describe('runUnits（単位ごとにインスタンスを作り直す）', () => {
   const unitLine = (k: number, carry: string | null) =>
     `\n\u001e@@jq ${JSON.stringify({ t: 'unit', k, carry })}\n`;
   const exit = (options: TeavmLoadOptions, code: number) => {

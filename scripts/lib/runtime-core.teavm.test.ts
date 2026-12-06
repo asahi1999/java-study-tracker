@@ -209,7 +209,7 @@ describe('JDK', () => {
 });
 
 describe('JDK と teavm の両方（content-verify と同じ経路）', () => {
-  it('コンパクトソースの void main(String[] args) も動く（コードレビュー 1a M-1）', async () => {
+  it('コンパクトソースの void main(String[] args) も動く', async () => {
     const j = job('void main(String[] args) {\n    System.out.println("###");\n}\n');
     for (const engine of ['jdk', 'teavm'] as const) {
       expect(await runOnEngine(engine, j), engine).toMatchObject({
@@ -221,7 +221,7 @@ describe('JDK と teavm の両方（content-verify と同じ経路）', () => {
   });
 });
 
-describe('実行の単位ごとに状態を新しくする（コードレビュー 2〜4a H-1）', () => {
+describe('実行の単位ごとに状態を新しくする', () => {
   const classJob = (body: string, patch: Partial<RunJob>) =>
     job(`public class Main {\n${body}}\n`, { source: 'class', ...patch });
 
@@ -266,7 +266,7 @@ describe('実行の単位ごとに状態を新しくする（コードレビュ�
     }
   });
 
-  it('テスト関数: 型だけが違う値は、型を付けて見せる（コードレビュー 2〜4a L-2）', async () => {
+  it('テスト関数: 型だけが違う値は、型を付けて見せる', async () => {
     const j = job('long five() {\n    return 5;\n}\n\nvoid main() {\n}\n', {
       stages: [{ n: 1, cases: [] }],
       testsJava:
@@ -301,7 +301,7 @@ describe('実行の単位ごとに状態を新しくする（コードレビュ�
   });
 });
 
-describe('代わりの Scanner と、JavaScript を呼ぶ口（設計書 4-6、コードレビュー 1a H-1）', () => {
+describe('代わりの Scanner と、JavaScript を呼ぶ口（設計書 4-6）', () => {
   const scan =
     'void main() {\n    Scanner sc = new Scanner(System.in);\n    int a = sc.nextInt();\n    sc.nextLine();\n    String name = sc.nextLine();\n    System.out.println(name + ":" + (a * 2));\n}\n';
 

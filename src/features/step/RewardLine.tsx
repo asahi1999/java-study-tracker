@@ -40,7 +40,7 @@ function LevelUp({ from, to }: { from: number; to: number }) {
   );
 }
 
-/** 章の完成（作品の版が上がった）。作品の絵と「v0.◯ 完成」を1回だけ大きめに見せる（最終レビュー 中-5） */
+/** 章の完成（作品の版が上がった）。作品の絵と「v0.◯ 完成」を1回だけ大きめに見せる */
 export function ChapterDoneCard({ done }: { done: ChapterDone }) {
   return (
     <section

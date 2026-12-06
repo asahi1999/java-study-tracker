@@ -46,17 +46,17 @@ export function PredictStep({ step, canRun, initialHints, review = false }: Prop
   const [hints, setHints] = useState(initialHints);
   const [result, setResult] = useState<RunResult | null>(null);
   const [running, setRunning] = useState(false);
-  // 読み上げの文。領域は常に置いておき、中身だけ変える（コードレビュー 1b M6）
+  // 読み上げの文。領域は常に置いておき、中身だけ変える
   const [announce, setAnnounce] = useState('');
   const [rewards, setRewards] = useState<ClearRewards | null>(null);
   const resultHeadingRef = useRef<HTMLParagraphElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const firstChoiceRef = useRef<HTMLInputElement>(null);
-  // 答えた・答え直す、のあとにフォーカスを移す先（押したボタンが消えるため。M7）
+  // 答えた・答え直す、のあとにフォーカスを移す先（押したボタンが消えるため）
   const focusTarget = useRef<'result' | 'input' | null>(null);
   const mountedRef = useRef(true);
 
-  // 画面を離れたら、実行中のものを止める（M8）
+  // 画面を離れたら、実行中のものを止める
   useEffect(() => {
     mountedRef.current = true;
     return () => {

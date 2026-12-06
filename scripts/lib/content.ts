@@ -783,7 +783,7 @@ function checkReferences(c: LoadedContent): void {
       if (!entry) {
         c.issues.push({ file, message: `expectError.dex の「${ee.dex}」が errors.yaml に無い` });
       } else if (ee.kind === 'compile' && entry.kind !== 'compile') {
-        // 図鑑の種類と落ち方が合うか（コードレビュー 1a M-4）
+        // 図鑑の種類と落ち方が合うか
         c.issues.push({
           file,
           message: `expectError.dex の「${ee.dex}」は kind: ${entry.kind}（compile の図鑑 ID を書く）`,

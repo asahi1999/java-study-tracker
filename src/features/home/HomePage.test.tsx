@@ -51,7 +51,7 @@ describe('ホーム（F-HOME-1・2）', () => {
     expect(screen.getByText('済')).toBeInTheDocument();
   });
 
-  it('章を出る前に、飛ばした予想問題へ戻り、完成までの残りを出す（最終レビュー 高-1）', async () => {
+  it('章を出る前に、飛ばした予想問題へ戻り、完成までの残りを出す', async () => {
     await v2db.progress.put({
       ...emptyProgress({ id: 'ch00.sample-predict', chapter: 0, type: 'predict' }),
       status: 'trying',

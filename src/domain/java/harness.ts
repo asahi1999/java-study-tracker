@@ -20,7 +20,7 @@ export type CasesSpec = {
   stages: JqStage[];
   /** テスト関数（Tests.java の JqProblemTests）があるか（judge.mode: tests・both） */
   hasTests?: boolean;
-  /** 学習者のコードの短いハッシュ（hello に入れる。手元の JqCheck.java だけ。コードレビュー 2〜4a L-11） */
+  /** 学習者のコードの短いハッシュ（hello に入れる。手元の JqCheck.java だけ） */
   codeHash?: string;
 };
 
@@ -68,7 +68,7 @@ export function generateJqCases(spec: CasesSpec): string {
 }
 
 /**
- * コンパクトソースの一番外に void main(String[] args) があるか（JDK 25 では正しい形。コードレビュー 1a M-1）。
+ * コンパクトソースの一番外に void main(String[] args) があるか（JDK 25 では正しい形）。
  * あれば JqEntry から引数つきで呼ぶ（JDK も引数ありの main を先に選ぶ）
  */
 export function hasMainWithArgs(src: string): boolean {

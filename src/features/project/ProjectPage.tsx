@@ -177,7 +177,7 @@ function ProjectView({ summary, project }: { summary: ProjectSummary; project: P
             <section className="mt-6 bg-panel-2 p-4 shadow-[inset_2px_0_0_rgb(var(--moss))]">
               <h3 className="text-sm font-bold text-moss">全部の段階をクリアしました</h3>
               {project.summary && <Markdown text={project.summary} className="mt-1 !text-sm" />}
-              {/* 次へ進む入口（パンくずを探さなくてよいように。最終レビュー 低-4） */}
+              {/* 次へ進む入口（パンくずを探さなくてよいように） */}
               <Link to="/" className={buttonClass('primary', 'md', 'mt-4')}>
                 ホームへ（次の1ステップ）
               </Link>
@@ -230,7 +230,7 @@ function messageOf(
     case 'result': {
       const lines: string[] = [];
       if (newly.length > 0)
-        // 「点」が何の点か分かるように（レベルの点。設計書 9-2。最終レビュー 低-7）
+        // 「点」が何の点か分かるように（レベルの点。設計書 9-2）
         lines.push(`${newly.join('、')} をクリアしました（レベルの点 +${newly.length * 10}）。`);
       if (levelUp) lines.push(levelUp);
       if (reading.passed === reading.total) lines.push('全部の段階をクリアしました。');

@@ -86,7 +86,7 @@ describe('クリアの報酬（設計書 9-2・9-3、05-visual-design.md 7-9）'
     expect(screen.queryByRole('region', { name: /エラー図鑑に新しく発見/ })).toBeNull();
   });
 
-  it('章の最後の必須のステップをクリアすると、章の完成と作品の版を1回だけ出す（最終レビュー 中-5）', async () => {
+  it('章の最後の必須のステップをクリアすると、章の完成と作品の版を1回だけ出す', async () => {
     const others = [
       'ch00.sample-card',
       'ch00.sample-predict',

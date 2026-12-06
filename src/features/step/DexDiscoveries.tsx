@@ -1,4 +1,4 @@
-// エラー図鑑の発見カード（05-visual-design.md 7-7、mockups/problem-error.html）。結果の列の一番上。
+// エラー図鑑の発見カード（05-visual-design.md 7-7）。結果の列の一番上。
 // 初めて出たエラーのときだけカードを出し、2回目以降は小さいチップ「図鑑 No.06 発見済み」
 import { Link } from 'react-router-dom';
 

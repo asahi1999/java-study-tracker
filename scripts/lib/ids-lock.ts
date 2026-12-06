@@ -50,7 +50,7 @@ export function stageHash(p: LoadedProject, stageId: string): string {
     starter: p.starter,
     given: p.given,
     tests: p.tests,
-    // 段階の ID が walls と walls-2 のとき、walls に walls-2-1 を入れない（コードレビュー 2〜4a L-12）
+    // 段階の ID が walls と walls-2 のとき、walls に walls-2-1 を入れない
     expected: [...p.expected.entries()]
       .filter(([k]) => k.startsWith(`${stageId}-`) && /^\d+$/.test(k.slice(stageId.length + 1)))
       .sort(),

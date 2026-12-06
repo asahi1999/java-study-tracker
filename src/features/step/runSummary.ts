@@ -28,7 +28,7 @@ export function torchSummary(items: TorchItem[], compileError: boolean): string 
   // テスト関数（mode: tests）の問題は、実行するまでテストの数が分からない
   if (items.length === 0) return '実行すると、テストの数だけ松明が並びます';
   const lit = items.filter((t) => t.lit).length;
-  // 1本のときに「全部」と言わない（最終レビュー 低-7）
+  // 1本のときに「全部」と言わない
   if (items.length === 1 && lit === 1) return '松明がともった';
   if (items.length > 0 && lit === items.length) return `${items.length} 本の松明が全部ともった`;
   return `${lit} / ${items.length} 本ともった`;
@@ -55,7 +55,7 @@ export function attemptOf(
     case 'precheck':
       return { result: 'compile-error', passed: 0, total: caseCount };
     case 'timeout': {
-      // 時間切れの前に通ったケース・テストは数える（松明の表示と合わせる。コードレビュー 1b L7）
+      // 時間切れの前に通ったケース・テストは数える（松明の表示と合わせる）
       const passed = result.doneStages
         .filter((s) => s.stage >= 1)
         .reduce(
@@ -104,7 +104,7 @@ export function runStatusText(result: RunResult | null, elapsedMs?: number): Run
   if (!result) return null;
   switch (result.kind) {
     case 'judged':
-      // elapsedMs は押してから結果が出るまで（コンパイルを含む）。無ければ実行だけの時間（コードレビュー 1b L9）
+      // elapsedMs は押してから結果が出るまで（コンパイルを含む）。無ければ実行だけの時間
       return {
         text:
           elapsedMs === undefined

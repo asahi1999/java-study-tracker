@@ -48,7 +48,7 @@ function fileName(url: string): string {
 async function init(assets: AssetUrls, sizes: Record<string, number>) {
   const t0 = performance.now();
   // 逆難読化の Wasm も先に取得しておく（run.worker が実行のたびに読む。オフラインで最初の実行でも
-  // 例外の行が取れるように、準備のときにキャッシュに入れる。コードレビュー 1a L-7）
+  // 例外の行が取れるように、準備のときにキャッシュに入れる）
   const targets = [
     assets.compilerWasm,
     assets.compileClasslib,

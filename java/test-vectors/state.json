@@ -1,5 +1,5 @@
 {
-  "description": "実行の単位ごとに状態が新しくなること（03-design.md 5-3「ケースと static の状態」、コードレビュー 2〜4a H-1）。どれも「java Main.java」で1回ずつ動かすと全部のケースに合う正しいコード。JDK・teavm・手元の JqCheck.java の全部で、全部の松明がともること",
+  "description": "実行の単位ごとに状態が新しくなること（03-design.md 5-3「ケースと static の状態」）。どれも「java Main.java」で1回ずつ動かすと全部のケースに合う正しいコード。JDK・teavm・手元の JqCheck.java の全部で、全部の松明がともること",
   "cases": [
     {
       "name": "static なフィールドを数える（class）",

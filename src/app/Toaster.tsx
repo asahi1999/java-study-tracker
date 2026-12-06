@@ -13,7 +13,7 @@ export const TOAST_DURATION_MS = 6000;
  */
 export function Toaster() {
   const toasts = useToastStore((state) => state.toasts);
-  // ステップ画面では、結果の列の下の［次のステップへ］［ここで終える］をふさがないように、PC は右上に出す（最終レビュー 低-1）
+  // ステップ画面では、結果の列の下の［次のステップへ］［ここで終える］をふさがないように、PC は右上に出す
   const onStep = useLocation().pathname.startsWith('/step/');
 
   return (

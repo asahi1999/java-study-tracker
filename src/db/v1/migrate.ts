@@ -65,7 +65,7 @@ export async function migrateFromV1(
       // StrictMode などで2回同時に走ったとき、あとのほうは何もしない（トーストも1回だけ）
       const current = await getMeta('migration');
       if (!force && current?.status === 'done') return { kind: 'skipped' } as const;
-      // 自動の読み直しでは、ファイルから読み込んだ旧記録（別のブラウザの v1 のこともある）を上書きしない（M-3）
+      // 自動の読み直しでは、ファイルから読み込んだ旧記録（別のブラウザの v1 のこともある）を上書きしない
       const existing = await v2db.legacy.get('v1');
       if (!force && existing?.source === 'json') {
         const done: MetaMigration = {
@@ -101,7 +101,7 @@ export async function migrateFromV1(
     });
   } catch (e) {
     const error = errorMessage(e);
-    // 設定の「v1 のデータから読み直す」の失敗は、結果を画面に出すだけ（済んだ移行を failed にしない。L-6）
+    // 設定の「v1 のデータから読み直す」の失敗は、結果を画面に出すだけ（済んだ移行を failed にしない）
     if (force) return { kind: 'failed', error };
     try {
       const failed: MetaMigration = {

@@ -110,7 +110,7 @@ describe('v1 からの移行（F-DATA-1）', () => {
     expect(await migrateFromV1(NOW)).toMatchObject({ kind: 'migrated', hasLegacy: true });
   });
 
-  it('設定から読み直す（force）ときの失敗は、済んだ移行を failed にしない（コードレビュー 2〜4a L-6）', async () => {
+  it('設定から読み直す（force）ときの失敗は、済んだ移行を failed にしない', async () => {
     await createV1Database(V1_FIXTURES.withRecords);
     await migrateFromV1(NOW);
     const failed = await migrateFromV1(NOW, {

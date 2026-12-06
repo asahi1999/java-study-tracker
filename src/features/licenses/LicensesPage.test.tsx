@@ -39,10 +39,10 @@ describe('ライセンス（F-SET-3）', () => {
     ).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: '告知の見本' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: '取得元の見本' })).toBeInTheDocument();
-    // jq-shim は直したもの（最終レビュー M-3）
+    // jq-shim は直したもの
     expect(await screen.findByRole('heading', { name: '直したことの見本' })).toBeInTheDocument();
     expect(screen.getByText(/teavm-javac\s*の配布物は直していません/)).toBeInTheDocument();
-    // アプリに入れているライブラリのライセンス（M-4）は、開いたときに licenses.md を読む
+    // アプリに入れているライブラリのライセンスは、開いたときに licenses.md を読む
     await user.click(screen.getByText('全文を開く（長い）'));
     expect(await screen.findByText('react の著作権表示の見本')).toBeInTheDocument();
   });

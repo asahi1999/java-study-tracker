@@ -136,7 +136,7 @@ export function chooseNextStep(steps: StepSummary[], progress: ProgressLike[]): 
   // 2. 先へ: 最後にクリアしたステップの次から、最初の cleared でないもの。最後まで無ければ頭から
   const first = courseOrderFromNext(steps, progress)[0];
   // 2'. 章を出る前（次が別の章か、一周して頭に戻るとき）に、その章までで飛ばした必須のステップを拾う
-  //     （予想を間違えたまま先へ進んだものなど。拾わないと章が完成しない。最終レビュー 高-1）
+  //     （予想を間違えたまま先へ進んだものなど。拾わないと章が完成しない）
   const leftover =
     first && lastCleared ? leftoverBeforeLeaving(steps, byId, lastCleared, first) : null;
   if (leftover) return { kind: 'step', step: leftover, reason: 'leftover' };

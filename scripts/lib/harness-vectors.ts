@@ -177,7 +177,7 @@ export async function verifyScannerVectors(engines: Engine[]): Promise<VectorRep
 }
 
 // ---------------------------------------------------------------------------
-// 出力の正規化と JSON のエスケープ（normalize.json・json-escape.json。設計書 5-3・5-4、コードレビュー 1a M-3）
+// 出力の正規化と JSON のエスケープ（normalize.json・json-escape.json。設計書 5-3・5-4）
 
 export type NormalizeVector = { name: string; input: string; output: string };
 export type EscapeVector = { name: string; value: string };
@@ -336,7 +336,7 @@ export async function verifyDoubleVectors(engines: Engine[]): Promise<VectorRepo
 }
 
 // ---------------------------------------------------------------------------
-// 実行の単位ごとの状態（state.json。設計書 5-3、コードレビュー 2〜4a H-1）
+// 実行の単位ごとの状態（state.json。設計書 5-3）
 
 export type StateVector = {
   name: string;

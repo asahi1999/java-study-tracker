@@ -53,7 +53,7 @@ final class JqText {
 
     /**
      * 期待と実際の型が違うのに表示が同じとき（long の 5 と int の 5 など）は、型を付けて見分けられるようにする
-     * （コードレビュー 2〜4a L-2）。型の名前は数・文字・真偽値だけ（それ以外はそのまま）
+     * 。型の名前は数・文字・真偽値だけ（それ以外はそのまま）
      */
     static String[] showPair(Object expected, Object actual) {
         String e = show(expected);

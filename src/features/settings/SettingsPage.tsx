@@ -26,7 +26,7 @@ import { useToastStore } from '@/stores/toastStore';
 
 import { useV1Export, V1_NOT_FOUND_TEXT } from './useV1Export';
 
-/** 押せないボタンは、塗りを消して枠だけにする（押せるボタンと形で見分けられるように。コードレビュー 2〜4a U-7） */
+/** 押せないボタンは、塗りを消して枠だけにする（押せるボタンと形で見分けられるように） */
 const DISABLED_LOOK = 'disabled:bg-transparent disabled:shadow-[inset_0_0_0_2px_rgb(var(--line))]';
 
 function Section({
@@ -193,7 +193,7 @@ function JavaSection() {
         >
           {state.status === 'failed' ? 'もう一度ダウンロード' : '今すぐ準備する'}
         </button>
-        {/* 押せない理由は、押せないボタンのすぐ隣に出す（コードレビュー 2〜4a U-7） */}
+        {/* 押せない理由は、押せないボタンのすぐ隣に出す */}
         {state.status === 'ready' && (
           <span className="self-center text-xs text-ink-dim">準備できています</span>
         )}

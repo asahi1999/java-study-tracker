@@ -14,7 +14,7 @@ export type ProhibitedRule = {
 export type ProhibitedHit = ProhibitedRule & { line: number };
 
 // static なフィールド・static な Scanner は見ない。判定は実行の単位ごとに状態を新しくするので、
-// ブラウザ・手元・CI のどれでも「java Main.java」で1回ずつ動かしたのと同じになる（コードレビュー 2〜4a H-1）
+// ブラウザ・手元・CI のどれでも「java Main.java」で1回ずつ動かしたのと同じになる
 
 type Matcher = (masked: string, raw: string) => number[];
 
@@ -53,7 +53,7 @@ function literalMatcher(test: (body: string) => boolean, quotes: ('"' | "'")[] =
 
 /**
  * 文字列リテラルの中の %e・%g・%a（printf・String.format・formatted の指数表記など）。
- * teavm は %g・%a で「Unknown format conversion」で止まる（コードレビュー 2〜4a M-5）
+ * teavm は %g・%a で「Unknown format conversion」で止まる
  */
 const exponentFormat = literalMatcher((body) => /%[-#+ 0,(]*\d*(?:\.\d+)?[eEgGaA]/.test(body));
 
@@ -77,7 +77,7 @@ const systemIn: Matcher = (masked) => {
 
 /**
  * catch の変数を文字にする（println(e)・printf("%s", e)・e + ""・"" + e・e.toString()・String.valueOf(e)）。
- * 例外の文字にはメッセージが入り、ブラウザと JDK で違う（コードレビュー 2〜4a M-5）
+ * 例外の文字にはメッセージが入り、ブラウザと JDK で違う
  */
 const printException: Matcher = (masked) => {
   const out: number[] = [];
@@ -274,7 +274,7 @@ export const DEFAULT_TO_STRING_RULE: ProhibitedRule = {
 };
 
 /**
- * 実行の出力から、ブラウザと本物で変わる文字を探す（コードから見つけにくい println(配列) など。コードレビュー 2〜4a M-5）。
+ * 実行の出力から、ブラウザと本物で変わる文字を探す（コードから見つけにくい println(配列) など）。
  * 当たれば行は 0（コードの行は分からない）
  */
 export function findOutputHazards(outputs: string[]): ProhibitedHit[] {

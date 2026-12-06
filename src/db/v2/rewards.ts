@@ -23,7 +23,7 @@ export type ClearRewards = {
   levelUp: { from: number; to: number } | null;
   /** このクリアで手に入れた技カード */
   cards: Concept[];
-  /** このクリアで章の必須のステップが全部そろった（作品の版が上がる）ときだけ（最終レビュー 中-5） */
+  /** このクリアで章の必須のステップが全部そろった（作品の版が上がる）ときだけ */
   chapterDone?: ChapterDone | null;
 };
 
@@ -34,7 +34,7 @@ export type ChapterDone = {
   adds: string;
   /** その章で一番新しく飾った自分の出力（無ければ null） */
   showcase: { title: string; output: string; render: 'text' | 'tiles' } | null;
-  /** その章の手元課題の最初の未クリアの段階（第0章と、全部済のときは null。中-6） */
+  /** その章の手元課題の最初の未クリアの段階（第0章と、全部済のときは null） */
   project: { id: string; title: string; n: number; minutes: number } | null;
 };
 

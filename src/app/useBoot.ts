@@ -36,7 +36,7 @@ export function useBoot(services: AppServices, wasmGcSupported: boolean): BootSt
       void requestPersistentStorage();
       // 技カード（銅）は過去のクリアからも埋める（設計書 13章 フェーズ4b）
       await syncBronzeCards(courseSteps(services.content.course));
-      // 移行が済んでいれば、移行の処理（Zod の検査を含む）は読み込まない（最終レビュー M-1）
+      // 移行が済んでいれば、移行の処理（Zod の検査を含む）は読み込まない
       const migration = await getMeta('migration');
       if (migration?.status === 'done' || migration?.status === 'not-found') return;
       const { migrateFromV1 } = await import('@/db/v1/migrate');

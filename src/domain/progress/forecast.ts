@@ -106,7 +106,7 @@ export function actualRatio(
  * 「使い始めた週」は meta.app.createdAt の週と、最初の学習時間の記録の週の遅いほう
  * （学習時間の記録はフェーズ4b から。それより前の週を0分と数えないため）。
  * 使い始めた週は途中からなので数えない。0分の週（空けた週）も休みと同じく数えない
- * （1日だけの最初の週や、空けた週で見込みが急に悪くならないように。最終レビュー 中-4）
+ * （1日だけの最初の週や、空けた週で見込みが急に悪くならないように）
  */
 export function weeklyMinutes(
   input: Pick<ForecastInput, 'sessions' | 'restWeeks' | 'createdAt' | 'now'>,

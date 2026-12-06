@@ -6,7 +6,7 @@ import { Markdown } from '@/components/game/Markdown';
 type Props = { hints: string[]; opened: number; onOpen: (level: 1 | 2 | 3) => void };
 
 export function HintList({ hints, opened, onOpen }: Props) {
-  // 押したボタンは中身に置きかわるので、開いた段にフォーカスを移す（コードレビュー 1b M7）。
+  // 押したボタンは中身に置きかわるので、開いた段にフォーカスを移す。
   // 最初の表示（前に開いた段がある）では移さない
   const items = useRef(new Map<number, HTMLLIElement>());
   const shown = useRef(opened);

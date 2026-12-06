@@ -11,7 +11,7 @@ export type JqEvent =
       step: string;
       rev: number;
       source: string;
-      /** 学習者のコードの短いハッシュ（JqCheck.java だけ。古い JqCheck.java の結果か見分ける。コードレビュー 2〜4a L-11） */
+      /** 学習者のコードの短いハッシュ（JqCheck.java だけ。古い JqCheck.java の結果か見分ける） */
       code?: string;
     }
   | {
@@ -36,7 +36,7 @@ export type JqEvent =
   | { t: 'stage'; stage: number; passed: number; total: number }
   | { t: 'done'; step: string; rev: number; passed: number; total: number }
   | { t: 'limit'; reason: 'output' }
-  /** 実行の単位の終わり（コードレビュー 2〜4a H-1）。carry は次の単位に渡す数。最後の単位は null */
+  /** 実行の単位の終わり。carry は次の単位に渡す数。最後の単位は null */
   | { t: 'unit'; k: number; carry: string | null };
 
 export type CaseEvent = Extract<JqEvent, { t: 'case' }>;
@@ -53,7 +53,7 @@ export type ParsedOutput = {
 
 const isNum = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
 
-/** 知っている t で、数の項目がそろっているものだけ受け付ける（形の違う行は無視する。コードレビュー 1a L-2） */
+/** 知っている t で、数の項目がそろっているものだけ受け付ける（形の違う行は無視する） */
 function isKnown(value: unknown): value is JqEvent {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
@@ -93,7 +93,7 @@ export function parseProtocol(text: string, options: ParseOptions = {}): ParsedO
     if (line.endsWith('\r')) line = line.slice(0, -1);
     const hasRs = line.startsWith(RS);
     let body = hasRs ? line.slice(1) : line;
-    // 貼り付け: 行の頭の空白と、@@jq の前の1文字（U+001E が別の記号に化けた端末）までは許す（コードレビュー 2〜4a L-9）
+    // 貼り付け: 行の頭の空白と、@@jq の前の1文字（U+001E が別の記号に化けた端末）までは許す
     if (!options.requireRs && !body.startsWith(MARK)) {
       const m = /^\s*[^\s@]?(@@jq .*)$/.exec(body);
       if (m) body = m[1];
@@ -202,7 +202,7 @@ export function isPassed(summary: ProtocolSummary): boolean {
 }
 
 /**
- * 最後の hello から後ろだけ（1回分の実行）。貼られた出力に2回分が続いていても、混ぜて数えない（コードレビュー 2〜4a M-8）
+ * 最後の hello から後ろだけ（1回分の実行）。貼られた出力に2回分が続いていても、混ぜて数えない
  */
 export function lastRun(events: JqEvent[]): JqEvent[] {
   for (let i = events.length - 1; i >= 0; i--) if (events[i].t === 'hello') return events.slice(i);
@@ -211,7 +211,7 @@ export function lastRun(events: JqEvent[]): JqEvent[] {
 
 /**
  * 貼られた出力の問題 ID の確かめ（設計書 5-4）。hello・done の step が今の問題と違えば別の問題。
- * hello と done の step・rev が食い違えば、2回分の出力が混ざっている（M-8）
+ * hello と done の step・rev が食い違えば、2回分の出力が混ざっている
  */
 export function checkStep(
   summary: ProtocolSummary,

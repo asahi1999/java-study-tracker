@@ -32,11 +32,11 @@ export function CardStep({ step, canRun }: Props) {
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(false);
   const [rewards, setRewards] = useState<ClearRewards | null>(null);
-  // 読み上げの文。領域は常に置いておき、中身だけ変える（コードレビュー 1b M6）
+  // 読み上げの文。領域は常に置いておき、中身だけ変える
   const [announce, setAnnounce] = useState('');
   const mountedRef = useRef(true);
 
-  // 画面を離れたら、実行中のものを止める（M8）
+  // 画面を離れたら、実行中のものを止める
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -146,7 +146,7 @@ export function CardStep({ step, canRun }: Props) {
                       output={outputOf(result)}
                       render={step.render}
                     />
-                    {/* 例が例外で止まったら、行と型を出す（「InputMismatchException で止まる」を試す説明カードのため。最終レビュー 中-1） */}
+                    {/* 例が例外で止まったら、行と型を出す（「InputMismatchException で止まる」を試す説明カードのため） */}
                     {result.kind === 'judged' && result.asIs?.error && (
                       <AsIsErrorNote error={result.asIs.error} errors={content.course.errors} />
                     )}

@@ -22,7 +22,7 @@ export function todayString(now: Date = new Date()): string {
 
 /** YYYY-MM-DD を、ローカル時刻でその日の0時を指す Date にする */
 export function parseDateString(value: string): Date {
-  // date-fns の parse は書式の解析器ごと最初の JS に入って重いので、決まった形だけを自分で読む（最終レビュー M-1）。
+  // date-fns の parse は書式の解析器ごと最初の JS に入って重いので、決まった形だけを自分で読む。
   // 実在しない日付（2026-02-30 など）は parse と同じく Invalid Date
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!m) return new Date(NaN);

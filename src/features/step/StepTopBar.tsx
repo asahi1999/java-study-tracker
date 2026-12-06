@@ -28,7 +28,7 @@ export function StepTopBar({ step, place, save }: Props) {
       </Link>
       <nav aria-label="パンくず" className="min-w-0 flex-1">
         <ol className="flex min-w-0 items-center gap-2 text-sm text-ink-dim">
-          {/* スマホ幅で「ホーム」が1文字ずつ折れないように（最終レビュー 低-11） */}
+          {/* スマホ幅で「ホーム」が1文字ずつ折れないように */}
           <li className="shrink-0 whitespace-nowrap">
             <Link to="/" className="hover:text-ink hover:underline">
               ホーム
@@ -59,7 +59,7 @@ export function StepTopBar({ step, place, save }: Props) {
           </span>
         )}
         <Chip tone="torch">約{step.minutes}分</Chip>
-        {/* 保存の状態は入力のたびに変わるので読み上げない。失敗したときだけ知らせる（コードレビュー 1b L4） */}
+        {/* 保存の状態は入力のたびに変わるので読み上げない。失敗したときだけ知らせる */}
         {save && (
           <span
             className="flex items-center gap-1.5 text-ink-faint"

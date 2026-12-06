@@ -45,7 +45,7 @@ describe('地図（F-MAP-1）', () => {
     ).toBeInTheDocument();
   });
 
-  it('飛ばしたマスに印を付け、章の完成までの残りと、飛ばしたステップへの入口を出す（高-1）', async () => {
+  it('飛ばしたマスに印を付け、章の完成までの残りと、飛ばしたステップへの入口を出す', async () => {
     const row = (stepId: string, status: 'cleared' | 'trying', at: string) => ({
       ...emptyProgress({ id: stepId, chapter: 0, type: 'predict' }),
       status,

@@ -61,7 +61,7 @@ function StepView({ stepId, review }: { stepId: string; review: boolean }) {
   useEffect(() => {
     if (loaded.status !== 'ready') return;
     document.title = `${loaded.step.title} - Java ダンジョン工房`;
-    // 開いたら題名にフォーカスを移す（キーボードで続けて読めるように。コードレビュー 1b M7）
+    // 開いたら題名にフォーカスを移す（キーボードで続けて読めるように）
     document.getElementById('step-title')?.focus();
   }, [loaded]);
 

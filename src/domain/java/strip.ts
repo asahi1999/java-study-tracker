@@ -69,7 +69,7 @@ export function maskCommentsAndStrings(src: string): string {
 }
 
 /**
- * Java がソースを読む前に行う Unicode エスケープ（\uXXXX）の変換をする（コードレビュー 1a L-14）。
+ * Java がソースを読む前に行う Unicode エスケープ（\uXXXX）の変換をする。
  * 事前の検査・予約名の検査・使ってよい文法の検査の前に通す（class のような書き方で検査を外せないように）。
  * 長さが変わるので、位置を使う外枠（wrap.ts）には使わない。
  */

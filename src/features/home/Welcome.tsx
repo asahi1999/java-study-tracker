@@ -1,4 +1,4 @@
-// おかえりの宝箱（設計書 9-5、F-BACK-1・2、05-visual-design.md 7-8、mockups/welcome-back.html）。
+// おかえりの宝箱（設計書 9-5、F-BACK-1・2、05-visual-design.md 7-8）。
 // ホームの「次の1ステップ」の上の帯と、宝箱のモーダル。空いた日数・遅れ・連続記録の話はしない
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';

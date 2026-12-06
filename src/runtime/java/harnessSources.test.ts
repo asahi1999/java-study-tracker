@@ -25,7 +25,7 @@ describe('jdkHarness（手元で実行する JqCheck.java 用）', () => {
     );
     const bridge = jdkHarness.files.find((f) => f.path === 'StdinBridge.java');
     expect(bridge?.content).toContain('System.setIn(');
-    // 単位ごとに状態を新しくする（コードレビュー 2〜4a H-1）
+    // 単位ごとに状態を新しくする
     expect(jdkHarness.files.find((f) => f.path === 'JqIsolate.java')?.content).toContain(
       'defineClass',
     );

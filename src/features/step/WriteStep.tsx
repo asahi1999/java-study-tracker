@@ -1,4 +1,4 @@
-// 書く問題（穴埋め・修理・実装・絵）のステップ画面（05-visual-design.md 5-2・7-4〜7-6、mockups/problem.html）。
+// 書く問題（穴埋め・修理・実装・絵）のステップ画面（05-visual-design.md 5-2・7-4〜7-6）。
 // 3列: 問題文 | エディタ | 結果
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -83,12 +83,12 @@ function markersFor(step: StepContent, code: string) {
   return { writeLines: sameCount ? starter.writeLines : [], folds: sameCount ? folds : [] };
 }
 
-/** 結果があっても出力が無いときの、出力欄の文（コードレビュー 1b L1） */
+/** 結果があっても出力が無いときの、出力欄の文 */
 function emptyOutputText(result: RunResult | null, canRunInBrowser: boolean): string {
   if (!result)
     return canRunInBrowser
       ? 'まだ実行していません。▶ 実行 で動かすと、ここに出力が出ます。'
-      : // 手元で実行の案内は結果の列の上に出しているので、ここでは繰り返さない（コードレビュー 2〜4a U-5）
+      : // 手元で実行の案内は結果の列の上に出しているので、ここでは繰り返さない
         'まだ結果がありません。';
   if (result.kind === 'compile-error') return 'コンパイルで止まったので、出力はありません。';
   if (result.kind === 'precheck') return '実行の前に止めたので、出力はありません。';
@@ -119,7 +119,7 @@ export function WriteStep({
   const codeRef = useRef(initialCode);
   const draftRevRef = useRef(draft?.rev ?? step.rev);
   const triedRef = useRef(false);
-  // 「最初のコードに戻す」で中身を置き換えている間（それを「コードを変えた」と数えない。L2）
+  // 「最初のコードに戻す」で中身を置き換えている間（それを「コードを変えた」と数えない）
   const resettingRef = useRef(false);
   const mountedRef = useRef(true);
   // このステップで最後に出たエラーの行（図鑑の捕獲の抜粋に使う。設計書 9-4）
@@ -132,7 +132,7 @@ export function WriteStep({
   const [result, setResult] = useState<RunResult | null>(null);
   const [elapsed, setElapsed] = useState<number | undefined>(undefined);
   const [running, setRunning] = useState(false);
-  // 記録上クリア済みか（最後の実行の合否とは別。M2）
+  // 記録上クリア済みか（最後の実行の合否とは別）
   const [everCleared, setEverCleared] = useState(initiallyCleared);
   const [announce, setAnnounce] = useState('');
   // ブラウザと本物で結果が変わりうる書き方（F-RUN-7。判定は変えない）
@@ -167,7 +167,7 @@ export function WriteStep({
     onSaveState(saveStatus === 'idle' ? (draft ? 'saved' : 'idle') : saveStatus);
   }, [saveStatus, draft, onSaveState]);
 
-  // 画面を離れたら、実行中のものを止める。止めた実行は記録しない（コードレビュー 1b M8）
+  // 画面を離れたら、実行中のものを止める。止めた実行は記録しない
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -247,7 +247,7 @@ export function WriteStep({
     setLocalNote(null);
     setElapsed(performance.now() - started);
     setAnnounce(liveMessage(r, torchesOf(r, cases)));
-    // コードから見つけにくいもの（println(配列) など）は、出力から見る（コードレビュー 2〜4a M-5）
+    // コードから見つけにくいもの（println(配列) など）は、出力から見る
     const outputs =
       r.kind === 'judged'
         ? [r.asIs?.actual ?? '', ...r.stages.flatMap((s) => s.cases.map((c) => c.actual))]
@@ -302,7 +302,7 @@ export function WriteStep({
       reading.kind === 'result' && reading.check === 'old-rev'
         ? '古い版の JqCheck.java の結果です。'
         : reading.kind === 'result' && reading.staleCode
-          ? // 今のコードと違うコードで作った JqCheck.java（行がずれることがある。コードレビュー 2〜4a L-11）
+          ? // 今のコードと違うコードで作った JqCheck.java（行がずれることがある）
             'エディタのコードを変える前の JqCheck.java の結果かもしれません（行がずれることがあります）。'
           : null,
     );
@@ -337,7 +337,7 @@ export function WriteStep({
     await afterRecorded(r, code, at, progress, hits, changes);
   };
 
-  // 「問題が新しくなりました」を閉じたら、今の rev で書きかけを保存し直す（次に開いたときは出さない。L11）
+  // 「問題が新しくなりました」を閉じたら、今の rev で書きかけを保存し直す（次に開いたときは出さない）
   const closeRevNotice = () => {
     setRevNotice(false);
     draftRevRef.current = step.rev;
@@ -353,14 +353,14 @@ export function WriteStep({
   const reset = () => {
     draftRevRef.current = step.rev;
     setStaleDraft(false);
-    // 印は教材の印に付け直す（書きかけに合わせて減らした印ではなく。M1）
+    // 印は教材の印に付け直す（書きかけに合わせて減らした印ではなく）
     resettingRef.current = true;
     editorRef.current?.setValue(starterCode, {
       writeLines: step.starter?.writeLines ?? [],
       folds: step.starter?.folds ?? [],
     });
     resettingRef.current = false;
-    // 前のコードの結果は残さない（L2）
+    // 前のコードの結果は残さない
     setResult(null);
     setWhere('browser');
     setLocalNote(null);
@@ -403,11 +403,11 @@ export function WriteStep({
     step.type === 'draw' && step.render === 'tiles' ? (cases[0]?.expected ?? null) : null;
   const failures = failedCases(result);
   const downloading = runnerState.status === 'downloading';
-  // クリアの表示は、最後の実行が合格のときだけ（M2）
+  // クリアの表示は、最後の実行が合格のときだけ
   const passedNow = result !== null && isCleared(result);
   const hasFolds = (step.starter?.folds.length ?? 0) > 0;
   const glowAsk = failCount >= 2 && !passedNow;
-  // そのまま実行（main）が例外で止まったか（テスト関数の問題では失敗の一覧に出ない。コードレビュー 2〜4a M-7）
+  // そのまま実行（main）が例外で止まったか（テスト関数の問題では失敗の一覧に出ない）
   const asIsError = result?.kind === 'judged' ? (result.asIs?.error ?? null) : null;
 
   const errorPanel =
@@ -593,7 +593,7 @@ export function WriteStep({
           {compileError && errorPanel}
           <TorchPanel items={torches} compileError={compileError} />
           {!compileError && errorPanel}
-          {/* 並びは設計書 1-3 のとおり: テスト → 出力 → 期待と実際の差分（L12） */}
+          {/* 並びは設計書 1-3 のとおり: テスト → 出力 → 期待と実際の差分 */}
           <section aria-labelledby="output-heading">
             <h2 id="output-heading" className="mb-2 font-display text-display-s">
               出力
@@ -605,7 +605,7 @@ export function WriteStep({
               render={step.render}
               target={target}
               emptyText={emptyOutputText(result, canRunInBrowser)}
-              // 時間切れ・出力の上限で止めたときは、手元では同じにならない（手元では止まらない。最終レビュー 低-5）
+              // 時間切れ・出力の上限で止めたときは、手元では同じにならない（手元では止まらない）
               localNote={
                 notices.length === 0 &&
                 where === 'browser' &&
@@ -628,7 +628,7 @@ export function WriteStep({
             source={cases}
             errors={errors}
           />
-          {/* 光らせたときは、結果の列にも出す（問題文の列はスクロールしないと見えないことがある。U-1） */}
+          {/* 光らせたときは、結果の列にも出す（問題文の列はスクロールしないと見えないことがある） */}
           {glowAsk && (
             <button
               type="button"

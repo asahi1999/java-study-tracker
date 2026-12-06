@@ -224,7 +224,7 @@ describe('質問文を作る（設計書 10章、F-ASK）', () => {
     await user.click(screen.getByRole('button', { name: /^実行/ }));
     await waitFor(() => expect(ask).toHaveAttribute('aria-describedby', 'ask-glow-note'));
     expect(screen.getByText(/行き詰まったら、質問文を作って/)).toBeInTheDocument();
-    // 結果の列にも出す（コードレビュー 2〜4a U-1）
+    // 結果の列にも出す
     await user.click(screen.getByRole('button', { name: '行き詰まったら質問文を作る' }));
     expect(screen.getByRole('dialog', { name: '質問文を作る' })).toBeInTheDocument();
   });
@@ -286,7 +286,7 @@ describe('問題を報告（設計書 10-3、F-STEP-12）', () => {
   });
 });
 
-describe('教材の更新の知らせ（F-STEP-13・コードレビュー 1b L11）', () => {
+describe('教材の更新の知らせ（F-STEP-13）', () => {
   it('「閉じる」を押したら今の rev で保存し直し、次に開いたときは出さない。書きかけは残す', async () => {
     await v2db.drafts.put({
       stepId: 'ch00.sample-fill',

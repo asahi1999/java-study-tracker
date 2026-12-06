@@ -180,12 +180,12 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     await user.click(screen.getByRole('button', { name: '最初のコードに戻す' }));
     await user.click(screen.getByRole('button', { name: '戻す' }));
     expect(editorText()).toContain('"____"');
-    // 戻したら教材の印を付け直す（コードレビュー 1b M1）
+    // 戻したら教材の印を付け直す
     expect(screen.getByText('▼ 書くのはここ（3行目）')).toBeInTheDocument();
     await waitFor(async () => expect((await v2db.drafts.get('ch00.sample-fill'))?.rev).toBe(2));
   });
 
-  it('「最初のコードに戻す」で、書くのはここ・折りたたみの印が残り、前の結果は消える（コードレビュー 1b M1・L2）', async () => {
+  it('「最初のコードに戻す」で、書くのはここ・折りたたみの印が残り、前の結果は消える', async () => {
     const runner = createFakeRunner({ respond: (job) => failedResult(job, '#\n') });
     const { user } = await renderApp('/step/ch00.sample-draw', runner);
     await screen.findByRole('heading', { level: 1, name: '見本の絵' });
@@ -207,12 +207,12 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     expect(screen.queryByRole('heading', { name: '期待と実際の違い' })).not.toBeInTheDocument();
     expect(screen.getByText('最初のコードに戻しました')).toBeInTheDocument();
 
-    // 畳んだ部分は「全部開く」で開ける（M5）
+    // 畳んだ部分は「全部開く」で開ける
     await user.click(screen.getByRole('button', { name: '畳んだ部分を全部開く' }));
     expect(screen.queryByRole('button', { name: /2〜2行：壁を描く/ })).not.toBeInTheDocument();
   });
 
-  it('クリアのあとに失敗したら、クリアの表示は消して「クリア済み」だけ出す（コードレビュー 1b M2）', async () => {
+  it('クリアのあとに失敗したら、クリアの表示は消して「クリア済み」だけ出す', async () => {
     let pass = true;
     const runner = createFakeRunner({
       respond: (job) => (pass ? passedResult(job, 'ようこそ\n') : failedResult(job, 'x\n')),
@@ -232,7 +232,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     ).toBeInTheDocument();
   });
 
-  it('開いたら題名にフォーカスを移す。ヒントを開いたら、その中身へ（コードレビュー 1b M7）', async () => {
+  it('開いたら題名にフォーカスを移す。ヒントを開いたら、その中身へ', async () => {
     const { user } = await renderApp('/step/ch00.sample-fill');
     const title = await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' });
     await waitFor(() => expect(title).toHaveFocus());
@@ -241,7 +241,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     expect(document.activeElement?.tagName).toBe('LI');
   });
 
-  it('実行中に画面を離れたら止める。止めた実行は記録しない（コードレビュー 1b M8）', async () => {
+  it('実行中に画面を離れたら止める。止めた実行は記録しない', async () => {
     let finish: (r: RunResult) => void = () => {};
     const runner = createFakeRunner({
       respond: () => new Promise<RunResult>((resolve) => (finish = resolve)),
@@ -350,7 +350,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     ).toBeInTheDocument();
   });
 
-  it('出力に配列をそのまま表示した文字があれば注意を出す（コードレビュー 2〜4a M-5）', async () => {
+  it('出力に配列をそのまま表示した文字があれば注意を出す', async () => {
     const runner = createFakeRunner({ respond: (job) => passedResult(job, '[I@17046283\n') });
     const { user } = await renderApp('/step/ch00.sample-fill', runner);
     await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' });
@@ -361,7 +361,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     expect(screen.queryByText(/同じ文字が出ます/)).not.toBeInTheDocument();
   });
 
-  it('そのまま実行（main）が例外で止まったら、出力の下に出す（コードレビュー 2〜4a M-7）', async () => {
+  it('そのまま実行（main）が例外で止まったら、出力の下に出す', async () => {
     const runner = createFakeRunner({
       respond: (job) => {
         const base = passedResult(job, '');
@@ -389,7 +389,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     expect(screen.queryByText(/同じ文字が出ます/)).not.toBeInTheDocument();
   });
 
-  it('説明カードの例が例外で止まったら、行と型を出す（最終レビュー 中-1）', async () => {
+  it('説明カードの例が例外で止まったら、行と型を出す', async () => {
     const runner = createFakeRunner({
       respond: (job) => {
         const base = passedResult(job, '');
@@ -416,7 +416,7 @@ describe('書く問題（穴埋め。F-STEP-3・7・9）', () => {
     ).toBeInTheDocument();
   });
 
-  it('［ここで終える］でホームに戻ると、区切りの一言を出す（最終レビュー 低-2）', async () => {
+  it('［ここで終える］でホームに戻ると、区切りの一言を出す', async () => {
     const { user } = await renderApp('/step/ch00.sample-fill');
     await screen.findByRole('heading', { level: 1, name: '見本の穴埋め' });
     await user.click(screen.getByRole('button', { name: /^実行/ }));
@@ -442,7 +442,7 @@ describe('予想・クイズ（F-STEP-2）', () => {
     await user.type(box, 'A{Enter}C');
     await user.click(screen.getByRole('button', { name: '答える' }));
     const wrong = await screen.findByText('ちがいました');
-    // 押したボタンが消えるので、結果の見出しにフォーカスを移し、読み上げる（コードレビュー 1b M6・M7）
+    // 押したボタンが消えるので、結果の見出しにフォーカスを移し、読み上げる
     await waitFor(() => expect(wrong).toHaveFocus());
     expect(
       screen.getByText('ちがいました。実際の出力と、予想との違いを出しました'),
@@ -498,7 +498,7 @@ describe('説明カード（F-STEP-1）', () => {
     const runner = createFakeRunner({ respond: (job) => passedResult(job, '見本\n') });
     const { user } = await renderApp('/step/ch00.sample-card', runner);
     await screen.findByRole('heading', { level: 1, name: '見本の説明カード' });
-    // 読み上げの領域は先に置いておき、中身だけ変える（コードレビュー 1b M6）
+    // 読み上げの領域は先に置いておき、中身だけ変える
     const live = document.querySelector('[aria-live="polite"]');
     expect(live).toBeEmptyDOMElement();
     await user.click(screen.getByRole('button', { name: /動かしてみる/ }));

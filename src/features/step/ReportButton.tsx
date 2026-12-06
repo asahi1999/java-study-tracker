@@ -31,7 +31,7 @@ export function ReportButton({ step, getCode, result = null }: Props) {
         result,
       });
       const { url, truncated } = reportUrl(r);
-      // コピーを始めてから、待たずにタブを開く（押した直後に開かないと止めるブラウザがある。コードレビュー 2〜4a L-7）
+      // コピーを始めてから、待たずにタブを開く（押した直後に開かないと止めるブラウザがある）
       const copying = truncated ? copyText(r.body) : null;
       openInNewTab(url);
       if (!copying) {
@@ -46,7 +46,7 @@ export function ReportButton({ step, getCode, result = null }: Props) {
           : '本文が長いので、URL には先頭だけを入れました（全文はコピーできませんでした）。',
       );
     } catch {
-      // 何も起きないままにしない（M-4）
+      // 何も起きないままにしない
       setMessage(
         '報告の画面を開けませんでした。もう一度押すか、質問文を作って内容を控えてください。',
       );

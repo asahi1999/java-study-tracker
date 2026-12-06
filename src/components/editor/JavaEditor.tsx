@@ -105,7 +105,7 @@ export const JavaEditor = forwardRef<JavaEditorHandle, Props>(function JavaEdito
         folds: initial.current.folds,
       };
       foldsRef.current = next.folds;
-      // 文書全体を置き換えると、行の印は置き換えた範囲ごと消えるので、同じ変更の中で付け直す（コードレビュー 1b M1）
+      // 文書全体を置き換えると、行の印は置き換えた範囲ごと消えるので、同じ変更の中で付け直す
       view.dispatch({
         changes: { from: 0, to: view.state.doc.length, insert: code },
         effects: setWriteLines.of(next.writeLines),

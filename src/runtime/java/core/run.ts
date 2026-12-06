@@ -123,7 +123,7 @@ function findUnit(stderr: string, k: number): { carry: string | null } | null {
 }
 
 /**
- * 判定（JqRun）を、実行の単位ごとに新しい Wasm のインスタンスで動かす（コードレビュー 2〜4a H-1）。
+ * 判定（JqRun）を、実行の単位ごとに新しい Wasm のインスタンスで動かす。
  * static なフィールド・static な Scanner・出力の上限の数えは、単位ごとに初めから。
  * 単位が判定の行 unit を出して System.exit(0) で終わったら、carry を渡して次の単位を動かす。
  * unit が無いまま終わった（学習者の System.exit・出力の上限）・落ちた・最後の単位なら、そこで終わりを知らせる。

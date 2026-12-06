@@ -46,7 +46,7 @@ describe('作品（F-WORK-1）', () => {
     expect(latestWork(works)?.step.id).toBe('ch00.draw');
   });
 
-  it('次に完成する章と、残りの必須のステップ（高-1）', () => {
+  it('次に完成する章と、残りの必須のステップ', () => {
     expect(nextChapterGoal(chapters, [p('ch00.draw', '1')])).toMatchObject({
       chapter: { id: 'ch00' },
       remaining: [{ id: 'ch00.a' }],

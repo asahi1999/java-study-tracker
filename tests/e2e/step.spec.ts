@@ -35,7 +35,7 @@ test('1. 初回起動 → ホームに最初のステップ → 小問を解い�
   await expect(page.getByRole('link', { name: /つづける/ })).toBeFocused();
   await page.keyboard.press('Enter');
 
-  // 設計の流れどおり、「次のステップへ」でたどる（コードレビュー 1b L15）
+  // 設計の流れどおり、「次のステップへ」でたどる
   await page.getByRole('button', { name: 'わかった' }).click();
   await page.getByRole('link', { name: /次のステップへ/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: '見本の予想' })).toBeVisible();
@@ -78,7 +78,7 @@ test('2. 無限ループのコード → 時間切れの表示、画面は固ま
     'void main() {\n    System.out.println("#####");\n    while (true) {\n    }\n}\n',
   );
   await page.getByRole('button', { name: /^実行/ }).click();
-  // 見本の絵の時間切れは3秒（遅い CI でも、直したあとの合格が時間切れにならないように。コードレビュー 1b L16）
+  // 見本の絵の時間切れは3秒（遅い CI でも、直したあとの合格が時間切れにならないように）
   await expect(page.getByText('3秒たっても終わらなかった（無限ループかも）')).toBeVisible();
   await expect(
     page.getByRole('region', { name: 'エディタ' }).getByText('時間切れ（3.0 秒）'),

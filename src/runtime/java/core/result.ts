@@ -77,7 +77,7 @@ const CRASH_TYPE: Record<CrashKind, string> = {
 };
 
 export function buildRunResult(raw: RawRun, timeoutMs: number): RunResult {
-  // ブラウザ・JDK の実行では U+001E のある行だけを判定の行にする（貼り付けは別。コードレビュー 1a L-2）
+  // ブラウザ・JDK の実行では U+001E のある行だけを判定の行にする（貼り付けは別）
   const parsed = parseProtocol(raw.stderr, { requireRs: true });
   const summary = summarize(parsed.events);
   const stages: StageResult[] = summary.stages.map((s) => ({
@@ -121,7 +121,7 @@ export function buildRunResult(raw: RawRun, timeoutMs: number): RunResult {
     return { kind: 'crash', error, partialOutput };
   }
   // done が来ないまま終わった（学習者の System.exit など）。終了コードは code に入れる
-  // （例外の型の欄には入れない。コードレビュー 1a L-10）
+  // （例外の型の欄には入れない）
   return { kind: 'exited-early', code: raw.end.code, partialOutput };
 }
 

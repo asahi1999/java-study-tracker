@@ -76,7 +76,7 @@ export async function prepareImport(file: Blob): Promise<PrepareResult> {
 export async function applyImport(prepared: PreparedImport, now: string): Promise<void> {
   if (prepared.kind === 'v1') {
     const { legacy, hasLegacy } = v1ToV2(prepared.read, now, 'json');
-    // 移行を済んだことにする（失敗の帯を消し、次の起動の自動の読み直しで上書きしない。コードレビュー 2〜4a M-3）
+    // 移行を済んだことにする（失敗の帯を消し、次の起動の自動の読み直しで上書きしない）
     const migration: MetaMigration = {
       key: 'migration',
       status: 'done',

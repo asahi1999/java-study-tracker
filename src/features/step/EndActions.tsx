@@ -7,7 +7,7 @@ import type { StepSummary } from '@/content/schema';
 import { stepHref } from '@/domain/progress/nextStep';
 import { useToastStore } from '@/stores/toastStore';
 
-/** ［ここで終える］でホームに戻ったときの一言（責めず、区切りだけ付ける。最終レビュー 低-2） */
+/** ［ここで終える］でホームに戻ったときの一言（責めず、区切りだけ付ける） */
 export const END_HERE_TOAST = 'おつかれさまでした。続きはホームの「次の1ステップ」から。';
 
 type Props = { next: StepSummary | null; autoFocus?: boolean };

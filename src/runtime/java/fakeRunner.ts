@@ -19,7 +19,7 @@ export type FakeRunner = JavaRunner & {
 };
 
 export function passedResult(job: RunJob, output = ''): RunResult {
-  // ケースの番号は全段階を通した1始まり（ハーネスの JqCases と同じ。コードレビュー 1a L-12）
+  // ケースの番号は全段階を通した1始まり（ハーネスの JqCases と同じ）
   let index = 0;
   const cases = job.stages.flatMap((s) =>
     s.cases.map((c) => ({

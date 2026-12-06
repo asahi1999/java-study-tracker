@@ -31,7 +31,7 @@ export function ProjectNextCard({ step, chapter }: Props) {
         {step.title}
       </h1>
       <p className="mt-2 text-ink-dim">
-        手元の Mac の VS Code と JDK 25 で、Java を1回動かします。作業フォルダの zip を落として、
+        手元の PC の VS Code と JDK 25 で、Java を1回動かします。作業フォルダの zip を落として、
         Cmd+Shift+B の結果を貼ります。
       </p>
       <div className="mt-4 flex flex-wrap gap-2">

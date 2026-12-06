@@ -16,7 +16,7 @@ export function javaStatusText(status: RunnerStatus, progress: number): string {
   }
 }
 
-/** 読み上げ用（準備中の % は細かく変わるので読ませない。コードレビュー 1b L4） */
+/** 読み上げ用（準備中の % は細かく変わるので読ませない） */
 function spokenText(status: RunnerStatus): string {
   const text = status === 'downloading' ? 'Java: 準備中' : javaStatusText(status, 0);
   return text.replace(/^Java: /, 'Java の実行環境は');
