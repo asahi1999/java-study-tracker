@@ -13,7 +13,7 @@ choices:
   - '{"Hero":{"name":"ミナ","hp":24,"maxHp":30}}'
   - '["ミナ",24,30]'
 answer: 1
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

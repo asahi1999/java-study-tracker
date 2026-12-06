@@ -11,7 +11,7 @@ minutes: 3
 allowExtra:
   - api: 'SpringApplication.run'
     reason: 説明のコードの、Spring Boot の入口（手元課題のみの API。02-requirements.md 8-1）
-reviewed: false
+reviewed: true
 ---
 
 ## 説明
@@ -43,7 +43,8 @@ public class DungeonWebApplication {
 ```
 
 - `@SpringBootApplication` のような `@` で始まる印を、アノテーションという。第4章の `@Override` と同じ形。クラスやメソッドに付けて、Spring Boot に役目を伝える
-- `SpringApplication.run` が、Web のサーバーを起動する。同じフォルダのクラスを探して、アノテーションを見て組み立てる
+- `SpringApplication.run` が、Web のサーバーを起動する。同じフォルダとその下のフォルダのクラスを探して、アノテーションを見て組み立てる
+- ファイルの1行目の `package com.example.dungeon;` は、クラスの住所（フォルダ `com/example/dungeon` と同じ）。ひな形に書いてあるので、消さない
 
 **コマンド**（`dungeon-web` のフォルダで打つ）
 

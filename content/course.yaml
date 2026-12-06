@@ -296,7 +296,7 @@ chapters:
     title: Spring Boot 入門
     dungeon: { version: v1.0, adds: ランキング API と、ブラウザで遊べるダンジョン }
     plannedMinutes: 312
-    askStage: Spring Boot の入門（RestController・Service・JUnit 5 のテスト1本）まで
+    askStage: Spring Boot の入門（RestController・Service・JUnit のテスト1本）まで
     parts:
       - { n: 1, title: Spring Boot を動かす }
       - { n: 2, title: URL とメソッド }

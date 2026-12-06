@@ -14,7 +14,7 @@ choices:
   - ./mvnw spring-boot:run
   - java Check.java
 answer: 2
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

@@ -13,7 +13,7 @@ choices:
   - add() が呼ばれる
   - どれも呼ばれず、404 になる
 answer: 1
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

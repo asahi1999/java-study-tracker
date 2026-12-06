@@ -8,7 +8,7 @@ part: 3
 order: 70
 concepts: [service-di]
 minutes: 3
-reviewed: false
+reviewed: true
 ---
 
 ## 説明

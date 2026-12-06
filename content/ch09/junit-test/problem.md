@@ -8,7 +8,7 @@ part: 4
 order: 110
 minutes: 2
 choices:
-  - top3 が、歩数の多い順に並べている
+  - top3 が、歩数の少ない順に並べていない
   - テストの書き方が逆（assertEquals の期待と実際が逆）
   - top3 が2件を返していない
   - ScoreService に @Service が付いていない
@@ -18,12 +18,12 @@ allowExtra:
     reason: 前の部品で書いた ScoreService のメソッド（このコードでは宣言していない）
   - api: 'Score'
     reason: 前の部品の record Score（このコードでは宣言していない）
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
 
-JUnit 5 で書いたテスト。`@Test` を付けたメソッドを、`./mvnw test` が1つずつ動かす。`assertEquals(期待する値, 実際の値)` は、2つが等しくなければ、そこでテストを落とす。
+JUnit（Java のテストの道具）で書いたテスト。p09 の Spring Boot には JUnit 6 が入るが、書き方は JUnit 5 と同じ。`@Test` を付けたメソッドを、`./mvnw test` が1つずつ動かす。`assertEquals(期待する値, 実際の値)` は、2つが等しくなければ、そこでテストを落とす。
 
 ```java
 class ScoreServiceTest {
@@ -53,5 +53,5 @@ expected: <ミナ> but was: <ユウ>
 
 ## 解説
 
-`ミナ` を期待したのは2つ目の `assertEquals`。1つ目（件数が 2）は通ったので、2件は返している。先頭が `ユウ`（40歩）なので、`top3` が歩数の多い順に並べている。
+`ミナ` を期待したのは2つ目の `assertEquals`。1つ目（件数が 2）は通ったので、2件は返している。先頭が `ユウ`（40歩）なので、`top3` は歩数の少ない順に並べていない（並べ忘れか、多い順）。
 テストは「準備する（`new` と `add`）→ 呼ぶ → 確かめる」の形で、期待を先に書いている。このテストは `ScoreService` を自分で `new` するので、Spring Boot も `@Service` も使わない。

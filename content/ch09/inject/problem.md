@@ -16,7 +16,7 @@ expectError:
   kind: exception
   dex: null-pointer
   type: java.lang.NullPointerException
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
@@ -46,7 +46,7 @@ reviewed: false
 
 ## ヒント3
 
-`this.service = 引数;` の形。`new ScoreService()` は書かない（書くと、Controller ごとに別の記録になる）。
+代入の左がフィールド、右が引数。`new ScoreService()` は書かない（書くと、Controller ごとに別の記録になる）。
 
 ## 解説
 

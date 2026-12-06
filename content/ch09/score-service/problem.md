@@ -12,7 +12,7 @@ goal: 歩数の少ない順に3人が出る
 source: class
 judge:
   mode: tests
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

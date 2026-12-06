@@ -416,6 +416,6 @@
   chapter: 9
   oneLine: 仕事は Service に。Spring が1つだけ new して、コンストラクタに渡す
 - id: junit
-  name: JUnit 5 のテスト
+  name: JUnit のテスト
   chapter: 9
   oneLine: '@Test のメソッドで、assertEquals(期待, 実際) を確かめる'

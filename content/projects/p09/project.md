@@ -50,7 +50,7 @@ stages:
     file: ScoreServiceTest.java
     minutes: 20
     mode: tests
-reviewed: false
+reviewed: true
 ---
 
 ## 段階1
@@ -58,7 +58,9 @@ reviewed: false
 Spring Boot のアプリを動かします。フォルダは `ch09/dungeon-web` です。
 
 1. ターミナルで `cd ~/java-quest/ch09/dungeon-web` に移り、`./mvnw spring-boot:run` を打ちます
-2. 最初の1回は、Maven と部品（依存）のダウンロードで数分かかります。待つ間に `src/main/java/com/example/dungeon/DungeonWebApplication.java` を読みます
+2. 最初の1回は、Maven と部品（依存。合わせて約60MB）をダウンロードします。速い回線で約20秒、遅い回線では数分かかります。待つ間に `src/main/java/com/example/dungeon/DungeonWebApplication.java` を読みます
+   - はじめの数十秒は、何も出ないことがあります（Maven を取ってきています）。そのあと `Downloading from central: …` の行がたくさん流れます。止まって見えても待ちます
+   - 2回目からはダウンロードしないので、数秒で起動します
 3. `Started DungeonWebApplication` と出たら起動できています。ブラウザで `http://localhost:8080/` を開くと、配った画面が出ます（まだマップはありません）
 4. ターミナルで `Ctrl+C` を押して止めます
 
@@ -71,6 +73,7 @@ Spring Boot のアプリを動かします。フォルダは `ch09/dungeon-web` 
 - もう一度起動して `http://localhost:8080/api/hello` を開くと、この文字が出ます
 - 判定は、VS Code で `Cmd+Shift+B` です（`sh mvnw test` が動きます）。起動したアプリは、判定の前に `Ctrl+C` で止めておきます
 - 判定の結果は、長いログの下のほうの `JQ-CHECK` から始まる行です
+- コンパイルエラーのときは `JQ-CHECK` が出ません。`[ERROR] …/Hero.java:[3,51] …` の形で、ファイルと [行,列] が出ます。その行を直してから、もう一度判定します
 - `./mvnw: Permission denied` と出たら、`sh mvnw spring-boot:run` と打ちます
 - `Port 8080 was already in use` と出たら、ほかのアプリが 8080 を使っています。`./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8081` で 8081 にします
 

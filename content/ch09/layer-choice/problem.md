@@ -13,7 +13,7 @@ choices:
   - record Score の中
   - DungeonWebApplication の main の中
 answer: 1
-reviewed: false
+reviewed: true
 ---
 
 ## 問題

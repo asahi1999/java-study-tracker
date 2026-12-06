@@ -13,7 +13,7 @@ choices:
   - 400 になる（キーの順番が、record の部品の順番と違う）
   - 405 になる（POST は、画面からは送れない）
 answer: 0
-reviewed: false
+reviewed: true
 ---
 
 ## 問題
@@ -44,4 +44,4 @@ public class ScoreController {
 ## 解説
 
 JSON の値は、キーの名前で record の部品に入る。順番は関係ない。`name` は `ユウ`、`steps` は 15 で、`ユウ は 15 歩` が返る。
-400 になるのは、キーの名前が違う・足りない（`"Name"`、`steps` が無い）ときや、`@RequestBody` を付け忘れたとき。405 は、URL は合うが GET と POST を取り違えたとき。POST は URL 欄からは送れないが、画面の JavaScript からは送れる。
+400 になるのは、`int` の部品のキーが無い（`steps` が無い、`"Steps"`）ときや、`@RequestBody` を付け忘れたとき。`String` の部品のキーを間違えると（`"Name"`）、400 にはならず、`name` が `null` のまま入る。405 は、URL は合うが GET と POST を取り違えたとき。POST は URL 欄からは送れないが、画面の JavaScript からは送れる。

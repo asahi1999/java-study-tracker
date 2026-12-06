@@ -8,7 +8,7 @@ part: 2
 order: 30
 concepts: [rest-controller]
 minutes: 3
-reviewed: false
+reviewed: true
 ---
 
 ## 説明

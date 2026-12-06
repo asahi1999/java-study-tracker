@@ -12,6 +12,7 @@ on:
       - 'scripts/workspace-verify.ts'
       - 'scripts/lib/workspace.ts'
       - 'src/domain/project/**'
+      - 'java/JDK_VERSION'
       - '.github/workflows/content-spring.yml'
   pull_request:
     paths:
@@ -21,6 +22,7 @@ on:
       - 'scripts/workspace-verify.ts'
       - 'scripts/lib/workspace.ts'
       - 'src/domain/project/**'
+      - 'java/JDK_VERSION'
       - '.github/workflows/content-spring.yml'
 
 concurrency:
